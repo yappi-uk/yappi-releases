@@ -1,31 +1,10 @@
 {
-    "version":  "0.1.7",
-    "url":  "https://github.com/raay-sys/sidekick-releases/releases/download/v0.1.7/YappiSetup.exe",
+    "version":  "0.1.10",
+    "url":  "https://github.com/yappi-uk/yappi-releases/releases/download/v0.1.10/YappiSetup.exe",
     "notes":  [
-                  "## Big news",
-                  "Free AI is now the default: a 1-minute Groq setup right in the app, a \"free replies left today\" meter, and an optional extra backup key so it keeps going when Groq runs out.",
-                  "Sidekick is now called Yappi, your certified yapper. Your settings, logins, media and OBS source move over by themselves",
-                  "Say \"yappi\" to give voice commands, and type \"yappi\" in chat (\"sidekick\" still works for now)",
-                  "New Yappi Discord server: use the Join Discord button in the app",
-                  "Tester builds ask for a tester code once. It\u0027s in the update post in #download",
-                  "Send feedback now posts bugs, ideas and questions in the right Discord forum. Your log only goes to the team",
-                  "## Alerts",
-                  "Use your own or bought alerts: drag the text onto your picture or video, it shrinks to fit long names",
-                  "Pick when the text shows and hides on video alerts, add your own font, colour and outline",
-                  "## Safety",
-                  "Raid \u0026 bot shield: bans follow-bot waves, stops hate raids, and blocks link spam from brand-new accounts",
-                  "Chat spam like \"1\" or \"W\", and raiders pasting the raid message, never set the shield off",
-                  "!lockdown turns on Shield Mode and followers-only, and switches off by itself",
-                  "Everything the shield does is listed, with an Undo button",
-                  "## Community",
-                  "Coming soon page: stream pets and collectible card packs",
-                  "## Faster and lighter",
-                  "Yappi starts much faster and runs as one process instead of two",
-                  "The control panel rests while it\u0027s minimised and only redraws when something changes",
-                  "The app window skips browser extras it never uses",
-                  "## Fixes",
-                  "The emote button no longer stays on screen after you leave a box or change page",
-                  "## Good to know",
-                  "The shield needs two new Twitch permissions, so you will be asked to reconnect once"
-              ]
+                  "Small fixes and improvements"
+              ],
+    "sha256":  "88bd41ec9773f43b37cd241464d43bf607ec976094ac2bd88589f0a5e1be783f",
+    "size":  76594773,
+    "date":  "2026-12-01"
 }
