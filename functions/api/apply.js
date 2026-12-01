@@ -1,5 +1,6 @@
 // POST /api/apply  {twitch, email, freq, note}  ->  adds a tester application
 import { json, cleanLogin, validLogin, getTester, putTester, limited, notify, owners } from "../_lib.js";
+import { postApplication } from "../_discord.js";
 
 export async function onRequestPost({ request, env }) {
   if (!env.TESTERS) return json({ ok: false, text: "Applications aren't open yet. Try again soon." }, 503);
@@ -24,7 +25,7 @@ export async function onRequestPost({ request, env }) {
     status: auto ? "approved" : "pending",
     applied: (old && old.applied) || new Date().toISOString(),
   });
-  if (!old) {
+  if (!old && !(await postApplication(env, rec))) {
     await notify(env, `🧪 **New tester application:** ${login} (streams ${freq || "?"})\nhttps://twitch.tv/${login}` +
       (note ? `\n> ${note.replace(/\n/g, " ")}` : "") + (auto ? "\n✅ Auto-approved" : "\nApprove it: https://yappi.uk/admin"));
   }
