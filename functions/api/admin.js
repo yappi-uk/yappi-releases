@@ -24,11 +24,20 @@ export async function onRequestGet({ request, env }) {
 export async function onRequestPost({ request, env }) {
   if (!allowed(request, env)) return json({ ok: false }, 401);
   const b = await request.json().catch(() => ({}));
-  if (b.action === "post_message") {        // post as the Yappi bot, e.g. the #welcome message
-    const r = await fetch(`https://discord.com/api/v10/channels/${String(b.channel || "").replace(/\D/g, "")}/messages`, {
-      method: "POST", headers: { Authorization: "Bot " + env.DISCORD_BOT_TOKEN, "content-type": "application/json" },
-      body: JSON.stringify({ content: String(b.content || "").slice(0, 2000), allowed_mentions: { parse: [] }, flags: 4 }) }).catch(() => null);
-    return json({ ok: !!(r && r.ok), status: r ? r.status : 0 });
+  if (b.action === "post_message" || b.action === "delete_message") {   // post (or remove) a message as the Yappi bot
+    const ch = String(b.channel || "").replace(/\D/g, ""), auth = { Authorization: "Bot " + env.DISCORD_BOT_TOKEN };
+    if (b.action === "delete_message") {
+      const r = await fetch(`https://discord.com/api/v10/channels/${ch}/messages/${String(b.id || "").replace(/\D/g, "")}`,
+        { method: "DELETE", headers: auth }).catch(() => null);
+      return json({ ok: !!(r && (r.ok || r.status === 204)) });
+    }
+    // an image (a picture banner) goes as its own embed; text keeps link previews off
+    const body = b.image ? { embeds: [{ image: { url: String(b.image) }, color: 0x8b5cf6 }] }
+                         : { content: String(b.content || "").slice(0, 2000), allowed_mentions: { parse: [] }, flags: 4 };
+    const r = await fetch(`https://discord.com/api/v10/channels/${ch}/messages`, {
+      method: "POST", headers: { ...auth, "content-type": "application/json" }, body: JSON.stringify(body) }).catch(() => null);
+    const d = r && r.ok ? await r.json().catch(() => ({})) : {};
+    return json({ ok: !!(r && r.ok), status: r ? r.status : 0, id: d.id || "" });
   }
   if (b.action === "post_roles") return json({ ok: await postRolesButtons(env, String(b.channel || "").replace(/\D/g, "")) });
   if (b.action === "post_claim") return json({ ok: await postClaimButton(env, String(b.channel || "").replace(/\D/g, "")) });

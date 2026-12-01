@@ -99,8 +99,8 @@ export async function postRolesButtons(env, channelId) {
     method: "POST",
     headers: { Authorization: "Bot " + env.DISCORD_BOT_TOKEN, "content-type": "application/json" },
     body: JSON.stringify({
-      embeds: [{ title: "🎭 Pick your roles", color: 0xff5caa,
-        description: "Tap to add a role, tap again to remove it.\n\n🎥 **Streamer**: you stream on Twitch\n👀 **Viewer**: you're here to hang out\n📣 **Update pings**: get pinged when a new version of Yappi is out" }],
+      embeds: [{ title: "🎭 Pick your roles", color: 0xff5caa, image: { url: "https://yappi.uk/discord/roles.jpg" },
+        description: "Tap a button to add the role, tap again to remove it." }],
       components: [{ type: 1, components: roles.slice(0, 5).map(x => ({ type: 2, style: 2, label: x.label,
         ...(x.emoji ? { emoji: { name: x.emoji } } : {}), custom_id: "role:" + x.id })) }],
     }),
