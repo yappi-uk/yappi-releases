@@ -100,13 +100,18 @@ section { position:relative; padding:90px 0; }
 .step h3 { font-size:20px; margin-bottom:6px; }
 .step p { margin:0; color:var(--dim); font-size:15px; }
 
-.tester { position:relative; overflow:hidden; border-radius:26px; border:1px solid rgba(139,92,246,.35); background:radial-gradient(120% 140% at 0% 0%, rgba(124,92,255,.28), transparent 55%), radial-gradient(120% 140% at 100% 100%, rgba(255,92,170,.22), transparent 55%), var(--bg2); padding:56px; display:grid; grid-template-columns:1.3fr .7fr; gap:30px; align-items:center; }
+.tester { position:relative; overflow:hidden; border-radius:26px; align-items:start; border:1px solid rgba(139,92,246,.35); background:radial-gradient(120% 140% at 0% 0%, rgba(124,92,255,.28), transparent 55%), radial-gradient(120% 140% at 100% 100%, rgba(255,92,170,.22), transparent 55%), var(--bg2); padding:56px; display:grid; grid-template-columns:1fr 1fr; gap:40px; }
 .tester ul { margin:18px 0 0; padding:0; list-style:none; color:#d5dbe5; }
 .tester li { padding-left:28px; position:relative; margin:8px 0; }
 .tester li:before { content:""; position:absolute; left:0; top:7px; width:16px; height:16px; border-radius:50%; background:var(--grad); -webkit-mask:url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><circle cx="8" cy="8" r="8"/></svg>'); }
 .tester li:after { content:""; position:absolute; left:5px; top:10px; width:6px; height:3px; border:solid #fff; border-width:0 0 2px 2px; transform:rotate(-45deg); }
 .tester .side { display:flex; flex-direction:column; gap:12px; align-items:stretch; }
 .tester .side .btn { justify-content:center; }
+.fl { display:flex; flex-direction:column; gap:6px; font-size:14px; font-weight:600; }
+.fl span { color:var(--dim); font-weight:500; }
+.fl input, .fl select, .fl textarea { background:rgba(0,0,0,.25); color:var(--text); border:1px solid var(--line); border-radius:10px; padding:11px 12px; font:500 15px Inter,sans-serif; resize:vertical; }
+.fl input:focus, .fl select:focus, .fl textarea:focus { outline:none; border-color:var(--violet); box-shadow:0 0 0 3px rgba(139,92,246,.25); }
+#applyMsg.ok { color:#4ade80; } #applyMsg.err { color:#f87171; }
 
 .faq { display:grid; grid-template-columns:1fr 1fr; gap:14px 28px; margin-top:40px; }
 details { border-bottom:1px solid var(--line); padding:16px 0; }
@@ -148,7 +153,7 @@ footer a:hover { color:var(--text); }
       <a href="#faq">FAQ</a>
       <a href="/discord">Discord</a>
     </div>
-    <a class="btn primary" href="#testers">Become a tester</a>
+    <a class="btn primary" href="#apply">Apply to test</a>
   </div>
 </nav>
 
@@ -160,16 +165,13 @@ footer a:hover { color:var(--text); }
       <h1>All your stream bots.<br><span class="grad">One app.</span></h1>
       <p class="lead">Yappi is your certified yapper: an AI co-host that chats, watches and listens, plus mod tools, alerts, overlays, commands, points and clips. All in one place.</p>
       <div class="cta">
-        <a class="btn primary" href="/discord">
-          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M19.6 5.3A17 17 0 0 0 15.4 4l-.5 1a15.7 15.7 0 0 0-5.8 0L8.6 4a17 17 0 0 0-4.2 1.3C1.7 9.3 1 13.2 1.3 17a17 17 0 0 0 5.2 2.6l1.1-1.8a11 11 0 0 1-1.7-.8l.4-.3a12.2 12.2 0 0 0 11.4 0l.4.3c-.5.3-1.1.6-1.7.8l1.1 1.8a17 17 0 0 0 5.2-2.6c.4-4.4-.7-8.3-3.1-11.7ZM8.5 14.7c-1 0-1.9-.9-1.9-2.1s.8-2.1 1.9-2.1 1.9 1 1.9 2.1-.8 2.1-1.9 2.1Zm7 0c-1 0-1.9-.9-1.9-2.1s.8-2.1 1.9-2.1 1.9 1 1.9 2.1-.8 2.1-1.9 2.1Z"/></svg>
-          Join the Discord
-        </a>
+        <a class="btn primary" href="#apply">Apply to test</a>
         <a class="btn ghost" href="/download">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>
           Download for Windows
         </a>
       </div>
-      <p class="small" id="ver">Free while in testing. You'll need a tester code from the Discord.</p>
+      <p class="small" id="ver">Free while in testing. Apply with your Twitch name, then log in with Twitch in the app.</p>
     </div>
     <div class="buddy" aria-hidden="true">
       <img src="buddy.svg" alt="">
@@ -247,31 +249,37 @@ footer a:hover { color:var(--text); }
     <div class="kicker reveal">How it works</div>
     <h2 class="sec-title reveal">Live in about five minutes.</h2>
     <div class="steps">
-      <div class="step reveal"><h3>Install Yappi</h3><p>Download the app for Windows and enter your tester code from the Discord.</p></div>
-      <div class="step reveal"><h3>Connect Twitch</h3><p>Log in with your channel. The free online AI is set up in about a minute, no strong PC needed.</p></div>
+      <div class="step reveal"><h3>Apply</h3><p>Tell us your Twitch name below. It takes 30 seconds, and you can download Yappi straight away.</p></div>
+      <div class="step reveal"><h3>Log in with Twitch</h3><p>Yappi unlocks as soon as you're approved. The free online AI is set up in about a minute, no strong PC needed.</p></div>
       <div class="step reveal"><h3>Switch things on</h3><p>Pick what Yappi does, add the overlay to OBS, and go live. Updates install themselves.</p></div>
     </div>
   </div>
 </section>
 
-<section id="testers" style="padding-top:30px">
+<section id="apply" style="padding-top:30px">
   <div class="wrap">
     <div class="tester reveal">
       <div>
-        <div class="kicker">Founding testers wanted</div>
+        <div class="kicker">Testers wanted</div>
         <h2 class="sec-title">Help shape Yappi before anyone else.</h2>
         <ul>
           <li>Free to use while it's in testing</li>
           <li>Your ideas and bug reports shape what gets built next</li>
-          <li>A Tester role and early access to every build</li>
-          <li>Best for small streamers who go live a few times a week</li>
+          <li>Early access to every new version</li>
+          <li>Best for streamers who go live a few times a week</li>
         </ul>
+        <p class="small" style="margin-top:18px">Already applied? Just <a href="/download" style="color:#c4b5fd">download Yappi</a> and log in with Twitch. It unlocks by itself once you're approved.</p>
       </div>
-      <div class="side">
-        <a class="btn primary" href="/discord">Join the Discord</a>
-        <a class="btn ghost" href="/download">Download for Windows</a>
-        <p class="small" style="margin:4px 0 0;text-align:center">Sign up in the Discord to get your tester code.</p>
-      </div>
+      <form class="side" id="applyForm" autocomplete="on">
+        <label class="fl">Twitch username<input name="twitch" required maxlength="40" placeholder="yourname" autocapitalize="off" spellcheck="false"></label>
+        <label class="fl">Email <span>(optional, for update news)</span><input name="email" type="email" maxlength="120" placeholder="you@example.com"></label>
+        <label class="fl">How often do you stream?
+          <select name="freq"><option>A few times a week</option><option>Every day</option><option>Once a week</option><option>Now and then</option><option>Just starting out</option></select></label>
+        <label class="fl">Anything else? <span>(optional)</span><textarea name="note" rows="2" maxlength="500" placeholder="What games, what bots you use now…"></textarea></label>
+        <input name="website" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px" aria-hidden="true">
+        <button class="btn primary" type="submit" style="justify-content:center">Apply to test</button>
+        <p class="small" id="applyMsg" style="margin:2px 0 0;text-align:center;min-height:20px" role="status"></p>
+      </form>
     </div>
   </div>
 </section>
@@ -282,6 +290,7 @@ footer a:hover { color:var(--text); }
     <h2 class="sec-title reveal">Good to know</h2>
     <div class="faq">
       <details class="reveal"><summary>Is Yappi free?</summary><p>Yes, while it's in testing. Some extras will be part of a Premium plan later, and the core bot stays free.</p></details>
+      <details class="reveal"><summary>How do I get access?</summary><p>Apply with your Twitch name on this page, download Yappi, and log in with Twitch. It unlocks by itself as soon as you're approved.</p></details>
       <details class="reveal"><summary>Do I need a powerful PC?</summary><p>No. Yappi uses a free online AI by default. If you have a gaming graphics card you can also run the AI on your own PC.</p></details>
       <details class="reveal"><summary>Does it work on Mac or for Kick and YouTube?</summary><p>Not yet. Yappi is Windows and Twitch only for now. Other platforms are on the list.</p></details>
       <details class="reveal"><summary>Will it ban my real viewers?</summary><p>The shield only acts on clear bot and spam patterns, like waves of brand-new accounts. Chat spam like "1" or "W" never sets it off, and everything it does has an Undo button.</p></details>
@@ -309,8 +318,22 @@ footer a:hover { color:var(--text); }
   document.querySelectorAll('.reveal').forEach(el => io.observe(el));
   // show the current version from the update file
   fetch('/latest.json', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(m => {
-    if (m && m.version) document.getElementById('ver').textContent = 'Version ' + m.version + ' · Free while in testing. You\'ll need a tester code from the Discord.';
+    if (m && m.version) document.getElementById('ver').textContent = 'Version ' + m.version + ' · Free while in testing. Apply with your Twitch name, then log in with Twitch in the app.';
   }).catch(() => {});
+  // apply form
+  const f = document.getElementById('applyForm'), msg = document.getElementById('applyMsg');
+  f.addEventListener('submit', async e => {
+    e.preventDefault();
+    const btn = f.querySelector('button'); btn.disabled = true; msg.className = 'small'; msg.textContent = 'Sending…';
+    const body = Object.fromEntries(new FormData(f));
+    try {
+      const r = await fetch('/api/apply', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+      const d = await r.json();
+      msg.className = 'small ' + (d.ok ? 'ok' : 'err'); msg.textContent = d.text || (d.ok ? 'Thanks!' : 'Something went wrong.');
+      if (d.ok) { f.querySelectorAll('input,select,textarea').forEach(x => x.disabled = true); btn.textContent = 'Applied ✓'; return; }
+    } catch (err) { msg.className = 'small err'; msg.textContent = 'Could not send. Check your connection and try again.'; }
+    btn.disabled = false;
+  });
 </script>
 </body>
 </html>
