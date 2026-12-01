@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Yappi · your certified yapper</title>
+<meta name="description" content="Yappi is one Windows app for your whole Twitch stream: an AI co-host, mod tools, alerts, overlays, points, games and clips.">
+<meta property="og:title" content="Yappi · All your stream bots. One app.">
+<meta property="og:description" content="An AI co-host that chats, watches and listens, plus mod tools, alerts, overlays, commands, points and clips.">
+<meta property="og:image" content="https://yappi.uk/og.jpg">
+<meta property="og:url" content="https://yappi.uk">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0b0d12">
+<link rel="icon" href="buddy.svg" type="image/svg+xml">
+<style>
+@font-face { font-family:Outfit; src:url(outfit-700.ttf) format("truetype"); font-weight:700; font-display:swap; }
+@font-face { font-family:Inter; src:url(inter-500.ttf) format("truetype"); font-weight:500; font-display:swap; }
+@font-face { font-family:Inter; src:url(inter-600.ttf) format("truetype"); font-weight:600; font-display:swap; }
+:root {
+  --bg:#0b0d12; --bg2:#10131a; --card:#151922; --line:#232a35; --text:#eef1f6; --dim:#9aa5b4;
+  --violet:#8b5cf6; --pink:#ff5caa; --grad:linear-gradient(135deg,#8b6cff,#ff5caa);
+}
+* { box-sizing:border-box; }
+html { scroll-behavior:smooth; }
+body { margin:0; background:var(--bg); color:var(--text); font:500 16px/1.6 Inter,"Segoe UI",system-ui,sans-serif; -webkit-font-smoothing:antialiased; overflow-x:hidden; }
+a { color:inherit; text-decoration:none; }
+.wrap { max-width:1140px; margin:0 auto; padding:0 24px; }
+h1,h2,h3 { font-family:Outfit,Inter,sans-serif; font-weight:700; letter-spacing:-.02em; margin:0; }
+.grad { background:var(--grad); -webkit-background-clip:text; background-clip:text; color:transparent; }
+
+/* glow backdrop */
+.glow { position:absolute; inset:0; pointer-events:none; overflow:hidden; z-index:0; }
+.glow:before, .glow:after { content:""; position:absolute; border-radius:50%; filter:blur(90px); opacity:.55; }
+.glow:before { width:620px; height:520px; left:-160px; top:-140px; background:#3b2a8f; }
+.glow:after { width:560px; height:460px; right:-180px; top:240px; background:#5a1d4a; opacity:.45; }
+.dots { position:absolute; inset:0; background-image:radial-gradient(rgba(255,255,255,.06) 1px, transparent 1px); background-size:22px 22px; mask-image:linear-gradient(#000,transparent 85%); }
+
+/* nav */
+nav { position:sticky; top:0; z-index:20; backdrop-filter:blur(14px); background:rgba(11,13,18,.72); border-bottom:1px solid rgba(255,255,255,.05); }
+nav .wrap { display:flex; align-items:center; gap:28px; height:66px; }
+.logo { display:flex; align-items:center; gap:10px; font:700 24px Outfit,sans-serif; }
+.logo img { width:36px; height:36px; }
+.navlinks { display:flex; gap:22px; margin-left:auto; color:var(--dim); font-size:15px; }
+.navlinks a:hover { color:var(--text); }
+.btn { display:inline-flex; align-items:center; gap:8px; border-radius:12px; padding:12px 20px; font:600 15px Inter,sans-serif; border:1px solid transparent; cursor:pointer; transition:transform .15s, box-shadow .15s, background .15s; white-space:nowrap; }
+.btn:hover { transform:translateY(-1px); }
+.btn.primary { background:var(--grad); color:#fff; box-shadow:0 8px 28px rgba(139,92,246,.35); }
+.btn.primary:hover { box-shadow:0 10px 34px rgba(255,92,170,.4); }
+.btn.ghost { background:rgba(255,255,255,.04); border-color:var(--line); }
+.btn.ghost:hover { background:rgba(255,255,255,.08); }
+.btn svg { width:18px; height:18px; }
+nav .btn { padding:9px 16px; font-size:14px; }
+
+/* hero */
+.hero { position:relative; padding:84px 0 40px; }
+.hero .wrap { position:relative; z-index:1; display:grid; grid-template-columns:1.05fr .95fr; gap:40px; align-items:center; }
+.tag { display:inline-flex; align-items:center; gap:8px; font-size:13px; color:#d9cfff; background:rgba(139,92,246,.12); border:1px solid rgba(139,92,246,.35); padding:6px 12px; border-radius:999px; margin-bottom:22px; }
+.tag i { width:7px; height:7px; border-radius:50%; background:#4ade80; box-shadow:0 0 10px #4ade80; }
+.hero h1 { font-size:clamp(44px,6.4vw,76px); line-height:1.02; }
+.hero p.lead { font-size:19px; color:var(--dim); max-width:520px; margin:22px 0 30px; }
+.cta { display:flex; gap:12px; flex-wrap:wrap; }
+.small { font-size:13px; color:var(--dim); margin-top:14px; }
+.buddy { position:relative; display:flex; justify-content:center; }
+.buddy img { width:min(380px,80%); filter:drop-shadow(0 30px 60px rgba(124,92,255,.45)); animation:bob 5s ease-in-out infinite; }
+@keyframes bob { 50% { transform:translateY(-12px) rotate(1.5deg); } }
+.bubble { position:absolute; background:rgba(21,25,34,.9); border:1px solid var(--line); border-radius:14px; padding:10px 15px; font-size:15px; box-shadow:0 12px 30px rgba(0,0,0,.35); backdrop-filter:blur(6px); white-space:nowrap; animation:pop .6s both; }
+.bubble b { font-weight:600; }
+.b1 { top:4%; right:2%; animation-delay:.3s; } .b1 b { color:#b49bff; }
+.b2 { top:24%; right:-4%; animation-delay:.9s; } .b2 b { color:var(--pink); }
+.b3 { bottom:14%; left:0; animation-delay:1.5s; } .b3 b { color:#7dd3fc; }
+.alert { position:absolute; bottom:-2%; right:6%; background:var(--grad); color:#fff; border-radius:14px; padding:11px 16px; font-weight:600; font-size:15px; box-shadow:0 14px 34px rgba(255,92,170,.35); animation:pop .6s 2.1s both; }
+@keyframes pop { from { opacity:0; transform:translateY(10px) scale(.96); } }
+
+/* screenshot */
+.hero .wrap.shot { display:block; position:relative; z-index:1; margin-top:56px; }
+.shot .frame { border-radius:18px; overflow:hidden; border:1px solid var(--line); box-shadow:0 40px 120px rgba(0,0,0,.6), 0 0 0 1px rgba(255,255,255,.03); transform:perspective(1600px) rotateX(6deg); transform-origin:top center; }
+.shot img { display:block; width:100%; height:auto; }
+.shot:after { content:""; position:absolute; left:0; right:0; bottom:-1px; height:45%; background:linear-gradient(transparent,var(--bg)); pointer-events:none; }
+
+/* sections */
+section { position:relative; padding:90px 0; }
+.kicker { color:var(--pink); font-weight:600; font-size:14px; letter-spacing:.06em; text-transform:uppercase; margin-bottom:10px; }
+.sec-title { font-size:clamp(32px,4vw,46px); line-height:1.1; max-width:640px; }
+.sec-sub { color:var(--dim); font-size:18px; max-width:600px; margin:14px 0 0; }
+.grid { display:grid; grid-template-columns:repeat(3,1fr); gap:16px; margin-top:44px; }
+.feat { background:linear-gradient(180deg,rgba(255,255,255,.025),rgba(255,255,255,0)); border:1px solid var(--line); border-radius:18px; padding:26px; transition:border-color .2s, transform .2s; }
+.feat:hover { border-color:rgba(139,92,246,.5); transform:translateY(-3px); }
+.feat .ic { width:46px; height:46px; border-radius:12px; display:grid; place-items:center; background:rgba(139,92,246,.14); margin-bottom:18px; }
+.feat .ic svg { width:24px; height:24px; stroke:#c4b5fd; fill:none; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
+.feat h3 { font-size:20px; margin-bottom:8px; }
+.feat p { margin:0; color:var(--dim); font-size:15px; }
+.feat.wide { grid-column:span 2; display:grid; grid-template-columns:1fr 1fr; gap:24px; align-items:center; }
+.chat { background:#0e1117; border:1px solid var(--line); border-radius:14px; padding:14px 16px; font-size:14.5px; line-height:2; }
+.chat b { font-weight:600; }
+.c1 { color:#7dd3fc; } .c2 { color:#fca5a5; } .cy { color:var(--pink); }
+
+.steps { display:grid; grid-template-columns:repeat(3,1fr); gap:16px; margin-top:44px; counter-reset:s; }
+.step { border-top:2px solid var(--line); padding-top:22px; }
+.step:before { counter-increment:s; content:counter(s); display:inline-grid; place-items:center; width:34px; height:34px; border-radius:10px; background:var(--grad); font:700 16px Outfit,sans-serif; margin-bottom:16px; }
+.step h3 { font-size:20px; margin-bottom:6px; }
+.step p { margin:0; color:var(--dim); font-size:15px; }
+
+.tester { position:relative; overflow:hidden; border-radius:26px; border:1px solid rgba(139,92,246,.35); background:radial-gradient(120% 140% at 0% 0%, rgba(124,92,255,.28), transparent 55%), radial-gradient(120% 140% at 100% 100%, rgba(255,92,170,.22), transparent 55%), var(--bg2); padding:56px; display:grid; grid-template-columns:1.3fr .7fr; gap:30px; align-items:center; }
+.tester ul { margin:18px 0 0; padding:0; list-style:none; color:#d5dbe5; }
+.tester li { padding-left:28px; position:relative; margin:8px 0; }
+.tester li:before { content:""; position:absolute; left:0; top:7px; width:16px; height:16px; border-radius:50%; background:var(--grad); -webkit-mask:url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><circle cx="8" cy="8" r="8"/></svg>'); }
+.tester li:after { content:""; position:absolute; left:5px; top:10px; width:6px; height:3px; border:solid #fff; border-width:0 0 2px 2px; transform:rotate(-45deg); }
+.tester .side { display:flex; flex-direction:column; gap:12px; align-items:stretch; }
+.tester .side .btn { justify-content:center; }
+
+.faq { display:grid; grid-template-columns:1fr 1fr; gap:14px 28px; margin-top:40px; }
+details { border-bottom:1px solid var(--line); padding:16px 0; }
+summary { cursor:pointer; list-style:none; font-weight:600; font-size:17px; display:flex; justify-content:space-between; gap:12px; }
+summary::-webkit-details-marker { display:none; }
+summary:after { content:"+"; color:var(--dim); font-size:22px; line-height:1; transition:transform .2s; }
+details[open] summary:after { transform:rotate(45deg); }
+details p { color:var(--dim); margin:10px 0 0; font-size:15px; }
+
+footer { border-top:1px solid var(--line); padding:34px 0 46px; color:var(--dim); font-size:14px; }
+footer .wrap { display:flex; gap:20px; align-items:center; flex-wrap:wrap; }
+footer .links { display:flex; gap:20px; margin-left:auto; }
+footer a:hover { color:var(--text); }
+
+.reveal { opacity:0; transform:translateY(18px); transition:opacity .7s, transform .7s; }
+.reveal.in { opacity:1; transform:none; }
+@media (prefers-reduced-motion: reduce) { * { animation:none !important; transition:none !important; } .reveal { opacity:1; transform:none; } }
+
+@media (max-width:900px) {
+  .hero .wrap, .tester { grid-template-columns:1fr; }
+  .buddy { order:-1; min-height:300px; }
+  .grid, .steps, .faq { grid-template-columns:1fr; }
+  .feat.wide { grid-column:auto; grid-template-columns:1fr; }
+  .navlinks { display:none; }
+  nav .btn { margin-left:auto; }
+  .tester { padding:34px 26px; }
+  .b2 { right:0; }
+}
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="wrap">
+    <a class="logo" href="#"><img src="buddy.svg" alt="">Yappi</a>
+    <div class="navlinks">
+      <a href="#features">Features</a>
+      <a href="#how">How it works</a>
+      <a href="#faq">FAQ</a>
+      <a href="/discord">Discord</a>
+    </div>
+    <a class="btn primary" href="#testers">Become a tester</a>
+  </div>
+</nav>
+
+<header class="hero">
+  <div class="glow"><div class="dots"></div></div>
+  <div class="wrap">
+    <div>
+      <span class="tag"><i></i>Now in early testing · Windows</span>
+      <h1>All your stream bots.<br><span class="grad">One app.</span></h1>
+      <p class="lead">Yappi is your certified yapper: an AI co-host that chats, watches and listens, plus mod tools, alerts, overlays, commands, points and clips. All in one place.</p>
+      <div class="cta">
+        <a class="btn primary" href="/discord">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M19.6 5.3A17 17 0 0 0 15.4 4l-.5 1a15.7 15.7 0 0 0-5.8 0L8.6 4a17 17 0 0 0-4.2 1.3C1.7 9.3 1 13.2 1.3 17a17 17 0 0 0 5.2 2.6l1.1-1.8a11 11 0 0 1-1.7-.8l.4-.3a12.2 12.2 0 0 0 11.4 0l.4.3c-.5.3-1.1.6-1.7.8l1.1 1.8a17 17 0 0 0 5.2-2.6c.4-4.4-.7-8.3-3.1-11.7ZM8.5 14.7c-1 0-1.9-.9-1.9-2.1s.8-2.1 1.9-2.1 1.9 1 1.9 2.1-.8 2.1-1.9 2.1Zm7 0c-1 0-1.9-.9-1.9-2.1s.8-2.1 1.9-2.1 1.9 1 1.9 2.1-.8 2.1-1.9 2.1Z"/></svg>
+          Join the Discord
+        </a>
+        <a class="btn ghost" href="/download">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>
+          Download for Windows
+        </a>
+      </div>
+      <p class="small" id="ver">Free while in testing. You'll need a tester code from the Discord.</p>
+    </div>
+    <div class="buddy" aria-hidden="true">
+      <img src="buddy.svg" alt="">
+      <div class="bubble b1"><b>streamer:</b> yappi, clip that</div>
+      <div class="bubble b2"><b>Yappi:</b> clipped ✅</div>
+      <div class="bubble b3"><b>pixelmia:</b> W stream 🔥</div>
+      <div class="alert">💜 NewViewer just followed!</div>
+    </div>
+  </div>
+  <div class="wrap shot reveal">
+    <div class="frame"><img src="app.jpg" alt="The Yappi app, showing the AI co-host page with features you can turn on and off" width="2400" height="1520"></div>
+  </div>
+</header>
+
+<section id="features">
+  <div class="wrap">
+    <div class="kicker reveal">Everything in one app</div>
+    <h2 class="sec-title reveal">Stop juggling five bots and three browser tabs.</h2>
+    <p class="sec-sub reveal">Turn on what you want, ignore the rest. Every feature has its own simple switch.</p>
+    <div class="grid">
+      <div class="feat wide reveal">
+        <div>
+          <div class="ic"><svg viewBox="0 0 24 24"><path d="M12 3.5l1.8 4.7 4.7 1.8-4.7 1.8L12 16.5l-1.8-4.7L5.5 10l4.7-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg></div>
+          <h3>An AI co-host with a personality</h3>
+          <p>Chats with your viewers, replies when tagged, remembers your regulars and their running jokes. It can watch your stream and hear your game, and you can talk to it: "Yappi, clip that".</p>
+        </div>
+        <div class="chat">
+          <div><b class="c1">kaizo_kev:</b> yappi who's winning this</div>
+          <div><b class="cy">Yappi:</b> not the guy who just walked into the storm 💀</div>
+          <div><b class="c2">mia_streams:</b> lmaooo</div>
+          <div><b class="cy">Yappi:</b> welcome back mia, still on that 12-day streak?</div>
+        </div>
+      </div>
+      <div class="feat reveal">
+        <div class="ic"><svg viewBox="0 0 24 24"><path d="M12 3.5l7 2.5v5.5c0 4.3-2.9 7.3-7 9-4.1-1.7-7-4.7-7-9V6z"/><path d="M9 12l2 2 4-4"/></svg></div>
+        <h3>Raid & bot shield</h3>
+        <p>Stops follow-bot waves, hate raids and link spam from brand-new accounts, without touching your real viewers. Every action has an Undo.</p>
+      </div>
+      <div class="feat reveal">
+        <div class="ic"><svg viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5h4"/></svg></div>
+        <h3>Alerts & overlays</h3>
+        <p>Follows, subs, gift bombs, bits and raids, plus goal bars, subathon timers and on-stream chat. Use your own alert art and drag the text into place.</p>
+      </div>
+      <div class="feat reveal">
+        <div class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 7.5v9M9.5 9.5h3.75a1.75 1.75 0 0 1 0 3.5h-2.5a1.75 1.75 0 0 0 0 3.5H14.5"/></svg></div>
+        <h3>Points, games & commands</h3>
+        <p>Watch time and levels, gamble and slots, trivia and mini-games, plus custom commands, timers and quotes like the bots you already know.</p>
+      </div>
+      <div class="feat reveal">
+        <div class="ic"><svg viewBox="0 0 24 24"><path d="M9 17V5.5l10-2V15"/><circle cx="6.5" cy="17" r="2.5"/><circle cx="16.5" cy="15" r="2.5"/></svg></div>
+        <h3>Song requests & TTS</h3>
+        <p>A YouTube request queue with vote skip, and free text-to-speech for redeems, bits and sub messages.</p>
+      </div>
+      <div class="feat reveal">
+        <div class="ic"><svg viewBox="0 0 24 24"><rect x="3.5" y="6" width="13" height="12" rx="2"/><path d="M16.5 10.5l4-2.5v8l-4-2.5"/></svg></div>
+        <h3>Clips & highlights</h3>
+        <p>Auto-clips big moments, then ranks the best ones after stream so they're ready for TikTok and Shorts.</p>
+      </div>
+      <div class="feat reveal">
+        <div class="ic"><svg viewBox="0 0 24 24"><path d="M5 6h14M5 12h14M5 18h9"/></svg></div>
+        <h3>Mod commands in plain English</h3>
+        <p>Mods can type "yappi change the game to minecraft" or "yappi timeout that guy", not just !commands.</p>
+      </div>
+      <div class="feat reveal">
+        <div class="ic"><svg viewBox="0 0 24 24"><path d="M4 13l12-7v12z"/><path d="M16 9.5a3 3 0 0 1 0 5"/></svg></div>
+        <h3>Go-live posts & shoutouts</h3>
+        <p>Posts to your Discord when you go live, and shouts out raiders with a clip of their stream on screen.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="how" style="padding-top:20px">
+  <div class="wrap">
+    <div class="kicker reveal">How it works</div>
+    <h2 class="sec-title reveal">Live in about five minutes.</h2>
+    <div class="steps">
+      <div class="step reveal"><h3>Install Yappi</h3><p>Download the app for Windows and enter your tester code from the Discord.</p></div>
+      <div class="step reveal"><h3>Connect Twitch</h3><p>Log in with your channel. The free online AI is set up in about a minute, no strong PC needed.</p></div>
+      <div class="step reveal"><h3>Switch things on</h3><p>Pick what Yappi does, add the overlay to OBS, and go live. Updates install themselves.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="testers" style="padding-top:30px">
+  <div class="wrap">
+    <div class="tester reveal">
+      <div>
+        <div class="kicker">Founding testers wanted</div>
+        <h2 class="sec-title">Help shape Yappi before anyone else.</h2>
+        <ul>
+          <li>Free to use while it's in testing</li>
+          <li>Your ideas and bug reports shape what gets built next</li>
+          <li>A Tester role and early access to every build</li>
+          <li>Best for small streamers who go live a few times a week</li>
+        </ul>
+      </div>
+      <div class="side">
+        <a class="btn primary" href="/discord">Join the Discord</a>
+        <a class="btn ghost" href="/download">Download for Windows</a>
+        <p class="small" style="margin:4px 0 0;text-align:center">Sign up in the Discord to get your tester code.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="faq" style="padding-top:10px">
+  <div class="wrap">
+    <div class="kicker reveal">FAQ</div>
+    <h2 class="sec-title reveal">Good to know</h2>
+    <div class="faq">
+      <details class="reveal"><summary>Is Yappi free?</summary><p>Yes, while it's in testing. Some extras will be part of a Premium plan later, and the core bot stays free.</p></details>
+      <details class="reveal"><summary>Do I need a powerful PC?</summary><p>No. Yappi uses a free online AI by default. If you have a gaming graphics card you can also run the AI on your own PC.</p></details>
+      <details class="reveal"><summary>Does it work on Mac or for Kick and YouTube?</summary><p>Not yet. Yappi is Windows and Twitch only for now. Other platforms are on the list.</p></details>
+      <details class="reveal"><summary>Will it ban my real viewers?</summary><p>The shield only acts on clear bot and spam patterns, like waves of brand-new accounts. Chat spam like "1" or "W" never sets it off, and everything it does has an Undo button.</p></details>
+      <details class="reveal"><summary>Does it listen to my mic?</summary><p>No. Listen hears your game sound only. Voice control is off until you turn it on.</p></details>
+      <details class="reveal"><summary>How do updates work?</summary><p>Yappi checks for new versions, downloads them quietly and installs them when you close the app, never mid-stream. Or press Update now.</p></details>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <a class="logo" href="#" style="font-size:19px"><img src="buddy.svg" alt="" style="width:28px;height:28px">Yappi</a>
+    <span>© 2026 Yappi</span>
+    <div class="links">
+      <a href="/discord">Discord</a>
+      <a href="mailto:hello@yappi.uk">hello@yappi.uk</a>
+      <a href="mailto:support@yappi.uk">Support</a>
+    </div>
+  </div>
+</footer>
+
+<script>
+  // reveal on scroll
+  const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { threshold: .12 });
+  document.querySelectorAll('.reveal').forEach(el => io.observe(el));
+  // show the current version from the update file
+  fetch('/latest.json', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(m => {
+    if (m && m.version) document.getElementById('ver').textContent = 'Version ' + m.version + ' · Free while in testing. You\'ll need a tester code from the Discord.';
+  }).catch(() => {});
+</script>
+</body>
+</html>

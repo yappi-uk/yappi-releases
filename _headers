@@ -1,0 +1,5 @@
+/latest.json
+  Cache-Control: no-cache
+  Access-Control-Allow-Origin: *
+/*.ttf
+  Cache-Control: public, max-age=31536000, immutable
