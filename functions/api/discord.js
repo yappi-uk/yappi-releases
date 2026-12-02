@@ -1,5 +1,6 @@
 // POST /api/discord  - Discord sends button clicks here (the app's Interactions Endpoint URL).
 import { getTester, putTester, cleanLogin, validLogin } from "../_lib.js";
+import { postReply } from "../_support.js";
 import { verify, isMod, applicationEmbed, buttons, setTesterRole, markThread, selfRoles, setRole, linkDiscord } from "../_discord.js";
 
 const reply = d => new Response(JSON.stringify(d), { headers: { "content-type": "application/json" } });
@@ -42,6 +43,38 @@ export async function onRequestPost({ request, env }) {
     const ok = await setTesterRole(env, who.id, true);
     return say(ok ? "You're in! 🎉 You've got the **Tester** role. Say hi in the tester chat and grab Yappi at https://yappi.uk/download"
                   : "You're approved, but I couldn't give you the role. A mod will sort it, sorry!");
+  }
+
+  // ---- Yappi's draft replies to forum posts (Post / Edit and post / Skip) ----
+  const cid = String((i.data && i.data.custom_id) || "");
+  if ((i.type === 3 || i.type === 5) && cid.startsWith("sup_")) {
+    const say = t => reply({ type: 4, data: { flags: EPHEMERAL, content: t } });
+    if (!isMod(i.member)) return say("Only mods can do that.");
+    const [act, thread] = cid.split(":");
+    const key = "sup:" + thread, st = JSON.parse((await env.TESTERS.get(key)) || "{}");
+    const done = async (line, text) => {               // update the draft card so other mods can see what happened
+      await env.TESTERS.put(key, JSON.stringify({ ...st, status: line, text, by: who.id }), { expirationTtl: 60 * 60 * 24 * 30 });
+      const emb = (i.message && i.message.embeds) || [];
+      return reply({ type: 7, data: { embeds: emb.concat([{ description: `${line} by <@${who.id}>`, color: 0x6b7280 }]).slice(0, 10), components: [], allowed_mentions: { parse: [] } } });
+    };
+    if (st.status && !["drafted", "error"].includes(st.status)) return say("Someone already handled this one.");
+    if (act === "sup_skip") return done("⏭️ Skipped");
+    if (act === "sup_post") {
+      const text = st.reply || (((i.message && i.message.embeds) || [])[1] || {}).description || "";
+      if (!text || !(await postReply(env, thread, text))) return say("Couldn't post in that thread. Is it closed?");
+      return done("✅ Posted");
+    }
+    if (act === "sup_edit") {                            // open a box with the draft in it
+      const text = st.reply || (((i.message && i.message.embeds) || [])[1] || {}).description || "";
+      return reply({ type: 9, data: { custom_id: "sup_editform:" + thread, title: "Edit Yappi's reply", components: [{ type: 1, components: [
+        { type: 4, custom_id: "text", label: "Reply (posted as Yappi)", style: 2, value: text.slice(0, 1900), max_length: 2000, required: true }] }] } });
+    }
+    if (act === "sup_editform") {
+      const text = ((((i.data.components || [])[0] || {}).components || [])[0] || {}).value || "";
+      if (!text.trim() || !(await postReply(env, thread, text))) return say("Couldn't post in that thread. Is it closed?");
+      return done("✏️ Edited and posted", text);
+    }
+    return say("Unknown button.");
   }
 
   if (i.type === 3) {                                               // a button was clicked

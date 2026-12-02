@@ -25,22 +25,49 @@ export function buttons(login) {
   ] }];
 }
 
+// forum tags for applications: made once if the bot can, otherwise uses tags with these names
+const TAGS = [["Pending", "⏳"], ["Approved", "✅"], ["Denied", "❌"]];
+async function applyTags(env) {
+  const H = { Authorization: "Bot " + env.DISCORD_BOT_TOKEN, "content-type": "application/json" };
+  try {
+    const ch = await (await fetch(`${API}/channels/${env.APPLY_CHANNEL_ID}`, { headers: H })).json();
+    let tags = ch.available_tags || [];
+    const missing = TAGS.filter(([n]) => !tags.some(t => t.name.toLowerCase() === n.toLowerCase()));
+    if (missing.length && ch.type === 15) {
+      const r = await fetch(`${API}/channels/${env.APPLY_CHANNEL_ID}`, { method: "PATCH", headers: H, body: JSON.stringify({
+        available_tags: tags.map(t => ({ id: t.id, name: t.name, moderated: t.moderated, emoji_id: t.emoji_id, emoji_name: t.emoji_name }))
+          .concat(missing.map(([name, emoji_name]) => ({ name, emoji_name, moderated: false }))) }) });
+      if (r.ok) tags = (await r.json()).available_tags || tags;
+    }
+    const id = n => (tags.find(t => t.name.toLowerCase() === n.toLowerCase()) || {}).id;
+    return { pending: id("Pending"), approved: id("Approved"), denied: id("Denied") };
+  } catch (e) { return {}; }
+}
+
 export async function postApplication(env, rec) {
-  if (env.DISCORD_BOT_TOKEN && env.APPLY_CHANNEL_ID) {
-    const msg = {
-      embeds: [applicationEmbed(rec, rec.status === "approved" ? "Auto-approved" : "")],
-      components: rec.status === "pending" ? buttons(rec.login) : [],
-      allowed_mentions: { parse: [] },
-    };
-    const send = (path, body) => fetch(`${API}/channels/${env.APPLY_CHANNEL_ID}/${path}`, {
-      method: "POST", headers: { Authorization: "Bot " + env.DISCORD_BOT_TOKEN, "content-type": "application/json" },
-      body: JSON.stringify(body) }).catch(() => null);
-    // a forum: one post per application, so mods can talk about it underneath
-    let r = await send("threads", { name: `⏳ ${rec.login}`, message: msg });
-    if (!r || !r.ok) r = await send("messages", msg);        // still a normal text channel
-    if (r && r.ok) return true;
-  }
-  return false;
+  if (!env.DISCORD_BOT_TOKEN || !env.APPLY_CHANNEL_ID) return false;
+  const res = await postApplicationDebug(env, rec);
+  return res.ok;
+}
+
+// returns what Discord said, so /admin can show why a post failed
+export async function postApplicationDebug(env, rec) {
+  const msg = {
+    embeds: [applicationEmbed(rec, rec.status === "approved" ? "Auto-approved" : "")],
+    components: rec.status === "pending" ? buttons(rec.login) : [],
+    allowed_mentions: { parse: [] },
+  };
+  const send = (path, body) => fetch(`${API}/channels/${env.APPLY_CHANNEL_ID}/${path}`, {
+    method: "POST", headers: { Authorization: "Bot " + env.DISCORD_BOT_TOKEN, "content-type": "application/json" },
+    body: JSON.stringify(body) }).catch(e => ({ ok: false, status: 0, text: async () => String(e) }));
+  // a forum: one post per application with a Pending tag, so mods can talk about it underneath
+  const tags = await applyTags(env), tag = rec.status === "approved" ? tags.approved : tags.pending;
+  let r = await send("threads", { name: `${rec.status === "approved" ? "✅" : "⏳"} ${rec.login}`, message: msg, ...(tag ? { applied_tags: [tag] } : {}) });
+  if (r.ok) return { ok: true, how: "forum post" };
+  const why = r.status + " " + (await r.text()).slice(0, 300);
+  const r2 = await send("messages", msg);                  // still a normal text channel
+  if (r2.ok) return { ok: true, how: "message" };
+  return { ok: false, why };
 }
 
 // --- Tester role: approved testers get it, denied ones lose it ---
@@ -58,9 +85,10 @@ export async function setTesterRole(env, userId, on) {
 export async function markThread(env, channelId, rec) {
   if (!env.DISCORD_BOT_TOKEN || !channelId || channelId === env.APPLY_CHANNEL_ID) return;
   const icon = { approved: "✅", denied: "❌" }[rec.status] || "⏳";
+  const tags = await applyTags(env), tag = tags[rec.status] || tags.pending;
   await fetch(`${API}/channels/${channelId}`, {
     method: "PATCH", headers: { Authorization: "Bot " + env.DISCORD_BOT_TOKEN, "content-type": "application/json" },
-    body: JSON.stringify({ name: `${icon} ${rec.login}` }) }).catch(() => null);
+    body: JSON.stringify({ name: `${icon} ${rec.login}`, ...(tag ? { applied_tags: [tag] } : {}) }) }).catch(() => null);
 }
 
 // find the member they typed on the apply form, then give/take the Tester role.

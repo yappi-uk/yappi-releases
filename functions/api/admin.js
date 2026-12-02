@@ -2,7 +2,8 @@
 //   GET  -> every application
 //   POST {login, action: approve|deny|remove|add}
 import { json, cleanLogin, validLogin, getTester, putTester, sameKey } from "../_lib.js";
-import { postClaimButton, linkDiscord, postRolesButtons } from "../_discord.js";
+import { tick as supportTick } from "../_support.js";
+import { postClaimButton, linkDiscord, postRolesButtons, postApplicationDebug } from "../_discord.js";
 
 function allowed(request, env) {
   return env.ADMIN_KEY && sameKey(request.headers.get("x-admin-key"), env.ADMIN_KEY);
@@ -39,6 +40,9 @@ export async function onRequestPost({ request, env }) {
     const d = r && r.ok ? await r.json().catch(() => ({})) : {};
     return json({ ok: !!(r && r.ok), status: r ? r.status : 0, id: d.id || "" });
   }
+  if (b.action === "support_tick") return json(await supportTick(env));
+  if (b.action === "test_application")      // posts a pretend application, to check the buttons and tags work
+    return json(await postApplicationDebug(env, { login: "test_application", status: "pending", applied: new Date().toISOString(), freq: "weekly", note: "Test post from /admin. Press Deny, then delete this post." }));
   if (b.action === "post_roles") return json({ ok: await postRolesButtons(env, String(b.channel || "").replace(/\D/g, "")) });
   if (b.action === "post_claim") return json({ ok: await postClaimButton(env, String(b.channel || "").replace(/\D/g, "")) });
   const login = cleanLogin(b.login);

@@ -19,7 +19,7 @@ export async function getTester(env, login) {
 export async function putTester(env, rec) {
   rec.updated = new Date().toISOString();
   await env.TESTERS.put("t:" + rec.login, JSON.stringify(rec), {
-    metadata: { status: rec.status, freq: rec.freq || "", applied: rec.applied || "", seen: rec.seen || "" },
+    metadata: { status: rec.status, freq: rec.freq || "", applied: rec.applied || "", seen: rec.seen || "", days: rec.stream_days || 0 },
   });
   return rec;
 }

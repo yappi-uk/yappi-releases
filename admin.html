@@ -49,6 +49,14 @@ button.no { background:#3a1f28; }
       <span class="dim" id="count" style="margin-left:auto"></span>
     </div>
     <div class="card" id="list"></div>
+    <div class="card" style="margin-top:16px">
+      <b>Discord tools</b>
+      <div class="row" style="margin-top:10px;flex-wrap:wrap;gap:8px">
+        <button id="tApp" class="ghost">Send a test application</button>
+        <button id="tSup" class="ghost">Check help forums now</button>
+      </div>
+      <div id="tOut" class="dim" style="margin-top:8px"></div>
+    </div>
   </div>
 </div>
 <script>
@@ -75,7 +83,7 @@ function draw() {
     <div class="tester">
       <div class="who"><a href="https://twitch.tv/${esc(t.login)}" target="_blank" rel="noopener">${esc(t.login)}</a>
         <span class="pill ${esc(t.status)}">${esc(t.status)}</span>
-        <div class="dim" style="font-size:13px">${t.freq ? 'Streams ' + esc(t.freq) + ' · ' : ''}applied ${esc(String(t.applied || '').slice(0, 10))}${t.seen ? ' · last opened Yappi ' + esc(t.seen) : ''}</div></div>
+        <div class="dim" style="font-size:13px">${t.freq ? 'Streams ' + esc(t.freq) + ' · ' : ''}applied ${esc(String(t.applied || '').slice(0, 10))}${t.seen ? ' · last opened Yappi ' + esc(t.seen) : ''}${t.status === 'approved' ? ' · <b>' + (t.days || 0) + ' stream days</b>' + ((t.days || 0) >= 25 ? ' (12 months earned)' : (t.days || 0) >= 10 ? ' (6 months earned)' : '') : ''}</div></div>
       ${t.status !== 'approved' ? `<button data-a="approve" data-l="${esc(t.login)}">Approve</button>` : ''}
       ${t.status !== 'denied' ? `<button class="no" data-a="deny" data-l="${esc(t.login)}">${t.status === 'approved' ? 'Remove access' : 'Deny'}</button>` : ''}
       <button class="ghost" data-a="remove" data-l="${esc(t.login)}" title="Delete">✕</button>
@@ -91,6 +99,10 @@ document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => {
 $('#go').onclick = () => { key = $('#key').value.trim(); load(); };
 $('#key').onkeydown = e => { if (e.key === 'Enter') $('#go').click(); };
 $('#addGo').onclick = async () => { const l = $('#add').value.trim(); if (!l) return; await api('POST', { login: l, action: 'add' }); $('#add').value = ''; load(); };
+$('#tApp').onclick = async () => { const d = await api('POST', { action: 'test_application' });
+  $('#tOut').textContent = d.ok ? 'Posted in Discord (' + d.how + '). Check it has Approve and Deny buttons, then delete it.' : 'Discord said: ' + (d.why || 'no answer'); };
+$('#tSup').onclick = async () => { $('#tOut').textContent = 'Checking…'; const d = await api('POST', { action: 'support_tick' });
+  $('#tOut').textContent = d.ok ? `Looked at ${d.checked} new post(s), drafted ${d.drafted} repl${d.drafted === 1 ? 'y' : 'ies'}.` : 'Not ready: ' + (d.why || 'unknown'); };
 if (key) load();
 </script>
 </body>
