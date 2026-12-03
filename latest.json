@@ -1,13 +1,13 @@
 {
-    "version":  "0.1.16",
-    "url":  "https://github.com/yappi-uk/yappi-releases/releases/download/v0.1.16/YappiSetup.exe",
+    "version":  "0.1.17",
+    "url":  "https://github.com/yappi-uk/yappi-releases/releases/download/v0.1.17/YappiSetup.exe",
     "notes":  [
-                  "Updates are safer: Yappi is fully closed before new files go in, and it waits if you open it while an update is installing (this could leave a broken install before)",
-                  "If Yappi\u0027s files are ever damaged, it now tells you how to fix it instead of showing a blank page",
-                  "Clip player: pick the scenes it plays on right on the Clip player page (Be right back, Starting soon...)"
+                  "- New: pick which OBS scenes each overlay piece shows on (On stream \u003e Layout \u003e Which scenes). Example: goal bar only on your main scene, chat everywhere",
+                  "- You can now pick scenes without connecting OBS: Yappi learns your scene names as you switch scenes",
+                  "- Fixed: unticking every scene for the clip player made it guess again and keep playing on Starting soon"
               ],
     "min_version":  "0.1.12",
-    "sha256":  "1127d698d11b660edc78edbae722e909f5fb1fe7df4c2fa9e2bef7dae7fcab47",
-    "size":  76667992,
+    "sha256":  "c28a629671d198f6d16f78aeff0e80a9eb9e3193ab8e1bbd1aa098601a1fa101",
+    "size":  76667421,
     "date":  "2026-12-03"
 }
