@@ -877,3 +877,29 @@ async function statusText(env) {
   await env.TESTERS.put("status:cache", text, { expirationTtl: 120 });
   return text;
 }
+
+// ---------------------------------------------------------------- forum tidy-up (from the admin page): list open posts, close the ones that are done
+export async function forumReview(env, names = ["help", "bug-reports", "feature-ideas"]) {
+  const out = [];
+  for (const name of names) {
+    const ch = await channelByName(env, name);
+    if (!ch) continue;
+    for (const t of await activeThreads(env, ch.id)) {
+      const msgs = await messages(env, t.id, 15);
+      out.push({ forum: name, id: t.id, name: t.name, tags: tagNames(ch, t), owner: t.owner_id, count: t.message_count,
+        created: (t.thread_metadata || {}).create_timestamp,
+        msgs: msgs.map(m => ({ who: (m.author || {}).username, bot: !!(m.author || {}).bot, at: m.timestamp, text: textOf(m).slice(0, 300) })) });
+    }
+  }
+  return out;
+}
+export async function closePosts(env, ids, note) {
+  const done = [];
+  for (const id of (ids || []).map(x => String(x).replace(/\D/g, "")).filter(Boolean).slice(0, 20)) {   // 2 calls each: stay under the 50-call limit
+    if (note) await say(env, id, { content: String(note).slice(0, 500), allowed_mentions: { parse: [] } });
+    const r = await fetch(`${API}/channels/${id}`, { method: "PATCH", headers: { ...bot(env), "X-Audit-Log-Reason": "Tidy-up: nothing left to do" },
+      body: JSON.stringify({ archived: true }) });
+    done.push({ id, ok: r.ok, status: r.status });
+  }
+  return done;
+}
