@@ -1,6 +1,8 @@
 // Posts to the Yappi Discord as the Yappi bot, so neither the app nor the build scripts need webhook links.
 //   POST  /api/relay/<channel>                 new message (or a new forum post when the body has thread_name)
 //   PATCH /api/relay/<channel>/messages/<id>   edit a message (admin key only)
+//   DELETE /api/relay/<channel>/messages/<id>  delete one of the bot's messages (admin key only)
+//   POST  /api/relay/<channel>/messages/<id>/threads   start a reply thread under a message (admin key only)
 // Bodies use the same shape as a Discord webhook (JSON, or multipart with payload_json + files[0]).
 // Channels are found by name in the server, e.g. "download" matches "📥-download".
 // The app may only post to the feedback channels (rate-limited, no pings). Anything else needs the admin key.
@@ -82,7 +84,17 @@ async function handle({ request, env, params }) {
 
   const ch = await channelId(env, map[name]);
   if (!ch) return json({ ok: false, error: "channel not found: " + map[name], ...(admin ? { channels: await listChannels(env) } : {}) }, 404);
+  const msgId = parts[1] === "messages" && /^\d+$/.test(parts[2] || "") ? parts[2] : "";
+  if (request.method === "DELETE" && msgId) {
+    const r = await fetch(`${API}/channels/${ch.id}/messages/${msgId}`, { method: "DELETE", headers: { Authorization: "Bot " + env.DISCORD_BOT_TOKEN } });
+    return json({ ok: r.ok }, r.ok ? 200 : r.status);
+  }
   const { payload, file } = await readBody(request);
+  if (request.method === "POST" && msgId && parts[3] === "threads") {
+    const r = await send(env, "POST", `/channels/${ch.id}/messages/${msgId}/threads`,
+                         { name: String(payload.name || "Replies").slice(0, 95), auto_archive_duration: 10080 }, null);
+    return new Response(await r.text(), { status: r.status, headers: { "content-type": "application/json" } });
+  }
   if (!admin && file && file.size > 400000) return json({ ok: false, error: "file too big" }, 413);
   const msg = clean(payload, admin);
 
@@ -105,3 +117,4 @@ async function handle({ request, env, params }) {
 
 export const onRequestPost = handle;
 export const onRequestPatch = handle;
+export const onRequestDelete = handle;
