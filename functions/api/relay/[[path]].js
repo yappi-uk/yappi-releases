@@ -1,0 +1,97 @@
+// Posts to the Yappi Discord as the Yappi bot, so neither the app nor the build scripts need webhook links.
+//   POST  /api/relay/<channel>                 new message (or a new forum post when the body has thread_name)
+//   PATCH /api/relay/<channel>/messages/<id>   edit a message (admin key only)
+// Bodies use the same shape as a Discord webhook (JSON, or multipart with payload_json + files[0]).
+// Channels are found by name in the server, e.g. "download" matches "📥-download".
+// The app may only post to the feedback channels (rate-limited, no pings). Anything else needs the admin key.
+import { json, sameKey, limited } from "../../_lib.js";
+
+const API = "https://discord.com/api/v10";
+const PUBLIC = { bugs: "bug-reports", ideas: "feature-ideas", help: "help", feedback: "feedback" };
+const ADMIN = { download: "download", announcements: "announcements", checklist: "tester-chat", ...PUBLIC };
+
+const plain = s => String(s || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+
+async function channelId(env, name) {
+  const want = plain(name);
+  let list = null;
+  const cached = await env.TESTERS.get("relay:channels");
+  if (cached) list = JSON.parse(cached);
+  const find = l => (l.find(c => plain(c.name) === want) || l.find(c => plain(c.name).endsWith(want)) || {}).id;
+  let id = list && find(list);
+  if (!id) {                                  // new channel or first use: ask Discord
+    const r = await fetch(`${API}/guilds/${env.GUILD_ID}/channels`, { headers: { Authorization: "Bot " + env.DISCORD_BOT_TOKEN } });
+    if (!r.ok) return null;
+    list = (await r.json()).filter(c => [0, 5, 15].includes(c.type)).map(c => ({ id: c.id, name: c.name, type: c.type }));
+    await env.TESTERS.put("relay:channels", JSON.stringify(list), { expirationTtl: 3600 });
+    id = find(list);
+  }
+  return id ? { id, forum: (list.find(c => c.id === id) || {}).type === 15 } : null;
+}
+
+async function readBody(request) {
+  const type = request.headers.get("content-type") || "";
+  if (type.includes("multipart/form-data")) {
+    const form = await request.formData();
+    return { payload: JSON.parse(form.get("payload_json") || "{}"), file: form.get("files[0]") };
+  }
+  return { payload: await request.json(), file: null };
+}
+
+function clean(p, admin) {
+  const out = {};
+  for (const k of ["content", "embeds", "attachments", "components"]) if (p[k] !== undefined) out[k] = p[k];
+  if (!admin) { delete out.components; if (out.content) out.content = String(out.content).slice(0, 1900); }
+  out.allowed_mentions = admin && p.allowed_mentions ? p.allowed_mentions : { parse: [] };
+  return out;
+}
+
+async function send(env, method, path, body, file) {
+  const headers = { Authorization: "Bot " + env.DISCORD_BOT_TOKEN };
+  let data;
+  if (file) {
+    data = new FormData();
+    data.append("payload_json", JSON.stringify(body));
+    data.append("files[0]", file, file.name || "file");
+  } else {
+    headers["content-type"] = "application/json";
+    data = JSON.stringify(body);
+  }
+  return fetch(API + path, { method, headers, body: data });
+}
+
+async function handle({ request, env, params }) {
+  const parts = [].concat(params.path || []);
+  const name = parts[0] || "";
+  const admin = !!env.ADMIN_KEY && sameKey(request.headers.get("x-admin-key") || "", env.ADMIN_KEY);
+  const map = admin ? ADMIN : PUBLIC;
+  if (!map[name]) return json({ ok: false, error: "unknown channel" }, 404);
+  if (!env.DISCORD_BOT_TOKEN || !env.GUILD_ID) return json({ ok: false, error: "bot not set up" }, 500);
+  if (!admin && (request.method !== "POST" || parts.length > 1)) return json({ ok: false }, 403);
+  if (!admin && await limited(env, request, "relay", 12)) return json({ ok: false, error: "too many, try later" }, 429);
+
+  const ch = await channelId(env, map[name]);
+  if (!ch) return json({ ok: false, error: "channel not found: " + map[name] }, 404);
+  const { payload, file } = await readBody(request);
+  if (!admin && file && file.size > 400000) return json({ ok: false, error: "file too big" }, 413);
+  const msg = clean(payload, admin);
+
+  let r;
+  if (request.method === "PATCH" && parts[1] === "messages" && /^\d+$/.test(parts[2] || "")) {
+    r = await send(env, "PATCH", `/channels/${ch.id}/messages/${parts[2]}`, msg, file);
+  } else if (ch.forum) {                     // a forum: each send is its own post
+    const title = String(payload.thread_name || "Yappi").slice(0, 95);
+    r = await send(env, "POST", `/channels/${ch.id}/threads`, { name: title, message: msg }, file);
+    if (r.ok) {                               // answer like a webhook does: the message, with the post as its channel
+      const t = await r.json();
+      return json(Object.assign({}, t.message || {}, { channel_id: t.id }));
+    }
+  } else {
+    r = await send(env, "POST", `/channels/${ch.id}/messages`, msg, file);
+  }
+  const text = await r.text();
+  return new Response(text, { status: r.status, headers: { "content-type": "application/json" } });
+}
+
+export const onRequestPost = handle;
+export const onRequestPatch = handle;
