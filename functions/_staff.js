@@ -895,14 +895,18 @@ export async function forumReview(env, names = ["help", "bug-reports", "feature-
 }
 export async function closePosts(env, ids, note, tag) {   // tag: set the post's tag to this one (e.g. "Fixed") before closing
   const done = [], forums = {};
-  for (const id of (ids || []).map(x => String(x).replace(/\D/g, "")).filter(Boolean).slice(0, 12)) {   // up to 4 calls each: stay under the 50-call limit
+  for (const id of (ids || []).map(x => String(x).replace(/\D/g, "")).filter(Boolean).slice(0, 10)) {   // up to 5 calls each: stay under the 50-call limit
     if (note) await say(env, id, { content: String(note).slice(0, 500), allowed_mentions: { parse: [] } });
     const body = { archived: true };
     if (tag) {
       const t = await (await fetch(`${API}/channels/${id}`, { headers: bot(env) })).json().catch(() => ({}));
       if (t.parent_id && !forums[t.parent_id]) forums[t.parent_id] = await (await fetch(`${API}/channels/${t.parent_id}`, { headers: bot(env) })).json().catch(() => ({}));
       const want = ((forums[t.parent_id] || {}).available_tags || []).find(x => plain(x.name) === plain(tag));
-      if (want) body.applied_tags = [want.id];
+      if (want) {                         // an archived post can't change tags: open it, set the tag, then close it below
+        if ((t.thread_metadata || {}).archived)
+          await fetch(`${API}/channels/${id}`, { method: "PATCH", headers: bot(env), body: JSON.stringify({ archived: false }) });
+        body.applied_tags = [want.id];
+      }
     }
     const r = await fetch(`${API}/channels/${id}`, { method: "PATCH", headers: { ...bot(env), "X-Audit-Log-Reason": "Tidy-up: nothing left to do" },
       body: JSON.stringify(body) });
