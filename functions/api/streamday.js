@@ -18,11 +18,11 @@ export async function onRequestPost({ request, env }) {
   if (!rec || rec.status !== "approved") return json({ ok: false, text: "not a tester", goals: GOALS });
 
   // is this channel live right now? (asked with their own token, so no secret is needed)
-  let live = false;
+  let live = false, stream = null;
   try {
     const s = await fetch("https://api.twitch.tv/helix/streams?user_id=" + encodeURIComponent(who.user_id),
       { headers: { Authorization: "Bearer " + token, "Client-Id": who.client_id } });
-    if (s.ok) live = ((await s.json()).data || []).length > 0;
+    if (s.ok) { stream = ((await s.json()).data || [])[0] || null; live = !!stream; }
   } catch (e) {}
 
   const today = new Date().toISOString().slice(0, 10);
@@ -31,6 +31,21 @@ export async function onRequestPost({ request, env }) {
   if (live && !days.includes(today)) {
     days.push(today); rec.days = days.slice(-400); rec.stream_days = rec.days.length; added = true;
     await putTester(env, rec);
+    try { await liveNow(env, rec, stream, today); } catch (e) {}
   }
   return json({ ok: true, login, live, added, days: days.length, goals: GOALS });
+}
+
+// first stream of the day with Yappi open: shout it out in #live-now
+async function liveNow(env, rec, stream, today) {
+  if (!stream || !env.DISCORD_BOT_TOKEN || await env.TESTERS.get("livepost:" + rec.login + ":" + today)) return;
+  const { channelByName, say } = await import("../_staff.js");
+  const ch = await channelByName(env, "live-now");
+  if (!ch) return;
+  await env.TESTERS.put("livepost:" + rec.login + ":" + today, "1", { expirationTtl: 2 * 86400 });
+  const name = stream.user_name || rec.login, url = "https://twitch.tv/" + rec.login;
+  await say(env, ch.id, { content: `🔴 **${name}** is live with Yappi!` + (rec.discord ? ` (<@${rec.discord}>)` : ""), allowed_mentions: { parse: [] },
+    embeds: [{ title: String(stream.title || name).slice(0, 250), url, color: 0x9146ff,
+      fields: stream.game_name ? [{ name: "Playing", value: String(stream.game_name).slice(0, 100), inline: true }] : [],
+      image: stream.thumbnail_url ? { url: stream.thumbnail_url.replace("{width}", "640").replace("{height}", "360") + "?t=" + Date.now() } : undefined }] });
 }

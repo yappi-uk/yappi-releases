@@ -2,11 +2,12 @@
 import { getTester, putTester, cleanLogin, validLogin } from "../_lib.js";
 import { postReply } from "../_support.js";
 import { verify, isMod, applicationEmbed, buttons, setTesterRole, markThread, selfRoles, setRole, linkDiscord } from "../_discord.js";
+import { handleCommand, handleButton } from "../_staff.js";
 
 const reply = d => new Response(JSON.stringify(d), { headers: { "content-type": "application/json" } });
 const EPHEMERAL = 64;
 
-export async function onRequestPost({ request, env }) {
+export async function onRequestPost({ request, env, waitUntil }) {
   const { ok, body } = await verify(request, env.DISCORD_PUBLIC_KEY);
   if (!ok) return new Response("bad signature", { status: 401 });
   const i = JSON.parse(body);
@@ -14,6 +15,16 @@ export async function onRequestPost({ request, env }) {
   if (i.type === 1) return reply({ type: 1 });                     // Discord checking we're alive
 
   const who = (i.member && i.member.user) || i.user || {};
+
+  if (i.type === 2) {                                                // a slash command or right-click > Apps command
+    const [first, work] = handleCommand(env, i, isMod(i.member));
+    if (work) waitUntil(work().catch(() => {}));
+    return reply(first);
+  }
+  if (i.type === 3 || i.type === 5) {                                // buttons and boxes from those commands
+    const r = await handleButton(env, i, isMod(i.member));
+    if (r) return reply(r);
+  }
 
   if (i.type === 3 && i.data && String(i.data.custom_id).startsWith("role:")) {   // anyone: toggle a pick-your-own role
     const id = String(i.data.custom_id).slice(5), role = selfRoles(env).find(x => x.id === id);

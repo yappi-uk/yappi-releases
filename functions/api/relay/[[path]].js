@@ -9,7 +9,7 @@
 import { json, sameKey, limited } from "../../_lib.js";
 
 const API = "https://discord.com/api/v10";
-const PUBLIC = { bugs: "bug-reports", ideas: "feature-ideas", help: "help", feedback: "feedback" };
+const PUBLIC = { bugs: "bug-reports", ideas: "feature-ideas", help: "help", feedback: "app-feedback" };   // app logs go to the staff-only channel
 const ADMIN = { download: "download", announcements: "announcements", checklist: "tester-chat", ...PUBLIC };
 
 const plain = s => String(s || "").toLowerCase().replace(/[^a-z0-9]/g, "");
@@ -120,6 +120,7 @@ async function handle({ request, env, params }) {
     r = await send(env, "POST", `/channels/${ch.id}/messages`, msg, file);
   }
   const text = await r.text();
+  if (r.status === 404 && /Unknown Channel/i.test(text)) await env.TESTERS.delete("relay:channels");   // a channel was deleted or remade: look again next time
   return new Response(text, { status: r.status, headers: { "content-type": "application/json" } });
 }
 

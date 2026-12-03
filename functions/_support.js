@@ -2,6 +2,7 @@
 // A mod approves each draft (Post / Edit / Skip) before Yappi replies in the thread.
 // Vars: GROQ_API_KEY (secret), SUPPORT_FORUMS = "id,id,id", DRAFT_CHANNEL_ID, GUILD_ID, DISCORD_BOT_TOKEN.
 import { CORE, SECTIONS } from "./_knowledge.js";
+import { staffTick, channelByName } from "./_staff.js";
 
 const API = "https://discord.com/api/v10";
 const MODEL = "llama-3.3-70b-versatile";
@@ -56,8 +57,12 @@ export function draftButtons(threadId) {
 
 // called every few minutes: find new forum posts and draft a reply for each
 export async function tick(env) {
-  const forums = String(env.SUPPORT_FORUMS || "").split(",").map(x => x.trim()).filter(Boolean);
-  if (!forums.length || !env.DRAFT_CHANNEL_ID || !env.GROQ_API_KEY) return { ok: false, why: "not set up" };
+  const staff = await staffTick(env).catch(e => ({ error: String(e) }));      // log reader, unanswered #help, morning summary
+  // the forums and the drafts channel: from the settings if set, else found by name
+  let forums = String(env.SUPPORT_FORUMS || "").split(",").map(x => x.trim()).filter(Boolean);
+  if (!forums.length) forums = (await Promise.all(["help", "bug-reports", "feature-ideas"].map(n => channelByName(env, n)))).map(c => c && c.id).filter(Boolean);
+  if (!env.DRAFT_CHANNEL_ID) { const d = await channelByName(env, "ai-drafts"); if (d) env = { ...env, DRAFT_CHANNEL_ID: d.id }; }
+  if (forums.length < 3 || !env.DRAFT_CHANNEL_ID || !env.GROQ_API_KEY) return { ok: false, why: "not set up", staff };
   const r = await fetch(`${API}/guilds/${env.GUILD_ID}/threads/active`, { headers: bot(env) });
   if (!r.ok) return { ok: false, why: "threads " + r.status };
   const { threads = [] } = await r.json();
@@ -87,7 +92,7 @@ export async function tick(env) {
       await env.TESTERS.put("sup:" + t.id, JSON.stringify({ status: "error", why: String(e).slice(0, 200) }), { expirationTtl: 60 * 60 * 6 });
     }
   }
-  return { ok: true, checked: fresh.length, drafted: made };
+  return { ok: true, checked: fresh.length, drafted: made, staff };
 }
 
 export async function postReply(env, threadId, text) {

@@ -51,12 +51,35 @@ export async function postApplication(env, rec) {
 }
 
 // returns what Discord said, so /admin can show why a post failed
+// the roles to ping about a new application (found by name: Mod, Moderator, Admin, Administrator)
+async function staffRoles(env) {
+  try {
+    const r = await fetch(`${API}/guilds/${env.GUILD_ID}/roles`, { headers: { Authorization: "Bot " + env.DISCORD_BOT_TOKEN } });
+    if (!r.ok) return [];
+    const want = ["mod", "moderator", "moderators", "admin", "admins", "administrator", "adminstrator", "adminastrator"];
+    return (await r.json()).filter(x => want.includes(x.name.toLowerCase().replace(/[^a-z]/g, ""))).map(x => x.id);
+  } catch (e) { return []; }
+}
+
 export async function postApplicationDebug(env, rec) {
+  const ping = rec.status === "pending" && env.GUILD_ID ? await staffRoles(env) : [];
   const msg = {
+    content: ping.length ? ping.map(id => `<@&${id}>`).join(" ") + " new tester application, please check ⏳" : undefined,
     embeds: [applicationEmbed(rec, rec.status === "approved" ? "Auto-approved" : "")],
     components: rec.status === "pending" ? buttons(rec.login) : [],
-    allowed_mentions: { parse: [] },
+    allowed_mentions: { parse: [], roles: ping },
   };
+  if (rec.status === "pending") {                       // pre-check: public Twitch info, so mods can decide faster
+    try {
+      const { twitchFacts } = await import("./_staff.js");
+      const t = await twitchFacts(rec.login);
+      const fields = [t.age && { name: "📅 Twitch account age", value: t.age, inline: true },
+                      t.followers && { name: "👥 Followers", value: t.followers, inline: true },
+                      { name: "🔗 Channel", value: `https://twitch.tv/${rec.login}`, inline: true }].filter(Boolean);
+      msg.embeds[0].fields = (msg.embeds[0].fields || []).concat(fields).slice(0, 25);
+      if (!t.age) msg.embeds[0].footer = { text: "⚠️ Couldn't find this Twitch account, check the name" };
+    } catch (e) {}
+  }
   const send = (path, body) => fetch(`${API}/channels/${env.APPLY_CHANNEL_ID}/${path}`, {
     method: "POST", headers: { Authorization: "Bot " + env.DISCORD_BOT_TOKEN, "content-type": "application/json" },
     body: JSON.stringify(body) }).catch(e => ({ ok: false, status: 0, text: async () => String(e) }));
@@ -107,7 +130,21 @@ export async function linkDiscord(env, rec, on) {
       await putTester(env, rec);
     }
   }
-  return rec.discord ? setTesterRole(env, rec.discord, on) : false;
+  if (!rec.discord) return false;
+  const done = await setTesterRole(env, rec.discord, on);
+  try {
+    await env.TESTERS.put("d2t:" + rec.discord, rec.login);                // for /mystats
+    if (on && !rec.dm_welcome) {                                            // one welcome DM when they're approved
+      const { dm } = await import("./_staff.js");
+      await dm(env, rec.discord, { content: "🎉 **You're approved for Yappi testing!**\n" +
+        "1. Download it: https://yappi.uk/download\n2. Log in with Twitch, using the account you applied with\n3. Follow **Get set up** on Home\n\n" +
+        "Stuck? Ask in #help or type /ask. Stream with Yappi open on 10 days for 6 months of Premium free at launch. Thanks for testing 💜" });
+      rec.dm_welcome = new Date().toISOString().slice(0, 10);
+      const { putTester } = await import("./_lib.js");
+      await putTester(env, rec);
+    }
+  } catch (e) {}
+  return done;
 }
 
 // pick-your-own roles (Streamer / Viewer / Update pings). Var SELF_ROLES = "id:label:emoji,id:label:emoji"

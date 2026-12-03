@@ -3,6 +3,7 @@
 //   POST {login, action: approve|deny|remove|add}
 import { json, cleanLogin, validLogin, getTester, putTester, sameKey } from "../_lib.js";
 import { tick as supportTick } from "../_support.js";
+import { registerCommands, devList, fixedDrafts, learnedFaq, removeFaq, setupAutomod } from "../_staff.js";
 import { postClaimButton, linkDiscord, postRolesButtons, postApplicationDebug } from "../_discord.js";
 
 function allowed(request, env) {
@@ -41,6 +42,13 @@ export async function onRequestPost({ request, env }) {
     return json({ ok: !!(r && r.ok), status: r ? r.status : 0, id: d.id || "" });
   }
   if (b.action === "support_tick") return json(await supportTick(env));
+  if (b.action === "fixed_drafts") return json(await fixedDrafts(env, String(b.version || ""), String(b.notes || "")));   // from Post to Discord
+  if (b.action === "faq_list") return json({ ok: true, faq: await learnedFaq(env) });
+  if (b.action === "faq_remove") return json({ ok: true, faq: await removeFaq(env, b.index) });
+  if (b.action === "setup_automod") return json(await setupAutomod(env));
+  if (b.action === "register_commands") return json(await registerCommands(env));     // adds /ask, Answer this, etc. to Discord
+  if (b.action === "dev_list") return json({ ok: true, items: await devList(env) });    // the bugs and to-dos mods sent from Discord
+  if (b.action === "dev_done" && String(b.key || "").startsWith("dev:")) { await env.TESTERS.delete(String(b.key)); return json({ ok: true }); }
   if (b.action === "test_application")      // posts a pretend application, to check the buttons and tags work
     return json(await postApplicationDebug(env, { login: "test_application", status: "pending", applied: new Date().toISOString(), freq: "weekly", note: "Test post from /admin. Press Deny, then delete this post." }));
   if (b.action === "post_roles") return json({ ok: await postRolesButtons(env, String(b.channel || "").replace(/\D/g, "")) });

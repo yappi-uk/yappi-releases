@@ -54,6 +54,10 @@ button.no { background:#3a1f28; }
       <div class="row" style="margin-top:10px;flex-wrap:wrap;gap:8px">
         <button id="tApp" class="ghost">Send a test application</button>
         <button id="tSup" class="ghost">Check help forums now</button>
+        <button id="tCmd" class="ghost">Set up Discord commands</button>
+        <button id="tDev" class="ghost">Show dev list</button>
+        <button id="tFaq" class="ghost">Show bot FAQ</button>
+        <button id="tSpam" class="ghost">Set up spam guard</button>
       </div>
       <div id="tOut" class="dim" style="margin-top:8px"></div>
     </div>
@@ -103,6 +107,24 @@ $('#tApp').onclick = async () => { const d = await api('POST', { action: 'test_a
   $('#tOut').textContent = d.ok ? 'Posted in Discord (' + d.how + '). Check it has Approve and Deny buttons, then delete it.' : 'Discord said: ' + (d.why || 'no answer'); };
 $('#tSup').onclick = async () => { $('#tOut').textContent = 'Checking…'; const d = await api('POST', { action: 'support_tick' });
   $('#tOut').textContent = d.ok ? `Looked at ${d.checked} new post(s), drafted ${d.drafted} repl${d.drafted === 1 ? 'y' : 'ies'}.` : 'Not ready: ' + (d.why || 'unknown'); };
+$('#tCmd').onclick = async () => { $('#tOut').textContent = 'Adding commands…'; const d = await api('POST', { action: 'register_commands' });
+  $('#tOut').textContent = d.ok ? `Done: ${d.count} commands added. In Discord try /ask, or right-click a message > Apps.` :
+    'Discord said: ' + (d.why || d.status) + (d.status === 403 ? ' (re-invite the bot with the "applications.commands" permission)' : ''); };
+$('#tDev').onclick = async () => { const d = await api('POST', { action: 'dev_list' });
+  $('#tOut').textContent = (d.items || []).length ? d.items.map(x => `• ${x.title} (${x.from}, ${String(x.at).slice(0, 10)})${x.url ? ' ' + x.url : ''}`).join('\n') : 'The dev list is empty.';
+  $('#tOut').style.whiteSpace = 'pre-line'; };
+async function showFaq(list) {
+  $('#tOut').style.whiteSpace = 'normal';
+  $('#tOut').innerHTML = list.length ? '<b>Answers Yappi uses in Discord</b> (never on the website)' + list.map((f, n) =>
+    `<div style="margin-top:8px"><b>${esc(f.q)}</b><br>${esc(f.a)}<br><span class="dim">added by ${esc(f.by)} ${esc(String(f.at).slice(0, 10))}</span>
+     <button class="ghost" data-rm="${n}" style="margin-left:6px">Remove</button></div>`).join('') : 'No FAQ answers added yet.';
+  document.querySelectorAll('[data-rm]').forEach(b => b.onclick = async () => showFaq((await api('POST', { action: 'faq_remove', index: +b.dataset.rm })).faq || []));
+}
+$('#tSpam').onclick = async () => { $('#tOut').textContent = 'Setting up…'; const d = await api('POST', { action: 'setup_automod' });
+  $('#tOut').style.whiteSpace = 'pre-line';
+  $('#tOut').textContent = d.ok ? 'Spam guard on.' + (d.made.length ? '\nAdded: ' + d.made.join(', ') : '') + (d.skipped.length ? '\nAlready there or skipped: ' + d.skipped.join(', ') : '')
+                                : 'Discord said: ' + (d.why || d.status); };
+$('#tFaq').onclick = async () => showFaq((await api('POST', { action: 'faq_list' })).faq || []);
 if (key) load();
 </script>
 </body>
