@@ -1,12 +1,17 @@
 {
-    "version":  "0.1.14",
-    "url":  "https://github.com/yappi-uk/yappi-releases/releases/download/v0.1.14/YappiSetup.exe",
+    "version":  "0.1.15",
+    "url":  "https://github.com/yappi-uk/yappi-releases/releases/download/v0.1.15/YappiSetup.exe",
     "notes":  [
-                  "Alerts: pick your own icon for each alert (any emoji or your own small picture) instead of the heart or star",
-                  "Alert editor: clear \"Save and close\" button at the bottom, and Cancel now really undoes your changes"
+                  "Fixed: Yappi could freeze (and open a broken browser page) if you opened it again while it was already running or minimised",
+                  "Voice control uses far less memory: it listens for \"Yappi\" in its own small helper (closed when voice is off) and writes what you said with online Whisper, with your PC as the backup",
+                  "New voice option \"On this PC only\" if you want everything kept private",
+                  "The app window uses about half the memory while minimised",
+                  "Stream view skips the AI when the screen has not changed (saves your free AI allowance)",
+                  "The memory meter now matches Task Manager and shows what each part of Yappi uses",
+                  "No more black command windows when an update installs"
               ],
     "min_version":  "0.1.12",
-    "sha256":  "f94386ffba90a0dba293b95b5e2c3eb377f6eff78e700ed8f7700da03cda7321",
-    "size":  76651009,
+    "sha256":  "c043d8ed9a796a931d8bb33be78ef4e2aad1893fa1559b0190b6807e418c181c",
+    "size":  76667472,
     "date":  "2026-12-03"
 }
