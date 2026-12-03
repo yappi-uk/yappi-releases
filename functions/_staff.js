@@ -886,20 +886,27 @@ export async function forumReview(env, names = ["help", "bug-reports", "feature-
     if (!ch) continue;
     for (const t of await activeThreads(env, ch.id)) {
       const msgs = await messages(env, t.id, 15);
-      out.push({ forum: name, id: t.id, name: t.name, tags: tagNames(ch, t), owner: t.owner_id, count: t.message_count,
+      out.push({ forum: name, forumTags: ch.tags.map(x => x.name), id: t.id, name: t.name, tags: tagNames(ch, t), owner: t.owner_id, count: t.message_count,
         created: (t.thread_metadata || {}).create_timestamp,
         msgs: msgs.map(m => ({ who: (m.author || {}).username, bot: !!(m.author || {}).bot, at: m.timestamp, text: textOf(m).slice(0, 300) })) });
     }
   }
   return out;
 }
-export async function closePosts(env, ids, note) {
-  const done = [];
-  for (const id of (ids || []).map(x => String(x).replace(/\D/g, "")).filter(Boolean).slice(0, 20)) {   // 2 calls each: stay under the 50-call limit
+export async function closePosts(env, ids, note, tag) {   // tag: set the post's tag to this one (e.g. "Fixed") before closing
+  const done = [], forums = {};
+  for (const id of (ids || []).map(x => String(x).replace(/\D/g, "")).filter(Boolean).slice(0, 12)) {   // up to 4 calls each: stay under the 50-call limit
     if (note) await say(env, id, { content: String(note).slice(0, 500), allowed_mentions: { parse: [] } });
+    const body = { archived: true };
+    if (tag) {
+      const t = await (await fetch(`${API}/channels/${id}`, { headers: bot(env) })).json().catch(() => ({}));
+      if (t.parent_id && !forums[t.parent_id]) forums[t.parent_id] = await (await fetch(`${API}/channels/${t.parent_id}`, { headers: bot(env) })).json().catch(() => ({}));
+      const want = ((forums[t.parent_id] || {}).available_tags || []).find(x => plain(x.name) === plain(tag));
+      if (want) body.applied_tags = [want.id];
+    }
     const r = await fetch(`${API}/channels/${id}`, { method: "PATCH", headers: { ...bot(env), "X-Audit-Log-Reason": "Tidy-up: nothing left to do" },
-      body: JSON.stringify({ archived: true }) });
-    done.push({ id, ok: r.ok, status: r.status });
+      body: JSON.stringify(body) });
+    done.push({ id, ok: r.ok, status: r.status, tagged: !!body.applied_tags });
   }
   return done;
 }

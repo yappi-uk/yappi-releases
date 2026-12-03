@@ -48,7 +48,7 @@ export async function onRequestPost({ request, env }) {
   if (b.action === "setup_automod") return json(await setupAutomod(env));
   if (b.action === "register_commands") return json(await registerCommands(env));     // adds /ask, Answer this, etc. to Discord
   if (b.action === "forum_review") return json({ ok: true, posts: await forumReview(env, b.forum ? [String(b.forum)] : undefined) });          // open forum posts, to tidy up
-  if (b.action === "close_posts") return json({ ok: true, done: await closePosts(env, b.ids, b.note) });   // close (archive) posts that are done
+  if (b.action === "close_posts") return json({ ok: true, done: await closePosts(env, b.ids, b.note, b.tag) });   // close (archive) posts that are done
   if (b.action === "dev_list") return json({ ok: true, items: await devList(env) });    // the bugs and to-dos mods sent from Discord
   if (b.action === "dev_done" && String(b.key || "").startsWith("dev:")) { await env.TESTERS.delete(String(b.key)); return json({ ok: true }); }
   if (b.action === "test_application")      // posts a pretend application, to check the buttons and tags work
