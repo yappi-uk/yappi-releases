@@ -4,7 +4,7 @@
 import { CORE, SECTIONS } from "./_knowledge.js";
 
 export const API = "https://discord.com/api/v10";
-const MODEL = "llama-3.3-70b-versatile";
+const MODEL = "openai/gpt-oss-120b";   // Groq shut down llama-3.3-70b-versatile in Aug 2026
 const EPHEMERAL = 64;
 const bot = env => ({ Authorization: "Bot " + env.DISCORD_BOT_TOKEN, "content-type": "application/json" });
 const plain = s => String(s || "").toLowerCase().replace(/[^a-z0-9]/g, "");
@@ -50,10 +50,10 @@ export async function registerCommands(env) {
 export async function ai(env, system, user, { json = false, max = 500 } = {}) {
   const r = await fetch("https://api.groq.com/openai/v1/chat/completions", {
     method: "POST", headers: { Authorization: "Bearer " + env.GROQ_API_KEY, "content-type": "application/json" },
-    body: JSON.stringify({ model: MODEL, temperature: 0.3, max_tokens: max, ...(json ? { response_format: { type: "json_object" } } : {}),
+    body: JSON.stringify({ model: MODEL, temperature: 0.3, max_tokens: max + 600, reasoning_effort: "low", include_reasoning: false, ...(json ? { response_format: { type: "json_object" } } : {}),
       messages: [{ role: "system", content: system }, { role: "user", content: String(user).slice(0, 12000) }] }),
   });
-  if (!r.ok) throw new Error("AI " + r.status);
+  if (!r.ok) throw new Error("AI " + r.status + " " + (await r.text()).slice(0, 200));
   const out = (await r.json()).choices[0].message.content || "";
   return json ? JSON.parse(out || "{}") : out.replace(/\b(claude|llama|groq|language model)\b/gi, "Yappi").trim();
 }

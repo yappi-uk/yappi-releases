@@ -5,7 +5,7 @@ import { CORE, SECTIONS } from "./_knowledge.js";
 import { staffTick, channelByName } from "./_staff.js";
 
 const API = "https://discord.com/api/v10";
-const MODEL = "llama-3.3-70b-versatile";
+const MODEL = "openai/gpt-oss-120b";   // Groq shut down llama-3.3-70b-versatile in Aug 2026
 
 const PERSONA = `You are Yappi, the friendly helper in the Yappi Discord server. Yappi is a Windows app for Twitch streamers.
 You reply to posts in the help, bug report and feature idea forums.
@@ -35,7 +35,7 @@ export async function draftReply(env, title, body) {
     method: "POST",
     headers: { Authorization: "Bearer " + env.GROQ_API_KEY, "content-type": "application/json" },
     body: JSON.stringify({
-      model: MODEL, temperature: 0.3, max_tokens: 500, response_format: { type: "json_object" },
+      model: MODEL, temperature: 0.3, max_tokens: 1100, reasoning_effort: "low", include_reasoning: false, response_format: { type: "json_object" },
       messages: [{ role: "system", content: PERSONA + "\n\nFacts about Yappi:\n" + facts },
                  { role: "user", content: `Post title: ${title}\n\nPost:\n${body.slice(0, 3000)}` }],
     }),
