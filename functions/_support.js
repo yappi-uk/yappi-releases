@@ -2,7 +2,7 @@
 // A mod approves each draft (Post / Edit / Skip) before Yappi replies in the thread.
 // Vars: GROQ_API_KEY (secret), SUPPORT_FORUMS = "id,id,id", DRAFT_CHANNEL_ID, GUILD_ID, DISCORD_BOT_TOKEN.
 import { CORE, SECTIONS } from "./_knowledge.js";
-import { staffTick, channelByName } from "./_staff.js";
+import { staffTick, channelByName, withPing } from "./_staff.js";
 
 const API = "https://discord.com/api/v10";
 const MODEL = "openai/gpt-oss-120b";   // Groq shut down llama-3.3-70b-versatile in Aug 2026
@@ -77,15 +77,15 @@ export async function tick(env) {
       const body = [m.content || "", ...(m.embeds || []).map(e => [e.title, e.description, ...(e.fields || []).map(f => f.name + ": " + f.value)].filter(Boolean).join("\n"))].join("\n").trim();
       const d = await draftReply(env, t.name, body || "(no text)");
       const forumName = { [forums[0]]: "help", [forums[1]]: "bug", [forums[2]]: "idea" }[t.parent_id] || d.kind;
-      const msg = await (await fetch(`${API}/channels/${env.DRAFT_CHANNEL_ID}/messages`, { method: "POST", headers: bot(env), body: JSON.stringify({
+      const msg = await (await fetch(`${API}/channels/${env.DRAFT_CHANNEL_ID}/messages`, { method: "POST", headers: bot(env), body: JSON.stringify(await withPing(env, {
         embeds: [
           { title: "📝 " + t.name.slice(0, 200), url: `https://discord.com/channels/${env.GUILD_ID}/${t.id}`, color: 0x8b5cf6,
             description: (body || "(no text)").slice(0, 900), footer: { text: { help: "#help", bug: "#bug-reports", idea: "#feature-ideas" }[forumName] || "forum" } },
           { title: d.confident ? "🤖 Yappi's draft reply" : "🤖 Yappi's draft reply (not sure, check it)", color: d.confident ? 0x22c55e : 0xf5b83d,
             description: d.reply || "(no draft)" },
         ],
-        components: draftButtons(t.id), allowed_mentions: { parse: [] },
-      }) })).json();
+        components: draftButtons(t.id), content: "new reply to check 📝",
+      })) })).json();
       await env.TESTERS.put("sup:" + t.id, JSON.stringify({ status: "drafted", reply: d.reply, draft: msg.id }), { expirationTtl: 60 * 60 * 24 * 30 });
       made++;
     } catch (e) {

@@ -134,9 +134,10 @@ export async function linkDiscord(env, rec, on) {
   const done = await setTesterRole(env, rec.discord, on);
   try {
     await env.TESTERS.put("d2t:" + rec.discord, rec.login);                // for /mystats
-    if (on && !rec.dm_welcome) {                                            // one welcome DM when they're approved
-      const { dm } = await import("./_staff.js");
-      await dm(env, rec.discord, { content: "🎉 **You're approved for Yappi testing!**\n" +
+    if (on && !rec.dm_welcome) {                                            // one welcome in #tester-chat when they're approved (no DMs)
+      const { say, channelByName } = await import("./_staff.js");
+      const tc = await channelByName(env, "tester-chat");
+      if (tc) await say(env, tc.id, { allowed_mentions: { users: [rec.discord] }, content: `🎉 Welcome to testing <@${rec.discord}>!\n` +
         "1. Download it: https://yappi.uk/download\n2. Log in with Twitch, using the account you applied with\n3. Follow **Get set up** on Home\n\n" +
         "Stuck? Ask in #help or type /ask. Stream with Yappi open on 10 days for 6 months of Premium free at launch. Thanks for testing 💜" });
       rec.dm_welcome = new Date().toISOString().slice(0, 10);

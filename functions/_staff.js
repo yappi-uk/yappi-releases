@@ -124,7 +124,8 @@ Reply with ONLY JSON: {"groups":[{"question":"<one clear question>","count":<tim
     if (!a) continue;
     const id = String(Date.now() + n);
     await env.TESTERS.put("faqdraft:" + id, JSON.stringify({ q: g.question, a }), { expirationTtl: 14 * 86400 });
-    await say(env, drafts.id, { embeds: [{ title: "📚 FAQ idea: asked " + g.count + " times", color: 0x0ea5e9,
+    const own = await ownerId(env);
+    await say(env, drafts.id, { ...(own ? { content: `<@${own}> FAQ idea for you 📚`, allowed_mentions: { users: [own] } } : {}), embeds: [{ title: "📚 FAQ idea: asked " + g.count + " times", color: 0x0ea5e9,
       fields: [{ name: "Question", value: g.question.slice(0, 1000) }, { name: "Answer", value: a.slice(0, 1000) }],
       footer: { text: "Only the server owner can press these. Add = Yappi uses this answer in Discord. Nothing goes on the website." } }],
       components: [{ type: 1, components: [{ type: 2, style: 3, label: "Add", custom_id: "faq_add:" + id },
@@ -155,6 +156,12 @@ async function roleIds(env, names) {
 }
 export const staffRoleIds = env => roleIds(env, ["mod", "moderator", "moderators", "admin", "admins", "administrator", "adminstrator", "adminastrator"]);
 
+// A message for #ai-drafts that pings the Mod and Admin roles, so someone checks it.
+export async function withPing(env, body) {
+  const ids = await staffRoleIds(env).catch(() => []);
+  if (!Array.isArray(ids) || !ids.length) return body;
+  return { ...body, content: (ids.map(id => `<@&${id}>`).join(" ") + " " + (body.content || "new draft to check 👀")).slice(0, 2000), allowed_mentions: { roles: ids } };
+}
 export async function say(env, channelId, body) {
   const r = await fetch(`${API}/channels/${channelId}/messages`, { method: "POST", headers: bot(env),
     body: JSON.stringify({ allowed_mentions: { parse: [] }, ...body }) });
@@ -440,15 +447,13 @@ export async function handleButton(env, i, isMod) {
   if (act === "fix_post") {
     const st = JSON.parse((await env.TESTERS.get("fix:" + ref)) || "{}");
     if (!st.text) return ok("That draft has run out.");
-    const sent = await say(env, ref, { content: st.text });
+    const th = await (await fetch(`${API}/channels/${ref}`, { headers: bot(env) })).json().catch(() => ({}));
+    const reporter = th.id ? await reporterId(env, th) : null;     // tagged in the post so they get a notification (the bot never DMs)
+    const sent = await say(env, ref, reporter ? { content: `<@${reporter}> ` + st.text, allowed_mentions: { users: [reporter] } } : { content: st.text });
     if (!sent) return ok("Couldn't post in that bug post (is it closed?).");
     const bugs = await channelByName(env, "bug-reports"), tag = bugs && bugs.tags.find(t => ["fixed", "solved", "done"].includes(plain(t.name)));
-    const th = await (await fetch(`${API}/channels/${ref}`, { headers: bot(env) })).json().catch(() => ({}));
     if (tag) await fetch(`${API}/channels/${ref}`, { method: "PATCH", headers: bot(env), body: JSON.stringify({ applied_tags: swapTags(bugs, th.applied_tags, tag.id) }) });
-    const reporter = th.id ? await reporterId(env, th) : null;
     await askLater(env, ref, reporter, st.version);
-    if (reporter) await dm(env, reporter, { content: `🎉 Good news: your bug **${String(st.title || th.name || "").slice(0, 150)}** should be fixed in **v${st.version || "the latest update"}**. ` +
-      `Yappi updates itself, so just press Update when it pops up. Still happening? Reply in your post: https://discord.com/channels/${env.GUILD_ID}/${ref}` });
     const known = await knownList(env);
     if (known.some(k => k.id === ref)) { await env.TESTERS.put("known:list", JSON.stringify(known.filter(k => k.id !== ref))); await refreshKnown(env); }
     return { type: 7, data: { components: [], content: "✅ Posted and tagged by " + (who.username || "a mod"), allowed_mentions: { parse: [] } } };
@@ -575,9 +580,10 @@ Reply with ONLY JSON: {"fixed":[{"id":"<post id>","fix":"<the release note line 
     const th = open.find(x => x.id === p.id) || {}, fixedTag = bugs.tags.find(t => plain(t.name) === "fixed");
     if (fixedTag && tagNames(bugs, th).includes("fixcoming"))        // a mod already said a fix is coming: swap the tag now
       await fetch(`${API}/channels/${p.id}`, { method: "PATCH", headers: bot(env), body: JSON.stringify({ applied_tags: swapTags(bugs, th.applied_tags, fixedTag.id) }) });
-    await say(env, drafts.id, { embeds: [{ title: "🛠️ Fixed in v" + version + "? " + p.title.slice(0, 180), url: `https://discord.com/channels/${env.GUILD_ID}/${p.id}`, color: 0x22c55e, description: text }],
+    const fixMsg = { embeds: [{ title: "🛠️ Fixed in v" + version + "? " + p.title.slice(0, 180), url: `https://discord.com/channels/${env.GUILD_ID}/${p.id}`, color: 0x22c55e, description: text }],
       components: [{ type: 1, components: [{ type: 2, style: 3, label: "Post and tag Fixed", custom_id: "fix_post:" + p.id },
-                                           { type: 2, style: 2, label: "Skip", custom_id: "fix_skip:" + p.id }] }] });
+                                           { type: 2, style: 2, label: "Skip", custom_id: "fix_skip:" + p.id }] }] };
+    await say(env, drafts.id, n === 0 ? await withPing(env, { ...fixMsg, content: "fixed-in replies to check 🛠️" }) : fixMsg);
     n++;
   }
   return { ok: true, matched: n };
@@ -593,11 +599,6 @@ export async function twitchFacts(login) {
 }
 
 // ================================================================ more helpers for mods, testers and Ray
-export async function dm(env, userId, body) {
-  const r = await fetch(`${API}/users/@me/channels`, { method: "POST", headers: bot(env), body: JSON.stringify({ recipient_id: userId }) }).catch(() => null);
-  const ch = r && r.ok ? await r.json() : null;
-  return ch ? say(env, ch.id, { allowed_mentions: { parse: [] }, ...body }) : null;    // their DMs may be closed: that's fine
-}
 async function archivedThreads(env, parentId, limit = 50) {
   const r = await fetch(`${API}/channels/${parentId}/threads/archived/public?limit=${limit}`, { headers: bot(env) });
   return r.ok ? ((await r.json()).threads || []) : [];
@@ -654,9 +655,9 @@ Reply with ONLY JSON: {"tags":["<tag name>"]}`, text, { json: true, max: 60 }).c
 Reply with ONLY JSON: {"kind":"bug"|"idea"|"question","match":"<old post id or empty>"}`,
           `NEW: ${text}\n\nOLD:\n` + (others.map(x => `${x.id} | ${x.name}`).join("\n") || "none"), { json: true, max: 80 }).catch(() => ({}));
         if (d.kind === "idea") {
-          if (drafts) await say(env, drafts.id, { content: `💡 Looks like an idea, not a bug: [${t.name}](${threadLink(env, t.id)})`,
+          if (drafts) await say(env, drafts.id, await withPing(env, { content: `💡 Looks like an idea, not a bug: [${t.name}](${threadLink(env, t.id)})`,
             components: [{ type: 1, components: [{ type: 2, style: 1, label: "Move to #feature-ideas", custom_id: "idea_move:" + t.id },
-                                                 { type: 2, style: 2, label: "It's a bug, leave it", custom_id: "idea_keep:" + t.id }] }] });
+                                                 { type: 2, style: 2, label: "It's a bug, leave it", custom_id: "idea_keep:" + t.id }] }] }));
           out.ideasFound = (out.ideasFound || 0) + 1;
         }
         const m = d.kind !== "idea" && others.find(x => x.id === String(d.match || ""));
@@ -664,9 +665,9 @@ Reply with ONLY JSON: {"kind":"bug"|"idea"|"question","match":"<old post id or e
           if (m) {
             const text = `👋 This looks like the same bug as **${m.name}**: ${threadLink(env, m.id)}\nPlease add your details there too, it helps us fix it faster.`;
             await env.TESTERS.put("dupdraft:" + t.id, JSON.stringify({ text }), { expirationTtl: 14 * 86400 });
-            if (drafts) await say(env, drafts.id, { content: `🔁 Possible duplicate: [${t.name}](${threadLink(env, t.id)}) ↔ [${m.name}](${threadLink(env, m.id)})`,
+            if (drafts) await say(env, drafts.id, await withPing(env, { content: `🔁 Possible duplicate: [${t.name}](${threadLink(env, t.id)}) ↔ [${m.name}](${threadLink(env, m.id)})`,
               components: [{ type: 1, components: [{ type: 2, style: 1, label: "Post this in the new post", custom_id: "dup_post:" + t.id },
-                                                   { type: 2, style: 2, label: "Not a duplicate", custom_id: "dup_skip:" + t.id }] }] });
+                                                   { type: 2, style: 2, label: "Not a duplicate", custom_id: "dup_skip:" + t.id }] }] }));
             out.dupes++;
           }
         }
@@ -770,12 +771,13 @@ async function weeklyJob(env) {
   return true;
 }
 
-// ---------------------------------------------------------------- testers quiet for 2 weeks: one friendly DM (max 5 a day)
+// ---------------------------------------------------------------- testers quiet for 2 weeks: listed for the mods in #ai-drafts (max 5 a day)
 async function quietJob(env) {
   const today = new Date().toISOString().slice(0, 10);
   if (await env.TESTERS.get("quietjob:" + today)) return 0;
   await env.TESTERS.put("quietjob:" + today, "1", { expirationTtl: 3 * 86400 });
   let sent = 0, cursor;
+  const quiet = [];
   do {
     const page = await env.TESTERS.list({ prefix: "t:", cursor });
     for (const k of page.keys) {
@@ -786,12 +788,13 @@ async function quietJob(env) {
       const rec = JSON.parse((await env.TESTERS.get(k.name)) || "{}");
       if (!rec.discord) continue;
       await env.TESTERS.put("quiet:" + login, "1", { expirationTtl: 60 * 86400 });
-      await dm(env, rec.discord, { content: "Hey! 👋 We haven't seen you in Yappi for a couple of weeks. Is anything stopping you, or something you didn't like? " +
-        "Tell us in #help or #feature-ideas, we'd really like to fix it. Your founding tester days are still counting whenever you stream with Yappi open 💜" });
+      quiet.push(`• **${login}** (<@${rec.discord}>), last seen ${String(m.seen).slice(0, 10)}`);
       sent++;
     }
     cursor = page.list_complete || sent >= 5 ? null : page.cursor;
   } while (cursor);
+  const drafts = quiet.length && await channelByName(env, "ai-drafts");     // tell the mods; the bot never DMs testers
+  if (drafts) await say(env, drafts.id, { content: "😴 Testers who haven't opened Yappi for 2+ weeks (maybe say hi in #tester-chat):\n" + quiet.join("\n"), allowed_mentions: { parse: [] } });
   return sent;
 }
 
@@ -1015,7 +1018,7 @@ export async function confirmButton(env, i) {
       async () => {
         await fetch(`${API}/channels/${id}`, { method: "PATCH", headers: bot(env), body: JSON.stringify({ applied_tags: (t.applied_tags || []).filter(x => !fixed || x !== fixed.id) }) });
         const drafts = await channelByName(env, "ai-drafts");
-        if (drafts) await say(env, drafts.id, { content: `🔁 Still happening after the fix: [${String(t.name || "a bug post").slice(0, 150)}](${threadLink(env, id)})`, allowed_mentions: { parse: [] } });
+        if (drafts) await say(env, drafts.id, await withPing(env, { content: `🔁 Still happening after the fix: [${String(t.name || "a bug post").slice(0, 150)}](${threadLink(env, id)})` }));
       }];
   }
   return [{ type: 7, data: { components: [], content: "✅ Sorted, thanks for checking! Closing this one. Reply here if it ever comes back.", allowed_mentions: { parse: [] } } },
