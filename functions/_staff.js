@@ -366,7 +366,7 @@ const boxText = i => ((((i.data.components || [])[0] || {}).components || [])[0]
 // buttons and boxes from the commands above. Returns a reply, or null if it isn't one of ours.
 export async function handleButton(env, i, isMod) {
   const cid = String((i.data && i.data.custom_id) || ""), [act, ref] = cid.split(":");
-  if (!/^(ans_|warn_|ann_|fix_|faq_|idea_)/.test(act)) return null;
+  if (!/^(ans_|warn_|ann_|fix_|faq_|idea_|dup_)/.test(act)) return null;
   const who = (i.member && i.member.user) || i.user || {};
   if (!isMod) return ok("Only mods can do that.");
   const done = line => ({ type: 7, data: { content: line, components: [], embeds: [], allowed_mentions: { parse: [] } } });
@@ -411,6 +411,14 @@ export async function handleButton(env, i, isMod) {
     await env.TESTERS.put("faq:learned", JSON.stringify(list.slice(-60)));
     await env.TESTERS.delete("faqdraft:" + ref);
     return done("📚 Added to Yappi's answers by " + (who.username || "a mod") + ": " + st.q.slice(0, 150));
+  }
+  if (act === "dup_skip") return { type: 7, data: { components: [], content: "⏭️ Not a duplicate (" + (who.username || "a mod") + ")", allowed_mentions: { parse: [] } } };
+  if (act === "dup_post") {
+    const st = JSON.parse((await env.TESTERS.get("dupdraft:" + ref)) || "{}");
+    if (!st.text) return ok("That draft has run out.");
+    if (!(await say(env, ref, { content: st.text }))) return ok("Couldn't post in that bug post (is it closed?).");
+    await env.TESTERS.delete("dupdraft:" + ref);
+    return { type: 7, data: { components: [], content: "✅ Posted by " + (who.username || "a mod"), allowed_mentions: { parse: [] } } };
   }
   if (act === "idea_keep") return { type: 7, data: { components: [], content: "🐞 Kept as a bug by " + (who.username || "a mod"), allowed_mentions: { parse: [] } } };
   if (act === "idea_move") {
@@ -610,6 +618,11 @@ async function starter(env, threadId) {
 async function newPostsJob(env) {
   const out = { tagged: 0, dupes: 0, ideas: 0 };
   const all = await activeThreads(env), drafts = await channelByName(env, "ai-drafts");
+  if (!(await env.TESTERS.get("newposts:init"))) {          // first run: posts made before the bot went live are left alone
+    for (const t of all) await env.TESTERS.put("seen:" + t.id, "1", { expirationTtl: 14 * 86400 });
+    await env.TESTERS.put("newposts:init", new Date().toISOString());
+    return { ...out, firstRun: all.length };
+  }
   let budget = 3;                                                     // at most 3 new posts per run
   for (const name of ["help", "bug-reports", "feature-ideas"]) {
     const ch = await channelByName(env, name);
@@ -636,8 +649,6 @@ Reply with ONLY JSON: {"tags":["<tag name>"]}`, text, { json: true, max: 60 }).c
 Reply with ONLY JSON: {"kind":"bug"|"idea"|"question","match":"<old post id or empty>"}`,
           `NEW: ${text}\n\nOLD:\n` + (others.map(x => `${x.id} | ${x.name}`).join("\n") || "none"), { json: true, max: 80 }).catch(() => ({}));
         if (d.kind === "idea") {
-          const ideas = await channelByName(env, "feature-ideas");
-          await say(env, t.id, { content: `👋 This sounds like an idea rather than something broken, thanks! Ideas go in ${ideas ? `<#${ideas.id}>` : "#feature-ideas"} where people can 👍 them. A mod will move it there.` });
           if (drafts) await say(env, drafts.id, { content: `💡 Looks like an idea, not a bug: [${t.name}](${threadLink(env, t.id)})`,
             components: [{ type: 1, components: [{ type: 2, style: 1, label: "Move to #feature-ideas", custom_id: "idea_move:" + t.id },
                                                  { type: 2, style: 2, label: "It's a bug, leave it", custom_id: "idea_keep:" + t.id }] }] });
@@ -646,8 +657,11 @@ Reply with ONLY JSON: {"kind":"bug"|"idea"|"question","match":"<old post id or e
         const m = d.kind !== "idea" && others.find(x => x.id === String(d.match || ""));
         {
           if (m) {
-            await say(env, t.id, { content: `👋 This looks like the same bug as **${m.name}**: ${threadLink(env, m.id)}\nPlease add your details there too, it helps us fix it faster. A mod will check.` });
-            if (drafts) await say(env, drafts.id, { content: `🔁 Possible duplicate: [${t.name}](${threadLink(env, t.id)}) ↔ [${m.name}](${threadLink(env, m.id)})` });
+            const text = `👋 This looks like the same bug as **${m.name}**: ${threadLink(env, m.id)}\nPlease add your details there too, it helps us fix it faster.`;
+            await env.TESTERS.put("dupdraft:" + t.id, JSON.stringify({ text }), { expirationTtl: 14 * 86400 });
+            if (drafts) await say(env, drafts.id, { content: `🔁 Possible duplicate: [${t.name}](${threadLink(env, t.id)}) ↔ [${m.name}](${threadLink(env, m.id)})`,
+              components: [{ type: 1, components: [{ type: 2, style: 1, label: "Post this in the new post", custom_id: "dup_post:" + t.id },
+                                                   { type: 2, style: 2, label: "Not a duplicate", custom_id: "dup_skip:" + t.id }] }] });
             out.dupes++;
           }
         }
