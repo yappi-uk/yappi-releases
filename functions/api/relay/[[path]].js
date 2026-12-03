@@ -97,6 +97,14 @@ async function handle({ request, env, params }) {
   }
   if (!admin && file && file.size > 400000) return json({ ok: false, error: "file too big" }, 413);
   const msg = clean(payload, admin);
+  if (admin && payload.ping_role && request.method === "POST") {    // e.g. "Tester": mention that role by name
+    const rr = await fetch(`${API}/guilds/${env.GUILD_ID}/roles`, { headers: { Authorization: "Bot " + env.DISCORD_BOT_TOKEN } });
+    const role = rr.ok ? (await rr.json()).find(r => plain(r.name) === plain(payload.ping_role)) : null;
+    if (role) {
+      msg.content = `<@&${role.id}> ` + (msg.content || "");
+      msg.allowed_mentions = { roles: [role.id] };
+    }
+  }
 
   let r;
   if (request.method === "PATCH" && parts[1] === "messages" && /^\d+$/.test(parts[2] || "")) {
