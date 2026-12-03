@@ -60,6 +60,16 @@ async function send(env, method, path, body, file) {
   return fetch(API + path, { method, headers, body: data });
 }
 
+async function listChannels(env) {
+  const r = await fetch(`${API}/guilds/${env.GUILD_ID}/channels`, { headers: { Authorization: "Bot " + env.DISCORD_BOT_TOKEN } });
+  return r.ok ? (await r.json()).filter(c => [0, 5, 15].includes(c.type)).map(c => c.name) : ["(the bot couldn't read the server: " + r.status + ")"];
+}
+
+export async function onRequestGet({ request, env }) {      // admin: which channels can the bot see?
+  if (!env.ADMIN_KEY || !sameKey(request.headers.get("x-admin-key") || "", env.ADMIN_KEY)) return json({ ok: false }, 403);
+  return json({ ok: true, channels: await listChannels(env) });
+}
+
 async function handle({ request, env, params }) {
   const parts = [].concat(params.path || []);
   const name = parts[0] || "";
@@ -71,7 +81,7 @@ async function handle({ request, env, params }) {
   if (!admin && await limited(env, request, "relay", 12)) return json({ ok: false, error: "too many, try later" }, 429);
 
   const ch = await channelId(env, map[name]);
-  if (!ch) return json({ ok: false, error: "channel not found: " + map[name] }, 404);
+  if (!ch) return json({ ok: false, error: "channel not found: " + map[name], ...(admin ? { channels: await listChannels(env) } : {}) }, 404);
   const { payload, file } = await readBody(request);
   if (!admin && file && file.size > 400000) return json({ ok: false, error: "file too big" }, 413);
   const msg = clean(payload, admin);
