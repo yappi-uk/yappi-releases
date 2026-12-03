@@ -444,8 +444,10 @@ export async function handleButton(env, i, isMod) {
     if (!sent) return ok("Couldn't post in that bug post (is it closed?).");
     const bugs = await channelByName(env, "bug-reports"), tag = bugs && bugs.tags.find(t => ["fixed", "solved", "done"].includes(plain(t.name)));
     const th = await (await fetch(`${API}/channels/${ref}`, { headers: bot(env) })).json().catch(() => ({}));
-    if (tag) await fetch(`${API}/channels/${ref}`, { method: "PATCH", headers: bot(env), body: JSON.stringify({ applied_tags: [...new Set([...(th.applied_tags || []), tag.id])].slice(0, 5) }) });
-    if (th.owner_id) await dm(env, th.owner_id, { content: `🎉 Good news: your bug **${String(st.title || th.name || "").slice(0, 150)}** should be fixed in **v${st.version || "the latest update"}**. ` +
+    if (tag) await fetch(`${API}/channels/${ref}`, { method: "PATCH", headers: bot(env), body: JSON.stringify({ applied_tags: swapTags(bugs, th.applied_tags, tag.id) }) });
+    const reporter = th.id ? await reporterId(env, th) : null;
+    await askLater(env, ref, reporter, st.version);
+    if (reporter) await dm(env, reporter, { content: `🎉 Good news: your bug **${String(st.title || th.name || "").slice(0, 150)}** should be fixed in **v${st.version || "the latest update"}**. ` +
       `Yappi updates itself, so just press Update when it pops up. Still happening? Reply in your post: https://discord.com/channels/${env.GUILD_ID}/${ref}` });
     const known = await knownList(env);
     if (known.some(k => k.id === ref)) { await env.TESTERS.put("known:list", JSON.stringify(known.filter(k => k.id !== ref))); await refreshKnown(env); }
@@ -538,7 +540,7 @@ const GROUPS = [
   [["logs", env => env.GROQ_API_KEY ? logJob(env) : 0], ["unanswered", unansweredJob], ["daily", dailyJob]],
   [["newPosts", newPostsJob], ["welcome", welcomeJob]],
   [["checklist", checklistJob], ["faq", env => env.GROQ_API_KEY ? faqJob(env) : 0], ["quiet", quietJob]],
-  [["weekly", weeklyJob]],
+  [["weekly", weeklyJob], ["tidy", tidyJob], ["confirm", confirmJob]],
 ];
 export async function staffTick(env, all = false) {
   if (!env.DISCORD_BOT_TOKEN || !env.GUILD_ID) return { ok: false, why: "bot not set up" };
@@ -570,6 +572,9 @@ Reply with ONLY JSON: {"fixed":[{"id":"<post id>","fix":"<the release note line 
     const text = `This should be fixed in **v${version}** 🎉 (${String(f.fix).slice(0, 200)}). Yappi updates itself, so press Update now when it pops up. Could you check and reply here if it still happens? Thanks for reporting it!`;
     await env.TESTERS.put("fix:" + p.id, JSON.stringify({ text, version, title: p.title }), { expirationTtl: 14 * 86400 });
     await env.TESTERS.put("fixed:" + p.id + ":" + version, "1", { expirationTtl: 90 * 86400 });
+    const th = open.find(x => x.id === p.id) || {}, fixedTag = bugs.tags.find(t => plain(t.name) === "fixed");
+    if (fixedTag && tagNames(bugs, th).includes("fixcoming"))        // a mod already said a fix is coming: swap the tag now
+      await fetch(`${API}/channels/${p.id}`, { method: "PATCH", headers: bot(env), body: JSON.stringify({ applied_tags: swapTags(bugs, th.applied_tags, fixedTag.id) }) });
     await say(env, drafts.id, { embeds: [{ title: "🛠️ Fixed in v" + version + "? " + p.title.slice(0, 180), url: `https://discord.com/channels/${env.GUILD_ID}/${p.id}`, color: 0x22c55e, description: text }],
       components: [{ type: 1, components: [{ type: 2, style: 3, label: "Post and tag Fixed", custom_id: "fix_post:" + p.id },
                                            { type: 2, style: 2, label: "Skip", custom_id: "fix_skip:" + p.id }] }] });
@@ -913,4 +918,106 @@ export async function closePosts(env, ids, note, tag) {   // tag: set the post's
     done.push({ id, ok: r.ok, status: r.status, tagged: !!body.applied_tags });
   }
   return done;
+}
+
+
+// ---------------------------------------------------------------- keeping the forums tidy
+// Fixed replaces Fix coming (and any other "waiting" kind of tag).
+function swapTags(ch, applied, newId) {
+  const drop = new Set(["fixcoming", "waiting", "open", "confirmed", "cantreproduce"]);
+  const keep = (applied || []).filter(id => !drop.has(plain((ch.tags.find(t => t.id === id) || {}).name)));
+  return [...new Set([...keep, newId])].slice(0, 5);
+}
+// Who reported it: the person who made the post, or for bug reports sent from the app (posted by Yappi), the "(Discord: name)" in the first message.
+async function reporterId(env, t) {
+  if (t.owner_id && !(await isBotUser(env, t))) return t.owner_id;
+  const first = await starter(env, t.id), m = /Discord:\s*([^)\s]+)\)/i.exec(first ? textOf(first) : "");
+  if (!m) return null;
+  const name = m[1].toLowerCase();
+  const hit = (await messages(env, t.id, 50)).find(x => x.author && !x.author.bot && String(x.author.username).toLowerCase() === name);
+  return hit ? hit.author.id : null;
+}
+async function isBotUser(env, t) {
+  const first = await starter(env, t.id);
+  return !!(first && first.author && (first.author.bot || first.webhook_id));
+}
+// Two days after a fix goes out, ask the reporter if it's sorted.
+async function askLater(env, threadId, ownerId, version) {
+  if (!ownerId) return;
+  await env.TESTERS.put("confirm:" + threadId, JSON.stringify({ owner: ownerId, version: version || "", due: Date.now() + 2 * day }), { expirationTtl: 30 * 86400 });
+}
+const SORTED = /(\bsorted\b|\bfixed\b|\bsolved\b|\bresolved\b|works? (now|fine|perfectly)|working (now|fine)|all good|✅)/i;
+const NOT_SORTED = /\b(not|isn'?t|still|again|nope|doesn'?t|didn'?t|hasn'?t|never|broke)\b/i;
+const saysSorted = t => SORTED.test(t) && !NOT_SORTED.test(t);
+const msgTime = id => Number((BigInt(id) >> 22n) + 1420070400000n);
+async function closeThread(env, ch, t, tagName, note) {
+  const tag = tagName && ch.tags.find(x => plain(x.name) === tagName);
+  if (note) await say(env, t.id, { content: note, allowed_mentions: { parse: [] } });
+  await fetch(`${API}/channels/${t.id}`, { method: "PATCH", headers: { ...bot(env), "X-Audit-Log-Reason": "Done: closed by Yappi" },
+    body: JSON.stringify({ archived: true, ...(tag ? { applied_tags: swapTags(ch, t.applied_tags, tag.id) } : {}) }) });
+  await env.TESTERS.delete("confirm:" + t.id);
+}
+// Closes posts that are done: the person who reported it said it's sorted, or it's marked fixed/solved/done and quiet for 3 days.
+async function tidyJob(env) {
+  let n = 0, looks = 6;                                     // posts checked per run (each costs a few calls; 50-call limit)
+  const all = await (await fetch(`${API}/guilds/${env.GUILD_ID}/threads/active`, { headers: bot(env) })).json().catch(() => ({}));
+  for (const [name, doneTag] of [["bug-reports", "fixed"], ["help", "solved"], ["feature-ideas", "done"]]) {
+    const ch = await channelByName(env, name);
+    if (!ch) continue;
+    for (const t of (all.threads || []).filter(x => x.parent_id === ch.id)) {
+      const done = tagNames(ch, t).some(x => ["fixed", "solved", "done"].includes(x));
+      if (done && t.last_message_id && Date.now() - msgTime(t.last_message_id) > 3 * day) { await closeThread(env, ch, t, "", ""); n++; continue; }
+      if (!t.last_message_id || (await env.TESTERS.get("tidyseen:" + t.id)) === t.last_message_id) continue;   // nothing new
+      if (looks-- <= 0) continue;
+      await env.TESTERS.put("tidyseen:" + t.id, t.last_message_id, { expirationTtl: 30 * 86400 });
+      const msgs = await messages(env, t.id, 2), m = msgs[msgs.length - 1];
+      if (msgs.length < 2 || !m || !m.author || m.author.bot || !saysSorted(textOf(m))) continue;
+      if (m.author.id !== await reporterId(env, t)) continue;                  // only the person who reported it can say it's sorted
+      await closeThread(env, ch, t, doneTag, "Glad it's sorted! 🎉 Closing this one. Reply here if it comes back and it'll reopen.");
+      n++;
+    }
+  }
+  return n;
+}
+// Two days after a fix, asks the reporter whether it's sorted (buttons only they can press).
+async function confirmJob(env) {
+  const list = await env.TESTERS.list({ prefix: "confirm:" });
+  let n = 0;
+  for (const k of list.keys.slice(0, 12)) {
+    const c = JSON.parse((await env.TESTERS.get(k.name)) || "null"), id = k.name.slice(8);
+    if (!c || c.asked || Date.now() < c.due) continue;
+    const t = await (await fetch(`${API}/channels/${id}`, { headers: bot(env) })).json().catch(() => ({}));
+    if (!t.id || (t.thread_metadata || {}).archived) { await env.TESTERS.delete(k.name); continue; }
+    await say(env, id, { content: `<@${c.owner}> quick check: is this sorted now${c.version ? " in **v" + c.version + "**" : ""}?`,
+      allowed_mentions: { users: [c.owner] },
+      components: [{ type: 1, components: [{ type: 2, style: 3, label: "Yes, it's sorted", emoji: { name: "✅" }, custom_id: "conf_yes:" + id },
+                                           { type: 2, style: 2, label: "Still happening", custom_id: "conf_no:" + id }] }] });
+    c.asked = Date.now();
+    await env.TESTERS.put(k.name, JSON.stringify(c), { expirationTtl: 30 * 86400 });
+    n++;
+  }
+  return n;
+}
+// The reporter's answer. Returns [reply, work to do after replying].
+export async function confirmButton(env, i) {
+  const [act, id] = String((i.data && i.data.custom_id) || "").split(":");
+  const who = (i.member && i.member.user) || i.user || {};
+  const c = JSON.parse((await env.TESTERS.get("confirm:" + id)) || "null");
+  if (!c) return [{ type: 7, data: { components: [], content: "This check has run out. Just reply here if it's still happening.", allowed_mentions: { parse: [] } } }, null];
+  if (who.id !== c.owner) return [ok("Only the person who reported this can answer, thanks!"), null];
+  const ch = await channelByName(env, "bug-reports");
+  const t = await (await fetch(`${API}/channels/${id}`, { headers: bot(env) })).json().catch(() => ({}));
+  if (!ch || !t.id) return [ok("This post can't be found any more."), null];
+  if (act === "conf_no") {
+    await env.TESTERS.delete("confirm:" + id);
+    const fixed = ch.tags.find(x => plain(x.name) === "fixed");
+    return [{ type: 7, data: { components: [], content: "Thanks for letting us know 🙏 Ray will take another look. Add any details below (what you did, a screenshot or your log).", allowed_mentions: { parse: [] } } },
+      async () => {
+        await fetch(`${API}/channels/${id}`, { method: "PATCH", headers: bot(env), body: JSON.stringify({ applied_tags: (t.applied_tags || []).filter(x => !fixed || x !== fixed.id) }) });
+        const drafts = await channelByName(env, "ai-drafts");
+        if (drafts) await say(env, drafts.id, { content: `🔁 Still happening after the fix: [${String(t.name || "a bug post").slice(0, 150)}](${threadLink(env, id)})`, allowed_mentions: { parse: [] } });
+      }];
+  }
+  return [{ type: 7, data: { components: [], content: "✅ Sorted, thanks for checking! Closing this one. Reply here if it ever comes back.", allowed_mentions: { parse: [] } } },
+    () => closeThread(env, ch, t, "fixed", "")];
 }
