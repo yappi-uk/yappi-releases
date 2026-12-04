@@ -21,7 +21,7 @@
                   "Picking the Clean alert look didn\u0027t save"
               ],
     "min_version":  "0.1.12",
-    "vpk_feed":  "https://github.com/yappi-uk/yappi-releases/releases/download/v0.2.0",
+    "vpk_feed":  "https://github.com/yappi-uk/yappi-releases",
     "vpk_setup":  "https://github.com/yappi-uk/yappi-releases/releases/download/v0.2.0/Yappi-win-Setup.exe",
     "vpk_setup_sha256":  "a92d822882671ada9b1eb596ad71c5e15202ee7387e510852e25a21e5e42cf12",
     "vpk_setup_size":  126373590,
