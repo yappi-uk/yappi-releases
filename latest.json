@@ -1,17 +1,13 @@
 {
-    "version":  "0.1.18",
-    "url":  "https://github.com/yappi-uk/yappi-releases/releases/download/v0.1.18/YappiSetup.exe",
+    "version":  "0.1.17",
+    "url":  "https://github.com/yappi-uk/yappi-releases/releases/download/v0.1.17/YappiSetup.exe",
     "notes":  [
-                  "Pieces can now sit in a different spot on each scene: pick a scene at the top of On stream \u003e Layout, then drag",
-                  "Each piece\u0027s own page (Alerts, Chat on screen, Goals, Music, Shoutouts) now has a Shows on these scenes option",
-                  "When OBS is connected, only its scenes are listed, and there\u0027s a Forget old scenes button"
+                  "- New: pick which OBS scenes each overlay piece shows on (On stream \u003e Layout \u003e Which scenes). Example: goal bar only on your main scene, chat everywhere",
+                  "- You can now pick scenes without connecting OBS: Yappi learns your scene names as you switch scenes",
+                  "- Fixed: unticking every scene for the clip player made it guess again and keep playing on Starting soon"
               ],
     "min_version":  "0.1.12",
-    "vpk_feed":  "https://github.com/yappi-uk/yappi-releases/releases/download/v0.1.18",
-    "vpk_setup":  "https://github.com/yappi-uk/yappi-releases/releases/download/v0.1.18/Yappi-win-Setup.exe",
-    "vpk_setup_sha256":  "ead28f1e18bb771d6e67650abd4858c27acf117292b204b9fbec820740780d47",
-    "vpk_setup_size":  126004324,
-    "sha256":  "67be86afdc4c71735b43a60e5e8418eb5f1280353d7ea51b6c61445e755efaac",
-    "size":  77679281,
-    "date":  "2026-12-04"
+    "sha256":  "c28a629671d198f6d16f78aeff0e80a9eb9e3193ab8e1bbd1aa098601a1fa101",
+    "size":  76667421,
+    "date":  "2026-12-03"
 }
