@@ -1,13 +1,31 @@
 {
-    "version":  "0.1.17",
-    "url":  "https://github.com/yappi-uk/yappi-releases/releases/download/v0.1.17/YappiSetup.exe",
+    "version":  "0.2.0",
+    "url":  "https://github.com/yappi-uk/yappi-releases/releases/download/v0.2.0/YappiSetup.exe",
     "notes":  [
-                  "- New: pick which OBS scenes each overlay piece shows on (On stream \u003e Layout \u003e Which scenes). Example: goal bar only on your main scene, chat everywhere",
-                  "- You can now pick scenes without connecting OBS: Yappi learns your scene names as you switch scenes",
-                  "- Fixed: unticking every scene for the clip player made it guess again and keep playing on Starting soon"
+                  "## Big news",
+                  "Brand-new app layout: Home, Features, Stream editor, Viewers and Settings. Much easier to find everything",
+                  "Every feature has its own switch: click one and its settings slide in from the right, with a live preview of your real look",
+                  "Keep music out of VODs: one switch and Yappi sets up OBS so viewers hear your music live, but your VODs and clips don\u0027t get muted",
+                  "Stream editor: pick a scene, then move, resize or hide anything on it. Smooth dragging that snaps to the middle and edges",
+                  "A new installer like Discord\u0027s: smaller, quicker updates, and Yappi moves over to it by itself (your settings stay)",
+                  "## Good to know",
+                  "Home shows your stream\u0027s live numbers, anything that needs fixing, and what to set up next",
+                  "Each piece (goal bar, chat, alerts, clip player, music and more) can show on just the scenes you choose, in its own spot on each",
+                  "Alerts: use your own Twitch, 7TV, BTTV or FFZ emotes as the icon, and the alert editor opens on top so you see everything",
+                  "Yappi has its own title bar and start-up screen, snaps to the edges of your screen, remembers its size and closes instantly",
+                  "Music, clips and alerts in OBS stop the moment you close Yappi",
+                  "## Fixed",
+                  "Test alerts no longer post in your chat, and picking an alert look no longer sends a test",
+                  "\"Test an alert\" kept coming back after setup",
+                  "Unticking every clip player scene made it play on Starting soon again",
+                  "Picking the Clean alert look didn\u0027t save"
               ],
     "min_version":  "0.1.12",
-    "sha256":  "c28a629671d198f6d16f78aeff0e80a9eb9e3193ab8e1bbd1aa098601a1fa101",
-    "size":  76667421,
-    "date":  "2026-12-03"
+    "vpk_feed":  "https://github.com/yappi-uk/yappi-releases/releases/download/v0.2.0",
+    "vpk_setup":  "https://github.com/yappi-uk/yappi-releases/releases/download/v0.2.0/Yappi-win-Setup.exe",
+    "vpk_setup_sha256":  "a92d822882671ada9b1eb596ad71c5e15202ee7387e510852e25a21e5e42cf12",
+    "vpk_setup_size":  126373590,
+    "sha256":  "f48da13e69e8c6fda5ff6440b5f768010fffe7cfdafaa2151927d06a714b2cc1",
+    "size":  77695483,
+    "date":  "2026-12-04"
 }

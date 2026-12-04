@@ -77,6 +77,19 @@ nav .btn { padding:9px 16px; font-size:14px; }
 .shot img { display:block; width:100%; height:auto; }
 .shot:after { content:""; position:absolute; left:0; right:0; bottom:-1px; height:45%; background:linear-gradient(transparent,var(--bg)); pointer-events:none; }
 
+/* what's new previews */
+.pv-tabs { display:flex; flex-wrap:wrap; gap:8px; margin-top:34px; }
+.pv-tabs button { border:1px solid var(--line); background:rgba(255,255,255,.03); color:var(--dim); font:600 14px Inter,sans-serif; padding:10px 16px; border-radius:999px; cursor:pointer; transition:all .15s; }
+.pv-tabs button:hover { color:var(--text); border-color:rgba(139,92,246,.5); }
+.pv-tabs button.on { background:var(--grad); color:#fff; border-color:transparent; box-shadow:0 8px 24px rgba(139,92,246,.3); }
+.pv { display:grid; grid-template-columns:1.6fr 1fr; gap:28px; margin-top:22px; align-items:center; }
+.pv .frame { border-radius:16px; overflow:hidden; border:1px solid var(--line); box-shadow:0 30px 80px rgba(0,0,0,.55), 0 0 0 1px rgba(139,92,246,.12); background:#0d1014; }
+.pv .frame img { display:block; width:100%; height:auto; transition:opacity .25s; }
+.pv h3 { font-size:26px; margin-bottom:10px; }
+.pv p { color:var(--dim); font-size:16px; margin:0 0 14px; }
+.pv ul { margin:0; padding-left:18px; color:#d5dbe5; font-size:15px; } .pv li { margin:6px 0; }
+@media (max-width:900px) { .pv { grid-template-columns:1fr; } }
+
 /* sections */
 section { position:relative; padding:90px 0; }
 .kicker { color:var(--pink); font-weight:600; font-size:14px; letter-spacing:.06em; text-transform:uppercase; margin-bottom:10px; }
@@ -156,7 +169,9 @@ footer a:hover { color:var(--text); }
   <div class="wrap">
     <a class="logo" href="#"><img src="buddy.svg" alt="">Yappi</a>
     <div class="navlinks">
+      <a href="#new">What's new</a>
       <a href="#features">Features</a>
+      <a href="/guide">Guide</a>
       <a href="#how">How it works</a>
       <a href="#faq">FAQ</a>
       <a href="/discord">Discord</a>
@@ -169,7 +184,7 @@ footer a:hover { color:var(--text); }
   <div class="glow"><div class="dots"></div></div>
   <div class="wrap">
     <div>
-      <span class="tag"><i></i>Now in early testing · Windows</span>
+      <a class="tag" href="#new"><i></i>New: v0.2.0, a whole new app · Windows</a>
       <h1>All your stream bots.<br><span class="grad">One app.</span></h1>
       <p class="lead">Yappi is your certified yapper: an AI co-host that chats, watches and listens, plus mod tools, alerts, overlays, commands, points and clips. All in one place.</p>
       <div class="cta">
@@ -190,9 +205,23 @@ footer a:hover { color:var(--text); }
     </div>
   </div>
   <div class="wrap shot reveal">
-    <div class="frame"><img src="app.jpg" alt="The Yappi app, showing the AI co-host page with features you can turn on and off" width="2400" height="1520"></div>
+    <div class="frame"><img src="app.jpg" alt="The new Yappi app: every feature as a tile with a switch, and the Alerts settings open on the right with a live preview" width="2400" height="1500"></div>
   </div>
 </header>
+
+<section id="new">
+  <div class="wrap">
+    <div class="kicker reveal">New in v0.2.0</div>
+    <h2 class="sec-title reveal">A whole new Yappi. <span class="grad">Set up in minutes.</span></h2>
+    <p class="sec-sub reveal">We rebuilt the app around one idea: you should never have to hunt for a setting. Click through the new screens below.</p>
+    <div class="pv-tabs reveal" role="tablist" id="pvTabs"></div>
+    <div class="pv reveal">
+      <div class="frame"><img id="pvImg" src="previews/features.jpg" alt="" width="1600" height="1000" loading="lazy"></div>
+      <div><h3 id="pvTitle"></h3><p id="pvText"></p><ul id="pvList"></ul></div>
+    </div>
+    <p class="small reveal" style="margin-top:22px">New to the layout? The <a href="/guide" style="color:#c4b5fd">step-by-step guide</a> walks you through everything.</p>
+  </div>
+</section>
 
 <section id="features">
   <div class="wrap">
@@ -221,7 +250,7 @@ footer a:hover { color:var(--text); }
       <div class="feat reveal">
         <div class="ic"><svg viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5h4"/></svg></div>
         <h3>Alerts & overlays</h3>
-        <p>Follows, subs, gift bombs, bits and raids in four looks, or your own GIF or video. Make big moments special, like emotes raining down for 1,000+ bits.</p>
+        <p>Follows, subs, gift bombs, bits and raids in eight looks with your own colours and emotes, or your own GIF or video. Make big moments special, like emotes raining down for 1,000+ bits.</p>
       </div>
       <div class="feat reveal">
         <div class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 7.5v9M9.5 9.5h3.75a1.75 1.75 0 0 1 0 3.5h-2.5a1.75 1.75 0 0 0 0 3.5H14.5"/></svg></div>
@@ -257,16 +286,16 @@ footer a:hover { color:var(--text); }
           <li>Custom commands, timers, quotes</li><li>Welcomes for new and returning chatters</li><li>Thank-yous for follows, subs, bits and raids</li>
           <li>Mod commands in plain English</li><li>Just ask Yappi: set things up by typing what you want</li></ul></div>
         <div><h4>On stream</h4><ul>
-          <li>Alerts in 4 looks, or your own GIF or video</li><li>Special alerts for big moments</li><li>Your emotes shown in alerts, or raining down</li>
+          <li>Alerts in 8 looks, or your own GIF or video</li><li>Your emotes as an alert's icon</li><li>Special alerts for big moments</li><li>Your emotes shown in alerts, or raining down</li>
           <li>Goal bar, subathon and countdown timers</li><li>Song requests with vote skip</li><li>Free text-to-speech</li>
-          <li>Chat on screen</li><li>Shoutouts with a clip</li><li>Clip player for break scenes</li><li>Move and resize everything, one OBS source</li></ul></div>
+          <li>Chat on screen</li><li>Shoutouts with a clip</li><li>Clip player on any scene you pick</li><li>Move and resize everything, one OBS source</li><li>Each piece on just the scenes you choose</li><li>Keep music out of your VODs</li></ul></div>
         <div><h4>Community</h4><ul>
           <li>Points, levels and check-in streaks</li><li>Leaderboards</li><li>Channel point and Yappi point redeems</li>
           <li>Giveaways, trivia, bets and the 8 ball</li><li>Point games like slots and gamble</li><li>Sound and video commands</li></ul></div>
         <div><h4>Safety &amp; extras</h4><ul>
           <li>Raid &amp; bot shield with Undo</li><li>Spam, link, caps and bad-word filters</li><li>Smart moderation for hate the filters miss</li>
           <li>Sees your screen and hears your game</li><li>Voice control: "Yappi, clip that"</li><li>Auto clips and best-of highlights</li>
-          <li>Discord go-live posts</li><li>Updates itself, never mid-stream</li></ul></div>
+          <li>Discord go-live posts</li><li>Small, quick updates, never mid-stream</li></ul></div>
       </div>
     </div>
   </div>
@@ -279,7 +308,7 @@ footer a:hover { color:var(--text); }
     <div class="steps">
       <div class="step reveal"><h3>Apply</h3><p>Tell us your Twitch name below. It takes 30 seconds, and you can download Yappi straight away.</p></div>
       <div class="step reveal"><h3>Log in with Twitch</h3><p>Yappi unlocks as soon as you're approved. The free online AI is set up in about a minute, no strong PC needed.</p></div>
-      <div class="step reveal"><h3>Switch things on</h3><p>Pick what Yappi does, add the overlay to OBS, and go live. Updates install themselves.</p></div>
+      <div class="step reveal"><h3>Switch things on</h3><p>Flip the features you want on the Features page, add Yappi to OBS with one click, and go live. Updates install themselves.</p></div>
     </div>
   </div>
 </section>
@@ -327,7 +356,9 @@ footer a:hover { color:var(--text); }
       <details class="reveal"><summary>Will it ban my real viewers?</summary><p>No. The <b>Raid &amp; bot shield</b> only steps in for clear bot attacks, like a flood of brand-new accounts. Normal chat spam like "1" or "W" never sets it off, and anything it does can be undone with one click.</p></details>
       <details class="reveal"><summary>Does it listen to my mic?</summary><p>Not unless you want it to. <b>Listen to the stream</b> lets Yappi hear your game sound so it can react to what's happening. It never uses your mic. <b>Voice control</b> (talking to Yappi with your mic) is off until you switch it on.</p></details>
       <details class="reveal"><summary>Can Yappi use my sub emotes?</summary><p>On your stream, yes: alerts and <b>Chat on stream</b> show all your emotes, sub emotes included. In Twitch chat, Twitch only lets subscribers post a channel's sub emotes, so gift <b>Yappibot</b> a sub (or connect your own bot account) and it can use them too. Follower, global, 7TV, BTTV and FFZ emotes work without it.</p></details>
-      <details class="reveal"><summary>How do updates work?</summary><p>Yappi checks for new versions, downloads them quietly and installs them when you close the app, never mid-stream. Want it straight away? Press the <b>Update now</b> button in the app.</p></details>
+      <details class="reveal"><summary>How do updates work?</summary><p>Yappi checks for new versions, downloads them quietly and installs them when you close the app, never mid-stream. Updates are small and quick, like Discord's. Want it straight away? Press the <b>Update now</b> button in the app.</p></details>
+      <details class="reveal"><summary>Will music get my VODs muted?</summary><p>Not music played through Yappi. Turn on <b>Keep music out of VODs</b> in Song requests and Yappi sets up OBS for you: viewers hear the music live, but it's left out of your VOD and clips. (Playing copyrighted music live is still up to Twitch's rules.)</p></details>
+      <details class="reveal"><summary>Where do I find everything?</summary><p>Yappi has five places: <b>Home</b> (how your stream is going), <b>Features</b> (every feature with a switch), <b>Stream editor</b> (where things sit on stream), <b>Viewers</b> and <b>Settings</b>. Press <b>Ctrl+K</b> to search for anything. The <a href="/guide" style="color:#c4b5fd">guide</a> covers it all.</p></details>
     </div>
   </div>
 </section>
@@ -337,6 +368,7 @@ footer a:hover { color:var(--text); }
     <a class="logo" href="#" style="font-size:19px"><img src="buddy.svg" alt="" style="width:28px;height:28px">Yappi</a>
     <span>© 2026 Yappi</span>
     <div class="links">
+      <a href="/guide">Guide</a>
       <a href="/discord">Discord</a>
       <a href="mailto:hello@yappi.uk">hello@yappi.uk</a>
       <a href="mailto:support@yappi.uk">Support</a>
@@ -348,6 +380,26 @@ footer a:hover { color:var(--text); }
   // reveal on scroll
   const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { threshold: .12 });
   document.querySelectorAll('.reveal').forEach(el => io.observe(el));
+  // what's new: click through the new screens
+  const PV = [
+    ['features', 'Features', 'Every feature, one switch', 'All 26 features on one page, sorted into Chat bot, On stream, Viewers and Safety. Flip a switch to turn one on.', ['Green means on and working', 'A warning shows if something needs fixing', 'Ctrl+K finds any setting']],
+    ['panel', 'Settings panel', 'Click a feature, its settings slide in', 'The main options sit at the top, with a live preview of how it really looks on stream. Everything else is tucked under More options.', ['Preview shows your own colours, emotes and words', 'Test button sends a test to OBS', 'Changes save by themselves']],
+    ['editor', 'Stream editor', 'Place everything, scene by scene', 'Pick a scene, then drag any piece to move it or pull its corner to resize. Hide a piece on scenes where you don\'t want it.', ['A different spot on each scene', 'Snaps to the middle and edges', 'Clip player on any scene you pick']],
+    ['alerts', 'Alert editor', 'Make every alert yours', 'Colours, your own emotes as the icon, your own words, sounds and timing, or your own picture or video.', ['Drag the alert where you want it', 'Big moments for big raids, gift bombs and bits', 'Eight looks to start from']],
+    ['music', 'VOD-safe music', 'Keep music out of your VODs', 'One switch and Yappi sets up OBS for you: viewers hear the music live, but your VODs and clips don\'t get muted for it.', ['No OBS settings to learn', 'Waits until you\'re offline to change anything', 'Turn it off and everything goes back']],
+    ['home', 'Home', 'Your stream at a glance', 'Live viewers, chat and new followers this stream, what to set up next, and everything that\'s on.', ['Fix-it card if something needs attention', 'Suggested next step for new streamers', 'One click to any feature']],
+  ];
+  const tabs = document.getElementById('pvTabs');
+  PV.forEach(([k, label], i) => { const b = document.createElement('button'); b.textContent = label; b.setAttribute('role', 'tab'); b.addEventListener('click', () => pv(i)); tabs.appendChild(b); });
+  function pv(i) {
+    const [k, , title, text, list] = PV[i], img = document.getElementById('pvImg');
+    [...tabs.children].forEach((b, j) => { b.classList.toggle('on', j === i); b.setAttribute('aria-selected', j === i); });
+    img.style.opacity = .2; setTimeout(() => { img.src = 'previews/' + k + '.jpg'; img.alt = title; img.onload = () => img.style.opacity = 1; }, 120);
+    document.getElementById('pvTitle').textContent = title; document.getElementById('pvText').textContent = text;
+    document.getElementById('pvList').innerHTML = list.map(x => '<li>' + x + '</li>').join('');
+  }
+  pv(0);
+  PV.forEach(([k]) => { const im = new Image(); im.src = 'previews/' + k + '.jpg'; });
   // show the current version from the update file
   fetch('/latest.json', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(m => {
     if (m && m.version) document.getElementById('ver').textContent = 'Version ' + m.version + ' · Free while in testing. Apply with your Twitch name, then log in with Twitch in the app.';
