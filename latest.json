@@ -1,18 +1,22 @@
 {
-    "version":  "0.2.4",
-    "url":  "https://github.com/yappi-uk/yappi-releases/releases/download/v0.2.4/YappiSetup.exe",
+    "version":  "0.2.5",
+    "url":  "https://github.com/yappi-uk/yappi-releases/releases/download/v0.2.5/YappiSetup.exe",
     "notes":  [
                   "## New",
-                  "The alert editor shows your real stream behind the alert, so you can see exactly where it lands",
+                  "Ask Yappi works straight away: no AI to set up",
+                  "Feature cards show \"Settings ›\" so it\u0027s clear they open, and inside there\u0027s one clear Turn on / Turn off",
+                  "Your founding tester progress is now a ring round your picture (hover it for details)",
+                  "The version number sits next to the Yappi logo",
+                  "A fresh touch of Yappi colours on page titles and hints",
                   "## Fixed",
-                  "\"Move it on screen\" for Alerts now opens the alert editor (alerts are placed there, not in the Stream editor)"
+                  "\"Using Streamlabs, another app, or two PCs?\" is easier to find, with clearer steps (thanks Mav!)"
               ],
     "min_version":  "0.1.12",
     "vpk_feed":  "https://github.com/yappi-uk/yappi-releases",
-    "vpk_setup":  "https://github.com/yappi-uk/yappi-releases/releases/download/v0.2.4/Yappi-win-Setup.exe",
-    "vpk_setup_sha256":  "a1f416de3db8908c38b812620038ee31b90ae28d0f7ce26160e517319a049b5c",
-    "vpk_setup_size":  126398303,
-    "sha256":  "699d0538b9d876c35731ef6e46c30ab224ca1543d3654a3c7a32b70848055dc1",
-    "size":  77717019,
+    "vpk_setup":  "https://github.com/yappi-uk/yappi-releases/releases/download/v0.2.5/Yappi-win-Setup.exe",
+    "vpk_setup_sha256":  "a99ba1d9584138f0db8419f9d5c14f083e9f902e41a7bfe7a1b8a9a7e8af24be",
+    "vpk_setup_size":  126402634,
+    "sha256":  "2e51ce6b9b7ddea1090d13b1e623b99a85c5736aff924487f062c6a9a35c4831",
+    "size":  77719479,
     "date":  "2026-12-05"
 }
