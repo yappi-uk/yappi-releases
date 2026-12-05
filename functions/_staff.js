@@ -35,6 +35,9 @@ export const COMMANDS = [
   { type: 1, name: "known", description: "Add a bug to the Known issues post, or take it off", default_member_permissions: "8192",
     options: [{ type: 7, name: "post", description: "The bug post", required: true, channel_types: [11] },
               { type: 5, name: "remove", description: "Take it off the list (fixed or not a bug)", required: false }] },
+  { type: 1, name: "post", description: "Post something as Yappi, e.g. a tester's idea from a DM (you write it in a box next)", default_member_permissions: "8192",
+    options: [{ type: 7, name: "channel", description: "Where (a forum makes a new post)", required: true, channel_types: [0, 5, 15] },
+              { type: 3, name: "title", description: "The post's title (needed for a forum)", required: false, max_length: 100 }] },
   { type: 1, name: "announce", description: "Turn bullet points into a finished announcement (you check it first)", default_member_permissions: "8192",
     options: [{ type: 3, name: "points", description: "What to announce, short notes are fine", required: true, max_length: 1500 }] },
 ];
@@ -231,9 +234,9 @@ export function handleCommand(env, i, isMod) {
   const name = i.data.name, who = (i.member && i.member.user) || i.user || {};
   const target = i.data.target_id && i.data.resolved && i.data.resolved.messages ? i.data.resolved.messages[i.data.target_id] : null;
   const o = optionsOf(i);
-  const needMod = ["Answer this", "Send to dev list", "Read this log", "Catch me up", "Mark solved", "history", "note", "warn", "announce", "known"];
+  const needMod = ["Answer this", "Send to dev list", "Read this log", "Catch me up", "Mark solved", "history", "note", "warn", "announce", "known", "post"];
   if (needMod.includes(name) && !isMod) return [ok("Only mods can use that.")];
-  if (!env.GROQ_API_KEY && !["note", "history", "Mark solved", "mystats", "status", "known"].includes(name)) return [ok("Yappi's AI isn't switched on yet.")];
+  if (!env.GROQ_API_KEY && !["note", "history", "Mark solved", "mystats", "status", "known", "post"].includes(name)) return [ok("Yappi's AI isn't switched on yet.")];
 
   if (name === "ask" || name === "Ask Yappi") {
     const q = name === "ask" ? o.question : textOf(target || {});
@@ -299,6 +302,12 @@ export function handleCommand(env, i, isMod) {
   }
   if (name === "mystats") return [later(), async () => followUp(env, i, { content: await myStats(env, who.id) })];
   if (name === "status") return [later(), async () => followUp(env, i, { content: await statusText(env) })];
+  if (name === "post") {           // a mod writes it in a box; Yappi posts it (a forum gets a new post)
+    const ch = (i.data.resolved && i.data.resolved.channels && i.data.resolved.channels[o.channel]) || { id: o.channel, type: 0 };
+    if (ch.type === 15 && !o.title) return [ok("A forum post needs a title. Run /post again with one.")];
+    return [modalBox("post_form:" + ch.id + ":" + (ch.type === 15 ? "f" : "t"), "Post as Yappi", "What Yappi posts",
+      ""), async () => { await env.TESTERS.put("posttitle:" + ch.id + ":" + (who.id || ""), String(o.title || ""), { expirationTtl: 3600 }); }];
+  }
   if (name === "known") {
     return [later(), async () => {
       const ch = (i.data.resolved && i.data.resolved.channels && i.data.resolved.channels[o.post]) || { id: o.post, name: "that post" };
@@ -373,11 +382,23 @@ const boxText = i => ((((i.data.components || [])[0] || {}).components || [])[0]
 // buttons and boxes from the commands above. Returns a reply, or null if it isn't one of ours.
 export async function handleButton(env, i, isMod) {
   const cid = String((i.data && i.data.custom_id) || ""), [act, ref] = cid.split(":");
-  if (!/^(ans_|warn_|ann_|fix_|faq_|idea_|dup_)/.test(act)) return null;
+  if (!/^(ans_|warn_|ann_|fix_|faq_|idea_|dup_|post_)/.test(act)) return null;
   const who = (i.member && i.member.user) || i.user || {};
   if (!isMod) return ok("Only mods can do that.");
   const done = line => ({ type: 7, data: { content: line, components: [], embeds: [], allowed_mentions: { parse: [] } } });
 
+  if (act === "post_form") {
+    const kind = cid.split(":")[2], text = boxText(i).slice(0, 2000);
+    const title = (await env.TESTERS.get("posttitle:" + ref + ":" + (who.id || ""))) || "From the Yappi team";
+    if (kind === "f") {
+      const r = await fetch(`${API}/channels/${ref}/threads`, { method: "POST", headers: bot(env),
+        body: JSON.stringify({ name: title.slice(0, 100), message: { content: text, allowed_mentions: { parse: [] } } }) });
+      const t = r.ok ? await r.json() : null;
+      return ok(t ? `✅ Posted as Yappi: <#${t.id}>` : "Couldn't post there (the bot may not be allowed in that forum).");
+    }
+    const sent = await say(env, ref, { content: text });
+    return ok(sent ? `✅ Posted as Yappi in <#${ref}>.` : "Couldn't post there (the bot may not be allowed in that channel).");
+  }
   if (act === "ans_post" || act === "ans_editform") {
     const st = JSON.parse((await env.TESTERS.get("ans:" + ref)) || "{}");
     const text = act === "ans_editform" ? boxText(i) : st.text;
