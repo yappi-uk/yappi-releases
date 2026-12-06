@@ -87,7 +87,7 @@ async function load() {
 function draw() {
   const rows = all.filter(t => t.status === filter);
   const n = s => all.filter(t => t.status === s).length;
-  $('#count').textContent = `${n('pending')} waiting · ${n('approved')} approved`;
+  $('#count').textContent = `${n('pending')} waiting · ${n('approved')} approved` + ($('#count').dataset.note ? '  ·  ' + $('#count').dataset.note : '');
   $('#list').innerHTML = rows.length ? rows.map(t => `
     <div class="tester">
       <div class="who"><a href="https://twitch.tv/${esc(t.login)}" target="_blank" rel="noopener">${esc(t.login)}</a>
@@ -99,7 +99,11 @@ function draw() {
     </div>`).join('') : '<div class="dim">Nobody here.</div>';
   $('#list').querySelectorAll('[data-a]').forEach(b => b.onclick = async () => {
     if (b.dataset.a === 'remove' && !confirm('Delete ' + b.dataset.l + '?')) return;
-    b.disabled = true; await api('POST', { login: b.dataset.l, action: b.dataset.a }); load();
+    b.disabled = true;
+    const d = await api('POST', { login: b.dataset.l, action: b.dataset.a });
+    const done = { approve: 'approved', add: 'added', deny: 'moved to the Denied tab', remove: 'deleted' }[b.dataset.a];
+    $('#count').dataset.note = d && d.ok ? `✓ ${b.dataset.l} ${done}` : `✗ Couldn't do that for ${b.dataset.l}${d && d.text ? ': ' + d.text : ''}`;
+    load();
   });
 }
 document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => {
@@ -116,7 +120,7 @@ $('#tCmd').onclick = async () => { $('#tOut').textContent = 'Adding commands…'
   $('#tOut').textContent = d.ok ? `Done: ${d.count} commands added. In Discord try /ask, or right-click a message > Apps.` :
     'Discord said: ' + (d.why || d.status) + (d.status === 403 ? ' (re-invite the bot with the "applications.commands" permission)' : ''); };
 $('#tDev').onclick = async () => { const d = await api('POST', { action: 'dev_list' });
-  $('#tOut').textContent = (d.items || []).length ? d.items.map(x => `• ${x.title} (${x.from}, ${String(x.at).slice(0, 10)})${x.url ? ' ' + x.url : ''}`).join('\n') : 'The dev list is empty.';
+  $('#tOut').textContent = (d.items || []).length ? d.items.map(x => `• ${x.jira ? x.jira + ' ' : ''}${x.title} (${x.from}, ${String(x.at).slice(0, 10)})${x.url ? ' ' + x.url : ''}`).join('\n') : 'The dev list is empty.';
   $('#tOut').style.whiteSpace = 'pre-line'; };
 async function showFaq(list) {
   $('#tOut').style.whiteSpace = 'normal';

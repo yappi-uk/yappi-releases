@@ -57,3 +57,24 @@ export function sameKey(a, b) {
   for (let i = 0; i < a.length; i++) r |= a.charCodeAt(i) ^ b.charCodeAt(i);
   return r === 0;
 }
+
+// ---------------------------------------------------------------- Jira (yappiuk.atlassian.net, project YAP)
+// Secret: JIRA_TOKEN (an Atlassian API token for yappi.uk@gmail.com). Without it nothing is sent to Jira.
+const JIRA_SITE = "https://yappiuk.atlassian.net", JIRA_USER = "yappi.uk@gmail.com", JIRA_PROJECT = "YAP";
+const JIRA_TYPES = { bug: "Bug", idea: "Idea", test: "Test case", question: "Task" };
+
+export async function jiraIssue(env, { kind, title, body, from, link }) {
+  if (!env.JIRA_TOKEN) return null;
+  const lines = [...String(body || "").split("\n"), "", "From: " + (from || "unknown")];
+  if (link) lines.push("Link: " + link);
+  const doc = { type: "doc", version: 1, content: lines.slice(0, 200).map(l => ({ type: "paragraph", content: l ? [{ type: "text", text: l.slice(0, 2000) }] : [] })) };
+  try {
+    const r = await fetch(JIRA_SITE + "/rest/api/3/issue", { method: "POST",
+      headers: { Authorization: "Basic " + btoa(JIRA_USER + ":" + env.JIRA_TOKEN), "content-type": "application/json", accept: "application/json" },
+      body: JSON.stringify({ fields: { project: { key: JIRA_PROJECT }, issuetype: { name: JIRA_TYPES[kind] || "Bug" },
+                                       summary: String(title || "Report").replace(/\s+/g, " ").slice(0, 200), description: doc } }) });
+    if (!r.ok) return null;
+    const d = await r.json();
+    return { key: d.key, url: JIRA_SITE + "/browse/" + d.key };
+  } catch (e) { return null; }
+}

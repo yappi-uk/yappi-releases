@@ -7,6 +7,7 @@
 // Channels are found by name in the server, e.g. "download" matches "📥-download".
 // The app may only post to the feedback channels (rate-limited, no pings). Anything else needs the admin key.
 import { json, sameKey, limited } from "../../_lib.js";
+import { devItem } from "../../_staff.js";
 
 const API = "https://discord.com/api/v10";
 const PUBLIC = { bugs: "bug-reports", ideas: "feature-ideas", help: "help", feedback: "app-feedback" };   // app logs go to the staff-only channel
@@ -62,6 +63,16 @@ async function send(env, method, path, body, file) {
   return fetch(API + path, { method, headers, body: data });
 }
 
+function reportText(m) {                     // the words of a report: its text plus each embed's title, text and fields
+  const out = [m.content || ""];
+  for (const e of m.embeds || []) {
+    if (e.title) out.push(e.title);
+    if (e.description) out.push(e.description);
+    for (const f of e.fields || []) out.push(`${f.name}: ${f.value}`);
+  }
+  return out.filter(Boolean).join("\n").slice(0, 6000);
+}
+
 async function listChannels(env) {
   const r = await fetch(`${API}/guilds/${env.GUILD_ID}/channels`, { headers: { Authorization: "Bot " + env.DISCORD_BOT_TOKEN } });
   return r.ok ? (await r.json()).filter(c => [0, 5, 15].includes(c.type)).map(c => c.name) : ["(the bot couldn't read the server: " + r.status + ")"];
@@ -72,7 +83,7 @@ export async function onRequestGet({ request, env }) {      // admin: which chan
   return json({ ok: true, channels: await listChannels(env) });
 }
 
-async function handle({ request, env, params }) {
+async function handle({ request, env, params, waitUntil }) {
   const parts = [].concat(params.path || []);
   const name = parts[0] || "";
   const admin = !!env.ADMIN_KEY && sameKey(request.headers.get("x-admin-key") || "", env.ADMIN_KEY);
@@ -114,6 +125,11 @@ async function handle({ request, env, params }) {
     r = await send(env, "POST", `/channels/${ch.id}/threads`, { name: title, message: msg }, file);
     if (r.ok) {                               // answer like a webhook does: the message, with the post as its channel
       const t = await r.json();
+      if (request.method === "POST" && (name === "bugs" || name === "ideas")) {    // bugs and ideas also go on the dev list and into Jira
+        const link = env.GUILD_ID ? `https://discord.com/channels/${env.GUILD_ID}/${t.id}` : "";
+        const job = devItem(env, { title, body: reportText(msg), from: "Yappi app", link, kind: name === "ideas" ? "idea" : "bug" }).catch(() => null);
+        if (waitUntil) waitUntil(job); else await job;
+      }
       return json(Object.assign({}, t.message || {}, { channel_id: t.id }));
     }
   } else {

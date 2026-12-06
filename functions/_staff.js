@@ -1,6 +1,7 @@
 // Yappi bot tools for the team: slash commands, right-click (message) commands and timed jobs.
 // Everything a member or mod sees first is private to them ("only you can see this"); posting publicly is always a button press.
 // Needs: DISCORD_BOT_TOKEN, GUILD_ID, GROQ_API_KEY. Optional: GITHUB_TOKEN + GITHUB_REPO ("yappi-uk/Yappi") for the dev list.
+import { jiraIssue } from "./_lib.js";
 import { CORE, SECTIONS } from "./_knowledge.js";
 
 export const API = "https://discord.com/api/v10";
@@ -197,8 +198,10 @@ const logEmbed = (d, title = "🔎 Log summary") => ({ title, color: d.serious ?
            d.fix && { name: "Try", value: String(d.fix).slice(0, 500) }].filter(Boolean) });
 
 // ---------------------------------------------------------------- the dev list (GitHub issues, or kept on yappi.uk)
-export async function devItem(env, { title, body, from, link }) {
-  const item = { title: String(title).slice(0, 120), body: String(body).slice(0, 6000), from: from || "", link: link || "", at: new Date().toISOString() };
+export async function devItem(env, { title, body, from, link, kind }) {
+  const item = { title: String(title).slice(0, 120), body: String(body).slice(0, 6000), from: from || "", link: link || "", kind: kind || "bug", at: new Date().toISOString() };
+  const jira = await jiraIssue(env, item);                      // a Jira ticket too, so it can be tracked there
+  if (jira) { item.jira = jira.key; item.jira_url = jira.url; }
   let url = "";
   if (env.GITHUB_TOKEN && env.GITHUB_REPO) {
     const r = await fetch(`https://api.github.com/repos/${env.GITHUB_REPO}/issues`, { method: "POST",
@@ -207,7 +210,7 @@ export async function devItem(env, { title, body, from, link }) {
         body: `${item.body}\n\n---\nFrom ${item.from}${item.link ? ` · [Discord](${item.link})` : ""}` }) }).catch(() => null);
     if (r && r.ok) url = (await r.json()).html_url;
   }
-  item.url = url;
+  item.url = url || item.jira_url || "";
   await env.TESTERS.put("dev:" + Date.now(), JSON.stringify(item), { expirationTtl: 180 * 86400 });
   return item;
 }
@@ -258,16 +261,16 @@ export function handleCommand(env, i, isMod) {
   if (name === "Send to dev list") {
     return [later(), async () => {
       const raw = textOf(target), log = await attachmentText(target);
-      let title = raw.split("\n")[0].slice(0, 100) || "Report from Discord", summary = "";
+      let title = raw.split("\n")[0].slice(0, 100) || "Report from Discord", summary = "", kind = "bug";
       try {
         const d = await ai(env, `Turn a Discord message about the Yappi app into a developer to-do. Reply with ONLY JSON: {"title":"<short title>","steps":"<what happened and how to repeat it, as short lines>","kind":"bug"|"idea"|"question"}`,
                            raw + (log ? "\n\nLog (end):\n" + log.slice(-4000) : ""), { json: true, max: 400 });
-        title = d.title || title; summary = d.steps || "";
+        title = d.title || title; summary = d.steps || ""; kind = d.kind || kind;
       } catch (e) {}
       const author = (target.author && target.author.username) || "someone";
       const item = await devItem(env, { title, body: `${summary}\n\n> ${raw.slice(0, 1500).replace(/\n/g, "\n> ")}${log ? "\n\n(log attached in Discord)" : ""}`,
-                                        from: author + " via " + (who.username || "a mod"), link: msgLink(i, target) });
-      await followUp(env, i, { content: `📝 Added to the dev list: **${item.title}**` + (item.url ? `\n${item.url}` : "\n(kept on yappi.uk until GitHub is connected)") });
+                                        from: author + " via " + (who.username || "a mod"), link: msgLink(i, target), kind });
+      await followUp(env, i, { content: `📝 Added to the dev list: **${item.title}**` + (item.jira ? ` (${item.jira})` : "") + (item.url ? `\n${item.url}` : "\n(kept on yappi.uk)") });
     }];
   }
   if (name === "Read this log") {
