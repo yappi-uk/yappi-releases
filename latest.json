@@ -1,22 +1,16 @@
 {
-    "version":  "0.2.5",
-    "url":  "https://github.com/yappi-uk/yappi-releases/releases/download/v0.2.5/YappiSetup.exe",
+    "version":  "0.2.6",
+    "url":  "https://github.com/yappi-uk/yappi-releases/releases/download/v0.2.6/YappiSetup.exe",
     "notes":  [
-                  "## New",
-                  "Ask Yappi works straight away: no AI to set up",
-                  "Feature cards show \"Settings ›\" so it\u0027s clear they open, and inside there\u0027s one clear Turn on / Turn off",
-                  "Your founding tester progress is now a ring round your picture (hover it for details)",
-                  "The version number sits next to the Yappi logo",
-                  "A fresh touch of Yappi colours on page titles and hints",
                   "## Fixed",
-                  "\"Using Streamlabs, another app, or two PCs?\" is easier to find, with clearer steps (thanks Mav!)"
+                  "The Yappi bot now sends its chat messages through yappi.uk, which keeps its Twitch login safer (YAPD-4)"
               ],
     "min_version":  "0.1.12",
     "vpk_feed":  "https://github.com/yappi-uk/yappi-releases",
-    "vpk_setup":  "https://github.com/yappi-uk/yappi-releases/releases/download/v0.2.5/Yappi-win-Setup.exe",
-    "vpk_setup_sha256":  "a99ba1d9584138f0db8419f9d5c14f083e9f902e41a7bfe7a1b8a9a7e8af24be",
-    "vpk_setup_size":  126402634,
-    "sha256":  "2e51ce6b9b7ddea1090d13b1e623b99a85c5736aff924487f062c6a9a35c4831",
-    "size":  77719479,
-    "date":  "2026-12-05"
+    "vpk_setup":  "https://github.com/yappi-uk/yappi-releases/releases/download/v0.2.6/Yappi-win-Setup.exe",
+    "vpk_setup_sha256":  "480323a51e1b93a0106166213287dc4eae732dfd5eec912bcd2d9980dd3d1989",
+    "vpk_setup_size":  126405475,
+    "sha256":  "d6c66f24fc4e19891399229539d9ef6b2d403a817befcf4a95577c47efed0d9b",
+    "size":  77722564,
+    "date":  "2026-12-06"
 }
