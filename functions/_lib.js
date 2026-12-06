@@ -63,16 +63,33 @@ export function sameKey(a, b) {
 const JIRA_SITE = "https://yappiuk.atlassian.net", JIRA_USER = "yappi.uk@gmail.com", JIRA_PROJECT = "YAP";
 const JIRA_TYPES = { bug: "Bug", idea: "Idea", test: "Test case", question: "Task" };
 
-export async function jiraIssue(env, { kind, title, body, from, link }) {
+export async function jiraIssue(env, { kind, title, body, from, link, sections, labels }) {
   if (!env.JIRA_TOKEN) return null;
+  const para = t => ({ type: "paragraph", content: t ? [{ type: "text", text: String(t).slice(0, 2000) }] : [] });
+  const content = [];
+  if (sections && sections.length) {                 // QA layout: a heading per part, numbered steps where it has several
+    for (const sec of sections) {
+      const items = [].concat(sec.items || []).map(String).filter(x => x.trim());
+      if (!items.length) continue;
+      content.push({ type: "heading", attrs: { level: 2 }, content: [{ type: "text", text: sec.title }] });
+      if (sec.numbered && items.length > 1)
+        content.push({ type: "orderedList", content: items.slice(0, 30).map(t => ({ type: "listItem", content: [para(t)] })) });
+      else items.slice(0, 30).forEach(t => content.push(para(t)));
+    }
+    content.push({ type: "heading", attrs: { level: 2 }, content: [{ type: "text", text: "Original report" }] });
+  }
   const lines = [...String(body || "").split("\n"), "", "From: " + (from || "unknown")];
   if (link) lines.push("Link: " + link);
-  const doc = { type: "doc", version: 1, content: lines.slice(0, 200).map(l => ({ type: "paragraph", content: l ? [{ type: "text", text: l.slice(0, 2000) }] : [] })) };
+  lines.slice(0, 200).forEach(l => content.push(para(l)));
+  const send = withLabels => fetch(JIRA_SITE + "/rest/api/3/issue", { method: "POST",
+    headers: { Authorization: "Basic " + btoa(JIRA_USER + ":" + env.JIRA_TOKEN), "content-type": "application/json", accept: "application/json" },
+    body: JSON.stringify({ fields: { project: { key: JIRA_PROJECT }, issuetype: { name: JIRA_TYPES[kind] || "Bug" },
+                                     summary: String(title || "Report").replace(/\s+/g, " ").slice(0, 200),
+                                     description: { type: "doc", version: 1, content },
+                                     ...(withLabels && labels && labels.length ? { labels } : {}) } }) });
   try {
-    const r = await fetch(JIRA_SITE + "/rest/api/3/issue", { method: "POST",
-      headers: { Authorization: "Basic " + btoa(JIRA_USER + ":" + env.JIRA_TOKEN), "content-type": "application/json", accept: "application/json" },
-      body: JSON.stringify({ fields: { project: { key: JIRA_PROJECT }, issuetype: { name: JIRA_TYPES[kind] || "Bug" },
-                                       summary: String(title || "Report").replace(/\s+/g, " ").slice(0, 200), description: doc } }) });
+    let r = await send(true);
+    if (!r.ok && labels && labels.length) r = await send(false);     // a space without the Labels field: send it without
     if (!r.ok) return null;
     const d = await r.json();
     return { key: d.key, url: JIRA_SITE + "/browse/" + d.key };

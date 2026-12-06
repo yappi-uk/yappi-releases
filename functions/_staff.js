@@ -197,10 +197,39 @@ const logEmbed = (d, title = "🔎 Log summary") => ({ title, color: d.serious ?
            d.area && { name: "Area", value: String(d.area).slice(0, 50), inline: true },
            d.fix && { name: "Try", value: String(d.fix).slice(0, 500) }].filter(Boolean) });
 
+// ---------------------------------------------------------------- QA write-up for Jira tickets (Mav's templates)
+const QA_RULES = `Rules: use only facts in the report. Never invent steps, versions, platforms or behaviour; write "Not given" when something is missing. ` +
+  `One action per step, plain verbs (Click, Open, Enter, Observe). Quote exact UI text in double quotes. Expected and actual results must be specific, never "works correctly". ` +
+  `Keep the title under 100 characters. Never include tokens, passwords or keys.`;
+async function qaTicket(env, item) {
+  if (!env.GROQ_API_KEY) return null;
+  const text = `${item.title}\n\n${item.body}`;
+  if (item.kind === "idea") {
+    const d = await ai(env, `You turn a Yappi app idea (Yappi is a desktop app that helps streamers set up and go live) into a Jira Story. ${QA_RULES} ` +
+      `Title format: "Add [feature] to [area]". Reply with ONLY JSON: {"title":"","summary":"","user_story":"As a streamer, I want ..., so that ...","scope_in":[""],"scope_out":[""],"acceptance":["Given ..., when ..., then ..."],"questions":[""]}`,
+      text, { json: true, max: 700 });
+    return { title: d.title, sections: [
+      { title: "Summary", items: [d.summary] }, { title: "User story", items: [d.user_story] },
+      { title: "Scope", items: [].concat((d.scope_in || []).map(x => "In scope: " + x), (d.scope_out || []).map(x => "Out of scope: " + x)) },
+      { title: "Acceptance criteria", items: d.acceptance, numbered: true },
+      { title: "Assumptions to confirm", items: d.questions, numbered: true }] };
+  }
+  const d = await ai(env, `You turn a Yappi bug report (Yappi is a desktop app that helps streamers set up and go live) into a Jira Bug. ${QA_RULES} ` +
+    `Title format: "[Area] - [what is wrong] when [condition]". Reply with ONLY JSON: {"title":"","prerequisite":[""],"steps":[""],"expected":"","actual":"",` +
+    `"severity":"Critical|Major|Minor|Trivial","platform":"Twitch|YouTube|Kick|All|Not given","build":"","notes":[""]}`, text, { json: true, max: 700 });
+  return { title: d.title, sections: [
+    { title: "Pre-requisite", items: d.prerequisite, numbered: true }, { title: "Steps to reproduce", items: d.steps, numbered: true },
+    { title: "Expected result", items: [d.expected] }, { title: "Actual result", items: [d.actual] },
+    { title: "Details", items: [`Severity: ${d.severity || "Not given"}`, `Streaming platform: ${d.platform || "Not given"}`, `Build / version: ${d.build || "Not given"}`] },
+    { title: "Notes", items: d.notes }] };
+}
+
 // ---------------------------------------------------------------- the dev list (GitHub issues, or kept on yappi.uk)
 export async function devItem(env, { title, body, from, link, kind }) {
   const item = { title: String(title).slice(0, 120), body: String(body).slice(0, 6000), from: from || "", link: link || "", kind: kind || "bug", at: new Date().toISOString() };
-  const jira = await jiraIssue(env, item);                      // a Jira ticket too, so it can be tracked there
+  const t = await qaTicket(env, item).catch(() => null);       // written up in Mav's QA layout; the original text stays underneath
+  const jira = await jiraIssue(env, { ...item, title: (t && t.title) || item.title, sections: t && t.sections,
+                                      labels: [/app/i.test(item.from) ? "from-app" : "from-discord"] });   // a Jira ticket too, so it can be tracked there
   if (jira) { item.jira = jira.key; item.jira_url = jira.url; }
   let url = "";
   if (env.GITHUB_TOKEN && env.GITHUB_REPO) {
