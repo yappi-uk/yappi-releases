@@ -1,16 +1,23 @@
 {
-    "version":  "0.2.6",
-    "url":  "https://github.com/yappi-uk/yappi-releases/releases/download/v0.2.6/YappiSetup.exe",
+    "version":  "0.2.7",
+    "url":  "https://github.com/yappi-uk/yappi-releases/releases/download/v0.2.7/YappiSetup.exe",
     "notes":  [
+                  "## New",
+                  "A cleaner setup guide: big step cards, a \"steps done\" bar and the step you are on highlighted (YAPD-2)",
+                  "Adding Yappi to your stream now has its own Streamlabs button with the 3 steps right there (YAPD-1)",
+                  "Starter packs show which one I recommend for new streamers",
+                  "If OBS needs its WebSocket password, the setup guide asks for it right there (YAPD-1)",
+                  "Finished setup steps have a Change button, so you can go back to a step (YAPD-2)",
+                  "Stream editor: once Yappi is in OBS it is one short line, with Update for new scenes and Change password",
                   "## Fixed",
-                  "The Yappi bot now sends its chat messages through yappi.uk, which keeps its Twitch login safer (YAPD-4)"
+                  "The Stream editor and alert editor previews are silent, so you no longer hear sounds twice while testing"
               ],
     "min_version":  "0.1.12",
     "vpk_feed":  "https://github.com/yappi-uk/yappi-releases",
-    "vpk_setup":  "https://github.com/yappi-uk/yappi-releases/releases/download/v0.2.6/Yappi-win-Setup.exe",
-    "vpk_setup_sha256":  "480323a51e1b93a0106166213287dc4eae732dfd5eec912bcd2d9980dd3d1989",
-    "vpk_setup_size":  126405475,
-    "sha256":  "d6c66f24fc4e19891399229539d9ef6b2d403a817befcf4a95577c47efed0d9b",
-    "size":  77722564,
+    "vpk_setup":  "https://github.com/yappi-uk/yappi-releases/releases/download/v0.2.7/Yappi-win-Setup.exe",
+    "vpk_setup_sha256":  "4bebe5c4de314b53c51c36ba4c31e07606a50b450a26e53de05b7cc6a9b9676e",
+    "vpk_setup_size":  126409326,
+    "sha256":  "31e1a93ae54c7f7d98e499a71c7d041112be0bafe9b89d80c32676ec8f9f8e4c",
+    "size":  77720581,
     "date":  "2026-12-06"
 }
