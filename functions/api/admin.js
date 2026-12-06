@@ -1,7 +1,7 @@
 // /api/admin  (header X-Admin-Key)
 //   GET  -> every application
 //   POST {login, action: approve|deny|remove|add}
-import { json, cleanLogin, validLogin, getTester, putTester, sameKey } from "../_lib.js";
+import { json, cleanLogin, validLogin, getTester, putTester, sameKey, jiraRelease } from "../_lib.js";
 import { tick as supportTick } from "../_support.js";
 import { registerCommands, devList, fixedDrafts, learnedFaq, removeFaq, setupAutomod, forumReview, closePosts } from "../_staff.js";
 import { postClaimButton, linkDiscord, postRolesButtons, postApplicationDebug } from "../_discord.js";
@@ -42,7 +42,10 @@ export async function onRequestPost({ request, env }) {
     return json({ ok: !!(r && r.ok), status: r ? r.status : 0, id: d.id || "" });
   }
   if (b.action === "support_tick") return json(await supportTick(env));
-  if (b.action === "fixed_drafts") return json(await fixedDrafts(env, String(b.version || ""), String(b.notes || "")));   // from Post to Discord
+  if (b.action === "fixed_drafts") {                  // from Post to Discord: Discord drafts, plus Jira tickets named in the notes
+    const jira = await jiraRelease(env, String(b.version || ""), String(b.notes || "")).catch(() => []);
+    return json({ ...(await fixedDrafts(env, String(b.version || ""), String(b.notes || ""))), jira });
+  }
   if (b.action === "faq_list") return json({ ok: true, faq: await learnedFaq(env) });
   if (b.action === "faq_remove") return json({ ok: true, faq: await removeFaq(env, b.index) });
   if (b.action === "setup_automod") return json(await setupAutomod(env));

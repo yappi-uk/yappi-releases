@@ -95,3 +95,39 @@ export async function jiraIssue(env, { kind, title, body, from, link, sections, 
     return { key: d.key, url: JIRA_SITE + "/browse/" + d.key };
   } catch (e) { return null; }
 }
+
+// On release: every note line with a ticket number, e.g. "Fixed the Remove button (YAPD-3)", gets a
+// "Fixed in vX" comment on that ticket and moves it to Ready for QA (Dev) or Ready to Test (QA / Feedback Hub).
+export async function jiraRelease(env, version, notes) {
+  if (!env.JIRA_TOKEN) return [];
+  const auth = { Authorization: "Basic " + btoa(JIRA_USER + ":" + env.JIRA_TOKEN), "content-type": "application/json", accept: "application/json" };
+  const done = [];
+  const seen = new Set();
+  for (const line of String(notes || "").split("\n")) {
+    for (const key of line.match(/\b(?:YAPQA|YAPD|YAP)-\d+\b/g) || []) {
+      if (seen.has(key)) continue;
+      seen.add(key);
+      const what = line.replace(/\s*\((?:YAPQA|YAPD|YAP)-\d+(?:\s*,\s*(?:YAPQA|YAPD|YAP)-\d+)*\)/g, "").replace(/^[-•\s]+/, "").trim();
+      try {
+        await fetch(`${JIRA_SITE}/rest/api/3/issue/${key}/comment`, { method: "POST", headers: auth, body: JSON.stringify({ body: { type: "doc", version: 1,
+          content: [{ type: "paragraph", content: [{ type: "text", text: `✅ Fixed in v${version}`, marks: [{ type: "strong" }] }] },
+                    { type: "paragraph", content: [{ type: "text", text: "Release note: " + (what || line) }] },
+                    { type: "paragraph", content: [{ type: "text", text: "Please test it in this version." }] }] } }) });
+        const issue = await fetch(`${JIRA_SITE}/rest/api/3/issue/${key}?fields=status`, { headers: auth }).then(r => r.json());
+        const cat = issue.fields && issue.fields.status && issue.fields.status.statusCategory && issue.fields.status.statusCategory.key;
+        let moved = "";
+        if (cat !== "done") {                                   // never pull a finished ticket back
+          const t = await fetch(`${JIRA_SITE}/rest/api/3/issue/${key}/transitions`, { headers: auth }).then(r => r.json());
+          const want = ["ready for qa", "ready to test"];
+          const tr = (t.transitions || []).find(x => want.some(w => String(x.to && x.to.name).toLowerCase().includes(w)));
+          if (tr) {
+            const r = await fetch(`${JIRA_SITE}/rest/api/3/issue/${key}/transitions`, { method: "POST", headers: auth, body: JSON.stringify({ transition: { id: tr.id } }) });
+            if (r.ok) moved = tr.to.name;
+          }
+        }
+        done.push({ key, moved });
+      } catch (e) { done.push({ key, error: String(e) }); }
+    }
+  }
+  return done;
+}
