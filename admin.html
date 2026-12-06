@@ -103,7 +103,11 @@ function draw() {
     const d = await api('POST', { login: b.dataset.l, action: b.dataset.a });
     const done = { approve: 'approved', add: 'added', deny: 'moved to the Denied tab', remove: 'deleted' }[b.dataset.a];
     $('#count').dataset.note = d && d.ok ? `✓ ${b.dataset.l} ${done}` : `✗ Couldn't do that for ${b.dataset.l}${d && d.text ? ': ' + d.text : ''}`;
-    load();
+    if (d && d.ok) {                 // update the list here: yappi.uk's tester list can take up to a minute to catch up
+      if (b.dataset.a === 'remove') all = all.filter(t => t.login !== b.dataset.l);
+      else all = all.map(t => t.login === b.dataset.l ? { ...t, status: { approve: 'approved', add: 'approved', deny: 'denied' }[b.dataset.a] || t.status } : t);
+    }
+    draw();
   });
 }
 document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => {
