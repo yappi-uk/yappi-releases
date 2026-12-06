@@ -602,8 +602,7 @@ const GROUPS = [
 ];
 export async function staffTick(env, all = false) {
   if (!env.DISCORD_BOT_TOKEN || !env.GUILD_ID) return { ok: false, why: "bot not set up" };
-  const turn = Number((await env.TESTERS.get("staff:turn")) || 0) % GROUPS.length;
-  await env.TESTERS.put("staff:turn", String(turn + 1));
+  const turn = Math.floor(Date.now() / 300000) % GROUPS.length;   // from the clock (runs every 5 min): no save needed
   const out = { turn };
   for (const [k, job] of all ? GROUPS.flat() : GROUPS[turn]) {
     try { out[k] = await job(env); } catch (e) { out[k] = "error " + e; }
@@ -869,28 +868,6 @@ async function welcomeJob(env) {
   await say(env, ch.id, { content: `Welcome ${fresh.map(m => `<@${m.user.id}>`).join(", ")} 👋 Get Yappi in ${await go("get-yappi")}, ask anything in ${await go("help")} or type /ask.`,
     allowed_mentions: { users: fresh.map(m => m.user.id) } });
   return fresh.length;
-}
-
-// ---------------------------------------------------------------- spam guard: Discord's own AutoMod rules (set up once from yappi.uk/admin)
-export async function setupAutomod(env) {
-  const base = `${API}/guilds/${env.GUILD_ID}/auto-moderation/rules`;
-  const have = await fetch(base, { headers: bot(env) });
-  if (!have.ok) return { ok: false, status: have.status, why: have.status === 403 ? "the bot needs the Manage Server permission" : (await have.text()).slice(0, 200) };
-  const rules = await have.json(), drafts = await channelByName(env, "ai-drafts"), staff = await staffRoleIds(env);
-  const alert = drafts ? [{ type: 2, metadata: { channel_id: drafts.id } }] : [];
-  const want = [
-    { name: "Yappi: scam links", trigger_type: 1, trigger_metadata: { keyword_filter: ["*free nitro*", "*nitro for free*", "*discord.gift/*", "*discordgift*", "*dlscord*", "*disc0rd*", "*steamcommunity.com/gift*", "*steam gift*", "*airdrop*", "*claim your prize*"] },
-      actions: [{ type: 1, metadata: { custom_message: "Blocked: that looks like a scam link. If it was real, ask a mod." } }, ...alert] },
-    { name: "Yappi: mention spam", trigger_type: 5, trigger_metadata: { mention_total_limit: 5, mention_raid_protection_enabled: true }, actions: [{ type: 1 }, ...alert] },
-    { name: "Yappi: spam", trigger_type: 3, actions: [{ type: 1 }, ...alert] },
-  ];
-  const made = [], skipped = [];
-  for (const w of want) {
-    if (rules.some(x => x.name === w.name || (w.trigger_type !== 1 && x.trigger_type === w.trigger_type))) { skipped.push(w.name); continue; }
-    const r = await fetch(base, { method: "POST", headers: bot(env), body: JSON.stringify({ event_type: 1, enabled: true, exempt_roles: staff.slice(0, 20), ...w }) });
-    (r.ok ? made : skipped).push(w.name + (r.ok ? "" : ` (${r.status})`));
-  }
-  return { ok: true, made, skipped };
 }
 
 // ---------------------------------------------------------------- /mystats

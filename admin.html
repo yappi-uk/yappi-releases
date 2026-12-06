@@ -62,7 +62,6 @@ button.no { background:#3a1f28; }
         <button id="tCmd" class="ghost">Set up Discord commands</button>
         <button id="tDev" class="ghost">Show dev list</button>
         <button id="tFaq" class="ghost">Show bot FAQ</button>
-        <button id="tSpam" class="ghost">Set up spam guard</button>
       </div>
       <div id="tOut" class="dim" style="margin-top:8px"></div>
     </div>
@@ -133,10 +132,6 @@ async function showFaq(list) {
      <button class="ghost" data-rm="${n}" style="margin-left:6px">Remove</button></div>`).join('') : 'No FAQ answers added yet.';
   document.querySelectorAll('[data-rm]').forEach(b => b.onclick = async () => showFaq((await api('POST', { action: 'faq_remove', index: +b.dataset.rm })).faq || []));
 }
-$('#tSpam').onclick = async () => { $('#tOut').textContent = 'Setting up…'; const d = await api('POST', { action: 'setup_automod' });
-  $('#tOut').style.whiteSpace = 'pre-line';
-  $('#tOut').textContent = d.ok ? 'Spam guard on.' + (d.made.length ? '\nAdded: ' + d.made.join(', ') : '') + (d.skipped.length ? '\nAlready there or skipped: ' + d.skipped.join(', ') : '')
-                                : 'Discord said: ' + (d.why || d.status); };
 $('#tFaq').onclick = async () => showFaq((await api('POST', { action: 'faq_list' })).faq || []);
 if (key) load();
 </script>

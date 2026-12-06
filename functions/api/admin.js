@@ -3,7 +3,7 @@
 //   POST {login, action: approve|deny|remove|add}
 import { json, cleanLogin, validLogin, getTester, putTester, sameKey, jiraRelease } from "../_lib.js";
 import { tick as supportTick } from "../_support.js";
-import { registerCommands, devList, fixedDrafts, learnedFaq, removeFaq, setupAutomod, forumReview, closePosts } from "../_staff.js";
+import { registerCommands, devList, fixedDrafts, learnedFaq, removeFaq, forumReview, closePosts } from "../_staff.js";
 import { postClaimButton, linkDiscord, postRolesButtons, postApplicationDebug } from "../_discord.js";
 
 function allowed(request, env) {
@@ -48,7 +48,6 @@ export async function onRequestPost({ request, env }) {
   }
   if (b.action === "faq_list") return json({ ok: true, faq: await learnedFaq(env) });
   if (b.action === "faq_remove") return json({ ok: true, faq: await removeFaq(env, b.index) });
-  if (b.action === "setup_automod") return json(await setupAutomod(env));
   if (b.action === "register_commands") return json(await registerCommands(env));     // adds /ask, Answer this, etc. to Discord
   if (b.action === "forum_review") return json({ ok: true, posts: await forumReview(env, b.forum ? [String(b.forum)] : undefined) });          // open forum posts, to tidy up
   if (b.action === "close_posts") return json({ ok: true, done: await closePosts(env, b.ids, b.note, b.tag) });   // close (archive) posts that are done

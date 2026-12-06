@@ -30,11 +30,15 @@ export function owners(env) {
 
 // simple per-IP limit: max `n` hits per hour for `bucket`
 export async function limited(env, request, bucket, n) {
+  // counted in Cloudflare's cache, not KV, so it costs no daily KV writes
   const ip = request.headers.get("cf-connecting-ip") || "x";
-  const key = `rl:${bucket}:${ip}`;
-  const c = parseInt((await env.TESTERS.get(key)) || "0", 10);
+  const hour = Math.floor(Date.now() / 3600000);
+  const key = new Request(`https://yappi.uk/_rl/${bucket}/${encodeURIComponent(ip)}/${hour}`);
+  const cache = caches.default;
+  const hit = await cache.match(key);
+  const c = hit ? parseInt(await hit.text(), 10) || 0 : 0;
   if (c >= n) return true;
-  await env.TESTERS.put(key, String(c + 1), { expirationTtl: 3600 });
+  await cache.put(key, new Response(String(c + 1), { headers: { "cache-control": "max-age=3600" } }));
   return false;
 }
 
