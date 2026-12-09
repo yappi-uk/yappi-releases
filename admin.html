@@ -55,6 +55,12 @@ button.no { background:#3a1f28; }
       <a href="https://github.com/yappi-uk/Yappi/releases/tag/test-build" target="_blank" rel="noopener"><button>Download test build</button></a>
     </div>
     <div class="card" style="margin-top:16px">
+      <b>Bot words</b>
+      <div class="dim" style="margin:4px 0 10px">Words chat taught the bot (like "manu" = Manchester United). Each channel uses its own words straight away. Approve one to use it in every channel.</div>
+      <button id="wLoad" class="ghost">Show words</button>
+      <div id="wList" style="margin-top:8px"></div>
+    </div>
+    <div class="card" style="margin-top:16px">
       <b>Discord tools</b>
       <div class="row" style="margin-top:10px;flex-wrap:wrap;gap:8px">
         <button id="tApp" class="ghost">Send a test application</button>
@@ -112,6 +118,18 @@ function draw() {
 document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => {
   document.querySelectorAll('.tabs button').forEach(x => x.classList.toggle('on', x === b)); filter = b.dataset.f; draw();
 });
+async function loadWords() {
+  const d = await api('POST', { action: 'words_list' }), ws = d.words || [];
+  $('#wList').innerHTML = ws.length ? ws.map(w => `<div class="tester"><div class="who"><b>${esc(w.term)}</b> = ${esc(w.meaning)}
+      <span class="pill ${w.status === 'live' ? 'approved' : 'pending'}">${w.status === 'live' ? 'every channel' : 'waiting'}</span>
+      <div class="dim" style="font-size:13px">from ${esc(w.by || '?')} · ${esc(String(w.added || '').slice(0, 10))}</div></div>
+      ${w.status !== 'live' ? `<button data-w="word_approve" data-t="${esc(w.term)}">Approve</button>` : ''}
+      <button class="no" data-w="word_delete" data-t="${esc(w.term)}">Delete</button></div>`).join('') : '<div class="dim">No words yet.</div>';
+  $('#wList').querySelectorAll('[data-w]').forEach(b => b.onclick = async () => {
+    if (b.dataset.w === 'word_delete' && !confirm('Delete "' + b.dataset.t + '" for every channel?')) return;
+    b.disabled = true; await api('POST', { action: b.dataset.w, term: b.dataset.t, everywhere: b.dataset.w === 'word_delete' }); loadWords(); });
+}
+$('#wLoad').onclick = loadWords;
 $('#go').onclick = () => { key = $('#key').value.trim(); load(); };
 $('#key').onkeydown = e => { if (e.key === 'Enter') $('#go').click(); };
 $('#addGo').onclick = async () => { const l = $('#add').value.trim(); if (!l) return; await api('POST', { login: l, action: 'add' }); $('#add').value = ''; load(); };

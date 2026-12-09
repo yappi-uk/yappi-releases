@@ -26,6 +26,17 @@ export async function onRequestGet({ request, env }) {
 export async function onRequestPost({ request, env }) {
   if (!allowed(request, env)) return json({ ok: false }, 401);
   const b = await request.json().catch(() => ({}));
+  if (b.action === "words_list" && env.DB) {            // words chat taught the bot: approve them for every channel, or delete
+    const r = await env.DB.prepare("SELECT term, meaning, channel, status, by, added FROM words WHERE channel = '*' ORDER BY status = 'pending' DESC, added DESC LIMIT 200").all();
+    return json({ ok: true, words: r.results });
+  }
+  if ((b.action === "word_approve" || b.action === "word_delete") && env.DB) {
+    const term = String(b.term || "").toLowerCase().slice(0, 30);
+    if (b.action === "word_approve") await env.DB.prepare("UPDATE words SET status = 'live', meaning = COALESCE(?, meaning) WHERE term = ? AND channel = '*'")
+      .bind(b.meaning ? String(b.meaning).slice(0, 80) : null, term).run();
+    else await env.DB.prepare("DELETE FROM words WHERE term = ? AND (channel = '*' OR ? = 1)").bind(term, b.everywhere ? 1 : 0).run();
+    return json({ ok: true });
+  }
   if (b.action === "post_message" || b.action === "delete_message") {   // post (or remove) a message as the Yappi bot
     const ch = String(b.channel || "").replace(/\D/g, ""), auth = { Authorization: "Bot " + env.DISCORD_BOT_TOKEN };
     if (b.action === "delete_message") {

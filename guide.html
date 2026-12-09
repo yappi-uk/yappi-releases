@@ -219,10 +219,15 @@ footer { border-top:1px solid var(--line); padding:30px 24px; color:var(--dim); 
     <section id="bot">
       <h2>8. The chat bot</h2>
       <p class="sub">Yappi joins your chat and talks like a regular viewer. Change it in <b>Features › Chat bot</b>.</p>
+      <div class="tip"><b>New in v0.3.0: Yappi AI is built in.</b> No keys or sign-ups: the bot works as soon as you log in with Twitch. <b>Settings › AI</b> shows Yappi AI with a tick. Want your own AI instead? Press <b>Use my own AI</b>.</div>
       <ul>
         <li><b>How chatty:</b> only when tagged, a little, normal or very chatty.</li>
         <li><b>Reply when tagged:</b> answers when someone writes its name or @'s it.</li>
         <li><b>Remember viewers:</b> knows your regulars, their nicknames and running jokes.</li>
+        <li><b>Bot can swear:</b> off by default. Insults and slurs are always blocked.</li>
+        <li><b>Look things up on the web:</b> when it doesn't know something (a snack, a match result, a release date), it checks first and answers in its own words.</li>
+        <li><b>Bot words:</b> when chat explains a word ("man u as in man united"), the bot remembers it for your channel. See, fix or delete them here.</li>
+        <li>Chat can say <b>yappi</b> or <b>yappibot</b> without the @ and it answers.</li>
         <li>Type <code>!off</code> in chat to mute it, <code>!on</code> to bring it back.</li>
       </ul>
       <h3>More from the bot</h3>
@@ -231,7 +236,8 @@ footer { border-top:1px solid var(--line); padding:30px 24px; color:var(--dim); 
         <tr><td>Mod commands</td><td>Change the title, game, start a raid or poll from chat. Mods can type plain English, like "yappi change the game to minecraft"</td></tr>
         <tr><td>Timers &amp; welcomes</td><td>Posts your socials every so often and greets new and returning chatters</td></tr>
         <tr><td>Thank-yous</td><td>Thanks follows, subs, bits and raids, and shouts out raiders</td></tr>
-        <tr><td>Voice control</td><td>Say "Yappi, clip that" or "Yappi, change the game to …"</td></tr>
+        <tr><td>Voice control</td><td>Say "Yappi, clip that" or "Yappi, change the game to …". Or turn on <b>Push to talk</b> in <b>Features › Voice</b>: click the key button, press the key or side mouse button you want, then hold it while you talk. Voice shoutouts and bans only pick people in your stream, raids only pick channels that are live right now, and it always asks before raiding.</td></tr>
+        <tr><td>Raid favourites</td><td>In <b>Features › Mod commands</b>, list channels you raid a lot so "Yappi, raid …" finds them</td></tr>
         <tr><td>Shoutouts</td><td><code>!so name</code> plays a clip of their stream on yours</td></tr>
       </table>
     </section>
@@ -259,7 +265,7 @@ footer { border-top:1px solid var(--line); padding:30px 24px; color:var(--dim); 
     <section id="updates">
       <h2>11. Updates</h2>
       <p>Yappi updates itself. It downloads updates quietly and installs them when you close the app, never mid-stream. Updates are small and quick. Press <b>Update now</b> in the app if you want it straight away, or <b>Later</b> to hide it until next time.</p>
-      <div class="tip"><b>Updating to v0.2.0?</b> Yappi switches to its new installer by itself the first time it opens: it closes and reopens once. Your settings, logins and alerts stay as they are.</div>
+      <div class="tip"><b>Updating to v0.3.0?</b> Yappi may ask you to reconnect Twitch once, for raids by voice and the goal bar. Your settings stay as they are.</div>
     </section>
 
     <section id="help">
