@@ -28,6 +28,8 @@ button.no { background:#3a1f28; }
 .pill { font-size:12px; padding:2px 9px; border-radius:99px; font-weight:600; }
 .pending { background:#3b2f0e; color:#fbbf24; } .approved { background:#0f2f1d; color:#4ade80; } .denied { background:#3a1f28; color:#f87171; }
 .tabs button { background:#1d2330; } .tabs button.on { background:linear-gradient(135deg,#8b6cff,#ff5caa); }
+  .ut { width:100%; border-collapse:collapse; font-size:13px; } .ut th, .ut td { text-align:left; padding:5px 8px; border-bottom:1px solid rgba(255,255,255,.08); }
+  .ut td:not(:first-child), .ut th:not(:first-child) { text-align:right; white-space:nowrap; }
 </style>
 </head>
 <body>
@@ -53,6 +55,18 @@ button.no { background:#3a1f28; }
       <b>Test build</b>
       <div class="dim" style="margin:4px 0 10px">The newest test copy (not published). Unzip it and run <b>Start Yappi test (new user)</b>. It starts as a brand-new user every time and never updates itself. You need to be signed in to GitHub to download it.</div>
       <a href="https://github.com/yappi-uk/Yappi/releases/tag/test-build" target="_blank" rel="noopener"><button>Download test build</button></a>
+    </div>
+    <div class="card" style="margin-top:16px">
+      <b>AI usage and cost</b>
+      <div class="dim" style="margin:4px 0 10px">Yappi AI over the last 14 days: chat replies, looks at the stream and listening, by day and by channel. Costs are Groq's prices, worked out per call.</div>
+      <button id="uLoad" class="ghost">Show usage</button>
+      <div id="uOut" style="margin-top:8px"></div>
+    </div>
+    <div class="card" style="margin-top:16px">
+      <b>Bot replies rated in the app</b>
+      <div class="dim" style="margin:4px 0 10px">Streamers press thumbs up or down on a bot reply in Home › Chat. Each one comes with the chat just before it.</div>
+      <div class="row" style="gap:8px;flex-wrap:wrap"><button id="rBad" class="ghost">Thumbs down</button><button id="rAll" class="ghost">All</button><button id="rGood" class="ghost">Thumbs up</button></div>
+      <div id="rOut" style="margin-top:8px"></div>
     </div>
     <div class="card" style="margin-top:16px">
       <b>Bot words</b>
@@ -152,6 +166,34 @@ async function showFaq(list) {
 }
 $('#tFaq').onclick = async () => showFaq((await api('POST', { action: 'faq_list' })).faq || []);
 if (key) load();
+
+// ---- AI usage and cost (YAPD-31) ----
+const usd = v => '$' + (Number(v) || 0).toFixed((Number(v) || 0) < 1 ? 3 : 2);
+$('#uLoad').onclick = async () => {
+  $('#uOut').textContent = 'Loading…';
+  const d = await api('POST', { action: 'ai_usage' });
+  if (!d.ok) { $('#uOut').textContent = "Couldn't load usage."; return; }
+  const t = (rows, cols) => `<table class="ut"><tr>${cols.map(c => `<th>${c[0]}</th>`).join('')}</tr>${rows.map(r => `<tr>${cols.map(c => `<td>${esc(c[1](r))}</td>`).join('')}</tr>`).join('')}</table>`;
+  const today = (d.days[0] || {}).usd || 0;
+  $('#uOut').innerHTML = `<div style="margin:4px 0 10px"><b>Today: ${usd(today)}</b> <span class="dim">of the ${usd(d.cap)} daily limit · 14 days: ${usd(d.days.reduce((a, x) => a + (x.usd || 0), 0))}</span></div>`
+    + '<div class="dim" style="margin:8px 0 4px">By job</div>' + t(d.jobs, [['Job', r => r.job], ['Calls', r => r.calls], ['Cost', r => usd(r.usd)]])
+    + '<div class="dim" style="margin:12px 0 4px">By day</div>' + t(d.days, [['Day', r => r.day], ['Calls', r => r.calls], ['Look-ups', r => r.searches], ['Cost', r => usd(r.usd)]])
+    + '<div class="dim" style="margin:12px 0 4px">By channel (14 days)</div>' + t(d.channels, [['Channel', r => r.login], ['Chat', r => r.chat], ['Looks', r => r.looks],
+        ['Listening', r => Math.round((r.secs || 0) / 60) + ' min'], ['Look-ups', r => r.searches], ['Today', r => usd(r.today)], ['14 days', r => usd(r.usd)]])
+    + '<div class="dim" style="margin:12px 0 4px">By model</div>' + t(d.models, [['Model', r => r.model], ['Calls', r => r.calls], ['Cost', r => usd(r.usd)]]);
+};
+// ---- bot replies rated in the app (YAPD-33) ----
+async function loadRatings(only) {
+  $('#rOut').textContent = 'Loading…';
+  const d = await api('POST', { action: 'ratings', only }), rs = d.ratings || [], w = d.week || {};
+  $('#rOut').innerHTML = `<div class="dim" style="margin:0 0 8px">Last 7 days: 👍 ${w.up || 0} · 👎 ${w.down || 0}</div>` + (rs.length ? rs.map(r => `<div class="tester" style="align-items:flex-start">
+      <div class="who" style="flex:1"><div>${r.good ? '👍' : '👎'} <b>${esc(r.reply)}</b></div>
+      <div class="dim" style="font-size:12px;white-space:pre-line;margin-top:4px">${esc(r.context || '')}</div>
+      <div class="dim" style="font-size:12px;margin-top:4px">#${esc(r.login)} · ${esc(String(r.at).slice(0, 16).replace('T', ' '))}${r.model ? ' · ' + esc(r.model) : ''}</div></div>
+      <button class="no" data-rd="${r.id}">Delete</button></div>`).join('') : '<div class="dim">Nothing rated yet.</div>');
+  $('#rOut').querySelectorAll('[data-rd]').forEach(b => b.onclick = async () => { b.disabled = true; await api('POST', { action: 'rating_delete', id: b.dataset.rd }); loadRatings(only); });
+}
+$('#rBad').onclick = () => loadRatings('bad'); $('#rAll').onclick = () => loadRatings(''); $('#rGood').onclick = () => loadRatings('good');
 </script>
 </body>
 </html>

@@ -37,6 +37,34 @@ export async function onRequestPost({ request, env }) {
     else await env.DB.prepare("DELETE FROM words WHERE term = ? AND (channel = '*' OR ? = 1)").bind(term, b.everywhere ? 1 : 0).run();
     return json({ ok: true });
   }
+  if (b.action === "ai_usage" && env.DB) {             // YAPD-31: what Yappi AI costs, by day, channel and job
+    const since = new Date(Date.now() - 13 * 864e5).toISOString().slice(0, 10), day = new Date().toISOString().slice(0, 10);
+    const job = `CASE WHEN model LIKE 'whisper%' THEN 'hearing' WHEN model LIKE '%+vision' THEN 'looks' ELSE 'chat' END`;
+    const [days, chans, jobs, models] = await env.DB.batch([
+      env.DB.prepare("SELECT day, SUM(calls) AS calls, SUM(searches) AS searches, SUM(usd) AS usd FROM usage WHERE day >= ? GROUP BY day ORDER BY day DESC").bind(since),
+      env.DB.prepare(`SELECT login, SUM(CASE WHEN day = ? THEN usd ELSE 0 END) AS today, SUM(usd) AS usd, SUM(calls) AS calls,
+        SUM(CASE WHEN ${job} = 'chat' THEN calls ELSE 0 END) AS chat, SUM(CASE WHEN ${job} = 'looks' THEN calls ELSE 0 END) AS looks,
+        SUM(CASE WHEN ${job} = 'hearing' THEN tok_in ELSE 0 END) AS secs, SUM(searches) AS searches
+        FROM usage WHERE day >= ? GROUP BY login ORDER BY usd DESC LIMIT 100`).bind(day, since),
+      env.DB.prepare(`SELECT ${job} AS job, SUM(calls) AS calls, SUM(usd) AS usd FROM usage WHERE day >= ? GROUP BY job ORDER BY usd DESC`).bind(since),
+      env.DB.prepare("SELECT model, SUM(calls) AS calls, SUM(tok_in) AS tin, SUM(tok_out) AS tout, SUM(usd) AS usd FROM usage WHERE day >= ? GROUP BY model ORDER BY usd DESC").bind(since),
+    ]);
+    return json({ ok: true, cap: parseFloat(env.SITE_USD) || 5, days: days.results, channels: chans.results, jobs: jobs.results, models: models.results });
+  }
+  if (b.action === "ratings" && env.DB) {               // YAPD-33: thumbs up / down on bot replies
+    await env.DB.prepare(`CREATE TABLE IF NOT EXISTS ratings (id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT, login TEXT,
+      good INTEGER, reply TEXT, context TEXT, model TEXT)`).run();
+    const where = b.only === "bad" ? "WHERE good = 0" : b.only === "good" ? "WHERE good = 1" : "";
+    const [list, tally] = await env.DB.batch([
+      env.DB.prepare(`SELECT id, at, login, good, reply, context, model FROM ratings ${where} ORDER BY id DESC LIMIT 100`),
+      env.DB.prepare("SELECT SUM(good) AS up, SUM(1 - good) AS down FROM ratings WHERE at >= ?").bind(new Date(Date.now() - 7 * 864e5).toISOString()),
+    ]);
+    return json({ ok: true, ratings: list.results, week: tally.results[0] });
+  }
+  if (b.action === "rating_delete" && env.DB) {
+    await env.DB.prepare("DELETE FROM ratings WHERE id = ?").bind(parseInt(b.id, 10) || 0).run();
+    return json({ ok: true });
+  }
   if (b.action === "post_message" || b.action === "delete_message") {   // post (or remove) a message as the Yappi bot
     const ch = String(b.channel || "").replace(/\D/g, ""), auth = { Authorization: "Bot " + env.DISCORD_BOT_TOKEN };
     if (b.action === "delete_message") {
