@@ -99,6 +99,12 @@ export async function onRequestPost({ request, env }) {
   const login = cleanLogin(b.login);
   if (!validLogin(login)) return json({ ok: false, text: "bad username" }, 400);
   if (b.action === "remove") { await env.TESTERS.delete("t:" + login); return json({ ok: true }); }
+  if (b.action === "premium") {          // v0.3.2: switch Premium on or off for a channel (the app picks it up within a few hours, or on restart)
+    const rec = await getTester(env, login);
+    if (!rec) return json({ ok: false, text: "not a tester" }, 404);
+    rec.premium = !!b.on; await putTester(env, rec);
+    return json({ ok: true, tester: rec });
+  }
   const status = { approve: "approved", add: "approved", deny: "denied" }[b.action];
   if (!status) return json({ ok: false, text: "bad action" }, 400);
   const rec = (await getTester(env, login)) || { login, applied: new Date().toISOString() };

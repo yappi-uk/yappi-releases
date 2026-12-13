@@ -14,7 +14,7 @@ export async function onRequestPost({ request, env }) {
   const login = String(who.login || "").toLowerCase();
   if (!login) return json({ ok: false, status: "connect" }, 401);
 
-  if (owners(env).includes(login)) return json({ ok: true, status: "approved", login });
+  if (owners(env).includes(login)) return json({ ok: true, status: "approved", login, premium: true });
   if (!env.TESTERS) return json({ ok: false, status: "error", login }, 503);
   let rec = await getTester(env, login);
   if (!rec && env.AUTO_APPROVE === "1") rec = await putTester(env, { login, status: "approved", applied: new Date().toISOString() });
@@ -22,5 +22,5 @@ export async function onRequestPost({ request, env }) {
   // remember when they last opened the app (at most once a day, to keep KV writes low)
   const today = new Date().toISOString().slice(0, 10);
   if (rec.seen !== today) { rec.seen = today; await putTester(env, rec); }
-  return json({ ok: rec.status === "approved", status: rec.status, login });
+  return json({ ok: rec.status === "approved", status: rec.status, login, premium: rec.status === "approved" && rec.premium === true });          // v0.3.2: Premium per channel
 }

@@ -111,7 +111,8 @@ function draw() {
     <div class="tester">
       <div class="who"><a href="https://twitch.tv/${esc(t.login)}" target="_blank" rel="noopener">${esc(t.login)}</a>
         <span class="pill ${esc(t.status)}">${esc(t.status)}</span>
-        <div class="dim" style="font-size:13px">${t.freq ? 'Streams ' + esc(t.freq) + ' · ' : ''}applied ${esc(String(t.applied || '').slice(0, 10))}${t.seen ? ' · last opened Yappi ' + esc(t.seen) : ''}${t.status === 'approved' ? ' · <b>' + (t.days || 0) + ' stream days</b>' + ((t.days || 0) >= 25 ? ' (12 months earned)' : (t.days || 0) >= 10 ? ' (6 months earned)' : '') : ''}</div></div>
+        <div class="dim" style="font-size:13px">${t.freq ? 'Streams ' + esc(t.freq) + ' · ' : ''}applied ${esc(String(t.applied || '').slice(0, 10))}${t.seen ? ' · last opened Yappi ' + esc(t.seen) : ''}${t.premium ? ' · <b style="color:#c4b5fd">Premium</b>' : ''}</div></div>
+      ${t.status === 'approved' ? `<button class="ghost" data-p="${t.premium ? 0 : 1}" data-l="${esc(t.login)}">${t.premium ? 'Remove Premium' : 'Give Premium'}</button>` : ''}
       ${t.status !== 'approved' ? `<button data-a="approve" data-l="${esc(t.login)}">Approve</button>` : ''}
       ${t.status !== 'denied' ? `<button class="no" data-a="deny" data-l="${esc(t.login)}">${t.status === 'approved' ? 'Remove access' : 'Deny'}</button>` : ''}
       <button class="ghost" data-a="remove" data-l="${esc(t.login)}" title="Delete">✕</button>
@@ -126,6 +127,13 @@ function draw() {
       if (b.dataset.a === 'remove') all = all.filter(t => t.login !== b.dataset.l);
       else all = all.map(t => t.login === b.dataset.l ? { ...t, status: { approve: 'approved', add: 'approved', deny: 'denied' }[b.dataset.a] || t.status } : t);
     }
+    draw();
+  });
+  $('#list').querySelectorAll('[data-p]').forEach(b => b.onclick = async () => {          // v0.3.2: Premium per channel
+    b.disabled = true; const on = b.dataset.p === '1';
+    const d = await api('POST', { login: b.dataset.l, action: 'premium', on });
+    $('#count').dataset.note = d && d.ok ? `✓ ${b.dataset.l}: Premium ${on ? 'on' : 'off'}` : `✗ Couldn't change Premium for ${b.dataset.l}`;
+    if (d && d.ok) all = all.map(t => t.login === b.dataset.l ? { ...t, premium: on } : t);
     draw();
   });
 }
