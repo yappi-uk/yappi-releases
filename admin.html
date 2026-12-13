@@ -174,7 +174,7 @@ $('#uLoad').onclick = async () => {
   const d = await api('POST', { action: 'ai_usage' });
   if (!d.ok) { $('#uOut').textContent = "Couldn't load usage."; return; }
   const t = (rows, cols) => `<table class="ut"><tr>${cols.map(c => `<th>${c[0]}</th>`).join('')}</tr>${rows.map(r => `<tr>${cols.map(c => `<td>${esc(c[1](r))}</td>`).join('')}</tr>`).join('')}</table>`;
-  const today = (d.days[0] || {}).usd || 0;
+  const day = new Date().toISOString().slice(0, 10), today = (d.days.find(x => x.day === day) || {}).usd || 0;      // usage days are in UTC
   $('#uOut').innerHTML = `<div style="margin:4px 0 10px"><b>Today: ${usd(today)}</b> <span class="dim">of the ${usd(d.cap)} daily limit · 14 days: ${usd(d.days.reduce((a, x) => a + (x.usd || 0), 0))}</span></div>`
     + '<div class="dim" style="margin:8px 0 4px">By job</div>' + t(d.jobs, [['Job', r => r.job], ['Calls', r => r.calls], ['Cost', r => usd(r.usd)]])
     + '<div class="dim" style="margin:12px 0 4px">By day</div>' + t(d.days, [['Day', r => r.day], ['Calls', r => r.calls], ['Look-ups', r => r.searches], ['Cost', r => usd(r.usd)]])
