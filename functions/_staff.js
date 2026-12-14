@@ -31,7 +31,7 @@ export const COMMANDS = [
   { type: 1, name: "warn", description: "Draft a polite warning for a member (you check it before it's sent)", default_member_permissions: "8192",
     options: [{ type: 6, name: "member", description: "Who?", required: true },
               { type: 3, name: "reason", description: "What did they do?", required: true, max_length: 300 }] },
-  { type: 1, name: "mystats", description: "Your tester progress: stream days, bugs reported and fixed (only you see it)" },
+  { type: 1, name: "mystats", description: "Your tester stats: bugs reported and fixed, ideas posted (only you see it)" },
   { type: 1, name: "status", description: "Is Yappi working right now? Website, updates and AI" },
   { type: 1, name: "known", description: "Add a bug to the Known issues post, or take it off", default_member_permissions: "8192",
     options: [{ type: 7, name: "post", description: "The bug post", required: true, channel_types: [11] },
@@ -370,7 +370,7 @@ export function handleCommand(env, i, isMod) {
         cursor = tester || page.list_complete ? null : page.cursor;
       } while (cursor);
       const lines = [`**History for <@${o.member}>**`,
-        tester ? `🧪 Tester: **${tester.login}** · ${tester.status}${tester.stream_days ? ` · ${tester.stream_days} stream days` : ""}${tester.version ? ` · on v${tester.version}` : ""}${tester.seen ? ` · last seen ${String(tester.seen).slice(0, 10)}` : ""}`
+        tester ? `🧪 Tester: **${tester.login}** · ${tester.status}${tester.version ? ` · on v${tester.version}` : ""}${tester.seen ? ` · last seen ${String(tester.seen).slice(0, 10)}` : ""}`
                : "🧪 Not linked to a tester application.",
         warns.length ? `⚠️ Warnings (${warns.length}):\n` + warns.slice(-5).map(w => `• ${w.at.slice(0, 10)} by ${w.by}: ${w.text}`).join("\n") : "⚠️ No warnings.",
         notes.length ? `📝 Notes (${notes.length}):\n` + notes.slice(-8).map(n => `• ${n.at.slice(0, 10)} ${n.by}: ${n.text}`).join("\n") : "📝 No notes."];
@@ -888,11 +888,7 @@ async function myStats(env, userId) {
   const mine = bugs.threads.filter(t => t.owner_id === userId), myIdeas = ideas.threads.filter(t => t.owner_id === userId);
   const lines = [];
   if (rec) {
-    const d = (rec.days || []).length;
-    lines.push(`🧪 **${rec.login}**, founding tester`);
-    lines.push(d >= 25 ? `📅 ${d} stream days: you've earned **12 months of Premium** 🏆` : d >= 10
-      ? `📅 ${d} stream days: **6 months of Premium** earned! ${25 - d} more for 12 months`
-      : `📅 ${d} of 10 stream days for 6 months of Premium (${10 - d} to go)`);
+    lines.push(`🧪 **${rec.login}**, Yappi tester`);
   } else lines.push("I couldn't find your tester account. Press **Get the Tester role** in #get-yappi with the Twitch name you applied with.");
   lines.push(`🐞 ${mine.length} bug${mine.length === 1 ? "" : "s"} reported · ${mine.filter(t => isDone(bugs.ch, t)).length} fixed`);
   lines.push(`💡 ${myIdeas.length} idea${myIdeas.length === 1 ? "" : "s"} posted`);

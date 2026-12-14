@@ -184,7 +184,7 @@ footer a:hover { color:var(--text); }
   <div class="glow"><div class="dots"></div></div>
   <div class="wrap">
     <div>
-      <a class="tag" href="#new"><i></i>New: v0.3.2, stream looks and a calmer app · Windows</a>
+      <a class="tag" href="#new"><i></i>New: v0.3.4, a ready-made Stream Deck and goal celebrations · Windows</a>
       <h1>All your stream bots.<br><span class="grad">One app.</span></h1>
       <p class="lead">Yappi is your certified yapper: an AI co-host that chats, watches and listens, plus mod tools, alerts, overlays, commands, points and clips. All in one place.</p>
       <div class="cta">
@@ -211,9 +211,9 @@ footer a:hover { color:var(--text); }
 
 <section id="new">
   <div class="wrap">
-    <div class="kicker reveal">New in v0.3.2</div>
-    <h2 class="sec-title reveal">New stream looks. <span class="grad">A calmer app.</span></h2>
-    <p class="sec-sub reveal">One <b>Stream look</b> now styles your alerts, shoutouts, clip player, goal bar, now playing and chat together: 8 free looks you can recolour, from Kawaii and Chibi Pop to Esports and Tactical. There's also a recent events list, an emote wall, a hype train, instant replay, promos, now playing from Spotify and more, and a Stream Deck plugin. The app itself is calmer and easier: a new Home with quick controls, features in simple groups and a smoother Stream editor. Click through the app below.</p>
+    <div class="kicker reveal">New in v0.3.4</div>
+    <h2 class="sec-title reveal">Your Stream Deck, <span class="grad">ready in one click.</span></h2>
+    <p class="sec-sub reveal">One click in Yappi sets up your whole Stream Deck: a Yappi profile with folders for raids, shoutouts, music, chat, polls and your OBS scenes, all in Yappi's look. Switch scenes, raid who you follow that's live, shout out who just chatted, and clear chat or time someone out (you pick them from a list) without leaving your game. Goals now celebrate when they're hit and raise themselves, and there are 8 free stream looks for your alerts, chat and more.</p>
     <div class="pv-tabs reveal" role="tablist" id="pvTabs"></div>
     <div class="pv reveal">
       <div class="frame"><img id="pvImg" src="previews/looks.jpg" alt="" width="1600" height="1000" loading="lazy"></div>
@@ -382,6 +382,7 @@ footer a:hover { color:var(--text); }
   document.querySelectorAll('.reveal').forEach(el => io.observe(el));
   // what's new: click through the new screens
   const PV = [
+    ['streamdeck', 'Stream Deck', 'A ready-made Stream Deck', 'Press Install the plugin + profile in Yappi and your Stream Deck fills up with Yappi keys and folders. Keys show what\'s happening: the live scene, who you can raid, who just chatted, your death count.', ['Scene switcher with your OBS scenes', 'Quick raid, quick shoutouts and mod tools', 'Music, polls, giveaways, chat modes and more']],
     ['looks', 'Stream looks', 'One look for everything', 'Pick a look and your alerts, shoutouts, clip player, goal bar, now playing and chat all match. Change its colour with one click.', ['8 free looks, from Kawaii to Tactical', '4 moving Premium looks and theme packs', 'Your own alerts and overlays always stay yours']],
     ['home', 'Home', 'Your stream at a glance', 'Only what needs fixing before you go live, your numbers this stream, chat, and quick controls for the things you press most.', ['Thumbs up or down on the bot\'s replies', 'Quick controls you pick and order', 'Stream recap when you go offline']],
     ['features', 'Features', 'Every feature, one switch', 'All 15 features on one page, in three groups: In chat, On stream and Viewers. Flip a switch to turn one on.', ['Green means on and working', 'A warning shows if something needs fixing', 'Ctrl+K finds any setting']],
