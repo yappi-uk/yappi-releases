@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0d0b14">
+<title>Yappi mod controls</title>
+<link rel="icon" href="/buddy.svg">
+<link rel="stylesheet" href="/dash/dash.css">
+<style>
+body{padding-bottom:80px}
+.wrap{max-width:520px;margin:0 auto;padding:20px 14px;display:flex;flex-direction:column;gap:12px}
+.tabbar{position:fixed;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(3,1fr);background:#13101d;border-top:1px solid #241f33;padding:6px 6px calc(10px + env(safe-area-inset-bottom))}
+.tabbar button{min-height:48px;border:0;background:none;color:#a9a3bb;font-size:13px}
+.tabbar button[aria-selected=true]{color:#fff;font-weight:700}
+.who{min-height:40px;padding:0 12px;border-radius:999px;border:1px solid #2f2845;background:#1d1729;font-size:13px}
+.who[aria-pressed=true]{border-color:#8b5cf6;background:#3b2d63}
+.qc{min-height:52px;border-radius:12px;border:0;background:#1d1729;font-size:13px;font-weight:600}
+.live{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:999px;background:#3a1420;color:#fda4af;font-size:12px;font-weight:700}
+</style>
+</head>
+<body>
+<div class="wrap" id="w"><p class="muted">Loading…</p></div>
+<nav class="tabbar" role="tablist" aria-label="Sections">
+  <button role="tab" data-tab="control" aria-selected="true">Control</button>
+  <button role="tab" data-tab="chat" aria-selected="false">Chat log</button>
+  <button role="tab" data-tab="songs" aria-selected="false">Songs</button>
+</nav>
+<div id="toast" role="status" aria-live="polite"></div>
+<script>
+(() => {
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+let uid = new URLSearchParams(location.search).get('c') || '', info = null, chatters = [], picked = '', tab = 'control', logs = [], songs = null, me = null;
+async function api(p, body) {
+  const r = await fetch('/api/web/' + p + (p.includes('?') ? '&' : '?') + 'c=' + uid, body ? { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) } : {});
+  if (r.status === 401) { location.href = '/dash/'; throw 0; }
+  return r.json();
+}
+function toast(t) { const el = $('#toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('on'), 1800); }
+async function act(b, ok) { const d = await api('action', b); toast(d.ok ? ok || 'Done' : d.error || 'That didn\'t work'); return d; }
+async function boot() {
+  me = await api('me');
+  if (!me.channels.length) { $('#w').innerHTML = '<h1>No channels</h1><p class="muted">None of the channels you mod use Yappi on the web yet. Ask your streamer to sign in at yappi.uk/dash once.</p><a href="/api/web/logout">Sign out</a>'; return; }
+  if (!uid || !me.channels.some(c => c.uid === uid)) uid = me.channels[0].uid;
+  await refresh(); setInterval(() => { if (!document.hidden) refresh(); }, 6000);
+}
+async function refresh() {
+  info = await api('channel');
+  chatters = (await api('chatters')).chatters || [];
+  if (tab === 'chat') logs = (await api('logs')).logs || [];
+  if (tab === 'songs') songs = await api('songs');
+  draw();
+}
+function draw() {
+  if (!info || !info.ok) return;
+  const pick = me.channels.length > 1 ? `<label class="sr" for="cs">Channel</label><select id="cs" class="in" style="margin-top:6px">${me.channels.map(c => `<option value="${c.uid}"${c.uid === uid ? ' selected' : ''}>${esc(c.login)}</option>`).join('')}</select>` : '';
+  let h = `<header class="head"><div><div class="tiny">Modding for</div><h1 style="font-size:22px">${esc(info.login)}</h1></div>${info.live ? '<span class="live r">● LIVE</span>' : '<span class="r tiny">Offline</span>'}</header>${pick}`;
+  if (tab === 'control') {
+    const deaths = (info.cfg.counters || [])[0];
+    h += `<section class="card" style="padding:14px"><h2 style="font-size:14px;color:#a9a3bb">Pick a chatter</h2>
+      <div class="chips">${chatters.map(n => `<button class="who" data-pick="${esc(n)}" aria-pressed="${n === picked}">${esc(n)}</button>`).join('') || '<span class="tiny">Nobody has chatted in the last 3 hours.</span>'}</div>
+      <label class="sr" for="typed">Or type a name</label><input class="in" id="typed" placeholder="…or type a name" value="${chatters.includes(picked) ? '' : esc(picked)}">
+      <div class="seg" style="--n:2"><button data-m="shoutout">Shoutout</button><button data-m="permit">Allow a link</button><button data-m="timeout" style="color:#fcd34d">Time out 10 min</button><button data-m="ban" style="color:#fda4af">Ban</button></div>
+      <p class="tiny" style="margin:0">Acts on: <b style="color:#ece9f5">${esc(picked || 'nobody yet')}</b></p></section>
+    <section class="card" style="padding:14px"><h2 style="font-size:14px;color:#a9a3bb">Stream</h2>
+      <form id="tf" class="field"><label class="lb" for="ti">Title</label><input class="in" id="ti" placeholder="New title">
+      <label class="lb" for="gm">Game</label><input class="in" id="gm" placeholder="e.g. Valorant"><button class="btn">Update</button></form></section>
+    <section class="card" style="padding:14px"><h2 style="font-size:14px;color:#a9a3bb">Quick controls</h2>
+      <div class="seg" style="--n:2">
+        ${deaths ? `<button class="qc" data-ctr="${esc(deaths.key)}">${esc(deaths.name)} +1 (${deaths.val})</button>` : ''}
+        <button class="qc" data-do="clear">Clear chat</button>
+        <button class="qc" data-app="music_toggle">Pause / play music</button><button class="qc" data-app="music_skip">Skip song</button>
+        <button class="qc" data-app="scene_next">Next scene</button>${info.role === 'owner' ? '<button class="qc" data-do="ad">Run an ad</button>' : ''}</div>
+      <p class="tiny" style="margin:0">${info.app ? 'The Yappi app is open: music and scene buttons work.' : 'Music and scene buttons need the Yappi app open on the streamer\'s PC.'}</p></section>`;
+  }
+  if (tab === 'chat') h += `<section class="card" style="padding:14px">${logs.slice(0, 80).map(l => `<div class="log"><span class="tm">${new Date(l.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false })}</span><span class="u">${esc(l.user)}</span><span class="m">${esc(l.msg)}</span><span class="tg">${esc(l.tag)}</span></div>`).join('') || '<p class="muted">Nothing yet.</p>'}</section>`;
+  if (tab === 'songs') h += `<section class="card" style="padding:14px">${songs && songs.queue.length ? songs.queue.map((s, i) => `<div class="item"><b>${i ? i : '▶'}</b><div class="t"><b>${esc(s.title)}</b><span>${esc(s.by)}</span></div><button class="btn link" data-srm="${s.id}">Remove</button></div>`).join('') : '<p class="muted">No songs.</p>'}
+    <div class="seg" style="--n:2"><button data-song="pause">Pause / play</button><button data-song="skip">Skip</button></div></section>`;
+  const keep = document.activeElement && document.activeElement.id;
+  if (keep === 'typed' || keep === 'ti' || keep === 'gm') return;      // don't redraw while someone is typing
+  $('#w').innerHTML = h;
+  const cs = $('#cs'); if (cs) cs.onchange = e => { uid = e.target.value; picked = ''; refresh(); };
+}
+document.addEventListener('click', async e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const d = b.dataset;
+  if (d.tab) { tab = d.tab; document.querySelectorAll('[data-tab]').forEach(x => x.setAttribute('aria-selected', x === b)); return refresh(); }
+  if (d.pick) { picked = d.pick; return draw(); }
+  if (d.m) { const t = ($('#typed') || {}).value; if (t) picked = t.trim().replace(/^@/, ''); if (!picked) return toast('Pick a chatter first');
+    if (d.m === 'ban' && !confirm('Ban ' + picked + '?')) return;
+    return act({ do: d.m, user: picked, secs: 600 }, { shoutout: 'Shoutout sent', permit: 'Link allowed', timeout: 'Timed out', ban: 'Banned' }[d.m]); }
+  if (d.ctr) { await act({ do: 'counter', key: d.ctr, by: 1 }, '+1'); return refresh(); }
+  if (d.do === 'clear') { if (confirm('Clear chat for everyone?')) act({ do: 'clear' }, 'Chat cleared'); return; }
+  if (d.do === 'ad') return act({ do: 'ad', secs: 60 }, 'Ad started');
+  if (d.app) { const r = await api('action', { do: 'app', what: d.app }); toast(r.ok ? (r.app ? 'Sent to the app' : 'Sent. It runs when the app is open') : 'That didn\'t work'); return; }
+  if (d.song) { await act({ do: 'song_' + d.song }); return refresh(); }
+  if (d.srm) { await act({ do: 'song_remove', id: +d.srm }); return refresh(); }
+});
+document.addEventListener('submit', async e => {
+  e.preventDefault();
+  const title = $('#ti').value.trim(), game = $('#gm').value.trim();
+  if (!title && !game) return toast('Type a title or game');
+  const r = await act({ do: 'title', title, game }, 'Updated');
+  if (r.ok) { $('#ti').value = ''; $('#gm').value = ''; }
+});
+boot();
+})();
+</script>
+</body>
+</html>

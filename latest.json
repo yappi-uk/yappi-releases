@@ -1,20 +1,19 @@
 {
-    "version":  "0.3.5",
-    "url":  "https://github.com/yappi-uk/yappi-releases/releases/download/v0.3.5/YappiSetup.exe",
+    "version":  "0.3.6",
+    "url":  "https://github.com/yappi-uk/yappi-releases/releases/download/v0.3.6/YappiSetup.exe",
     "notes":  [
-                  "- Every overlay piece can have its own look again: pick a look for alerts, chat, music, goal, shoutouts or the clip player and it keeps it, even with a Stream look on. \"Stream look\" in the Look list puts it back",
-                  "- Shoutouts and the clip player: 5 new free looks (Neon, Glass, Aurora, Prism, Polaroid), plus your own colour, text colour and font",
-                  "- Shoutouts can have their own look, or match the clip player",
-                  "- Rose gold now looks rose gold",
-                  "- Music controls are back in Quick controls on Home",
+                  "- New: Yappi on the web. Your chat bot can now keep running at yappi.uk/dash when your PC is off: commands, timers, spam filters, giveaways, song requests and more. Your mods can help from their phone. See Settings \u003e Yappi on the web",
+                  "- While the app is open it runs your chat and the web bot rests, so nothing replies twice. Mods\u0027 music and scene buttons on the web work through the app",
+                  "- The app uses a lot less memory when it\u0027s left open (the Stream editor no longer loads a music player in the background)",
+                  "- The AI chat bot tells actual jokes, riddles and fun facts when you ask, and drops the filler slang like \"lowkey\"",
                   "- Bug fixes"
               ],
     "min_version":  "0.1.12",
     "vpk_feed":  "https://github.com/yappi-uk/yappi-releases",
-    "vpk_setup":  "https://github.com/yappi-uk/yappi-releases/releases/download/v0.3.5/Yappi-win-Setup.exe",
-    "vpk_setup_sha256":  "9bc8f6943b22e430c74d1a3d5eff2bfe96dcddf45fc79b56b6c9ef602adf5480",
-    "vpk_setup_size":  128551274,
-    "sha256":  "03e183ffc4086eb4996a706fdcad986c63723d247d74a356611bb23fc49a9696",
-    "size":  79738323,
-    "date":  "2026-12-15"
+    "vpk_setup":  "https://github.com/yappi-uk/yappi-releases/releases/download/v0.3.6/Yappi-win-Setup.exe",
+    "vpk_setup_sha256":  "a0f6a524abd785792949bffd5ebc4a3dd6f3b57c61c9f6b29a9a1beba3a78588",
+    "vpk_setup_size":  128556370,
+    "sha256":  "96374017ecfe10fa8225ad03a10b284534ba1c121b3bd0c8647db183152e7ebb",
+    "size":  79754759,
+    "date":  "2026-12-19"
 }
