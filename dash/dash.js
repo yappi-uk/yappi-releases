@@ -265,9 +265,9 @@ function auto() {
     <label class="chk"><input type="checkbox" data-chk="timerActive" ${c.timerActive ? 'checked' : ''}>Only post if chat has been active (5+ messages since the last one)</label></section>
   <div style="display:flex;flex-direction:column;gap:16px">
     <section class="card"><h2>Thank-yous in chat</h2>
-      ${[['follow', 'Follow'], ['sub', 'Sub'], ['gift', 'Gift subs'], ['raid', 'Raid'], ['bits', 'Bits']].map(([k, n]) => `<div class="item" style="background:none;padding:8px 0;border-top:1px solid #241f33;border-radius:0">
+      ${[['follow', 'Follow'], ['sub', 'Sub'], ['gift', 'Gift subs'], ['raid', 'Raid'], ['bits', 'Bits'], ['donation', 'Donation']].map(([k, n]) => `<div class="item" style="background:none;padding:8px 0;border-top:1px solid #241f33;border-radius:0">
         <b style="flex:none;width:70px;font-size:13px">${n}</b><input class="in" style="flex:1;min-height:36px" data-th="${k}" value="${esc(th[k].msg)}" aria-label="${n} message">${sw(th[k].on, 'thanks.' + k + '.on', 'Turn the ' + n + ' thank-you on or off')}</div>`).join('')}
-      <span class="tiny">Lots of follows at once? The bot groups them into one message.</span></section>
+      <span class="tiny">Lots of follows at once? The bot groups them into one message. Donations come from Ko-fi and Fourthwall (connect them in the Yappi app under Alerts → Donations), and say thanks even when your PC is off.</span></section>
     ${owner() ? `<section class="card"><h2>Ads</h2>${seg('ads.every', c.ads.every, [[0, 'Off'], [60, 'Every hour'], [30, 'Every 30 min']], 'Ads')}
       <label class="chk"><input type="checkbox" data-chk="ads.warn" ${c.ads.warn ? 'checked' : ''}>Warn chat 1 minute before</label>
       <button class="btn ghost" data-do="ad">Run a 60 second ad now</button><span class="tiny">Ads only run while you're live. Needs affiliate or partner.</span></section>

@@ -68,6 +68,7 @@ export function defaults(login) {
       gift: { on: true, msg: "{name} gifted {amount} subs! Thank you!" },
       raid: { on: true, msg: "Raid from {name} with {viewers} people, welcome in!" },
       bits: { on: false, msg: "Thanks for the {amount} bits {name}!" },
+      donation: { on: true, msg: "{name} donated {amount}! Thank you so much 💜" },
     },
     ads: { every: 0, warn: true },
     golive: { on: true, webhook: "", msg: "@everyone {channel} is live! {title}" },
