@@ -200,10 +200,19 @@ footer { border-top:1px solid var(--line); padding:30px 24px; color:var(--dim); 
       <h3>Donations <span class="new">New in v0.3.7</span></h3>
       <p>Get an alert and a thank-you in chat when someone donates on <b>Tiltify</b>, <b>Ko-fi</b> or <b>Fourthwall</b>. Open <b>Features › Alerts › Donations</b>.</p>
       <ul>
-        <li><b>Tiltify:</b> paste your fundraiser link and press <b>Connect</b>. Want a bar on stream? Pick <b>My Tiltify fundraiser</b> as your goal.</li>
+        <li><b>Tiltify:</b> paste your fundraiser link and press <b>Connect</b>.</li>
         <li><b>Ko-fi or Fourthwall:</b> switch it on, press <b>Copy</b> next to your link, and paste it into that site's webhook setting (Ko-fi: Settings › More › API › Webhooks; Fourthwall: Settings › For developers › Webhooks, tick Donation).</li>
         <li>Press <b>Test a donation</b> to see it. The alert has its own look like any other, and <code>{amount}</code> shows how much they gave.</li>
+        <li>Want each site to look different? Press <b>+ Ko-fi</b>, <b>+ Tiltify</b> or <b>+ Fourthwall</b> on the Donation alert. Anything you don't change uses the normal Donation alert.</li>
         <li>Using Yappi on the web too? Then Ko-fi and Fourthwall thank-yous still post in chat when your PC is off.</li>
+      </ul>
+      <h3>Goal bars <span class="new">New in v0.3.8</span></h3>
+      <p>Open <b>Features › Goals &amp; timers</b> and pick what the goal is for. The panel says where the numbers come from.</p>
+      <ul>
+        <li><b>All donations</b> adds up Tiltify, Ko-fi and Fourthwall, in your currency (like £15.50 / £100). Or count one site, or use your <b>Tiltify fundraiser</b>'s own goal.</li>
+        <li>Followers, subs and bits count by themselves. <b>My own goal</b> is anything you like: you type the numbers.</li>
+        <li>Run up to <b>3 bars</b> at once under <b>More goal bars</b>, each with its own look and place on screen.</li>
+        <li>Mods can move a goal from chat: <code>!goal +1</code>, <code>!goal set 40</code>, <code>!goal target 100</code> (<code>!goal2</code> and <code>!goal3</code> for the other bars).</li>
       </ul>
     </section>
 
