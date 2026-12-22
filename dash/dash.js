@@ -19,13 +19,23 @@ async function api(path, body) {
 function toast(t) { const el = $('#toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('on'), 1800); }
 
 // ---------------------------------------------------------------- saving: every change saves itself a moment later
-let saveT = 0;
+// Only the parts that changed are sent, with how they looked before (S.base), so changes made in chat meanwhile are kept.
+let saveT = 0, dirty = false;
+const copy = o => JSON.parse(JSON.stringify(o));
+async function save() {
+  clearTimeout(saveT);
+  if (!dirty) return;
+  dirty = false;
+  const uid = S.uid, before = S.base, mine = copy(S.cfg), cfg = {}, base = {};
+  for (const k of Object.keys(mine)) if (JSON.stringify(mine[k]) !== JSON.stringify(before[k])) { cfg[k] = mine[k]; base[k] = before[k]; }
+  const d = Object.keys(cfg).length ? await api('channel', { cfg, base }) : { ...S.info, ok: true };
+  if (S.uid !== uid) return;
+  if (d.ok) { S.info = d; S.base = mine; toast('Saved'); } else toast(d.error || 'Couldn\'t save');
+}
 function changed(redraw = true) {
   clearTimeout(saveT);
-  saveT = setTimeout(async () => {
-    const d = await api('channel', { cfg: S.cfg });
-    if (d.ok) { S.info = d; toast('Saved'); } else toast(d.error || 'Couldn\'t save');
-  }, 600);
+  dirty = true;
+  saveT = setTimeout(save, 600);
   if (redraw) draw();
 }
 async function act(body, okText) {
@@ -60,7 +70,7 @@ async function boot() {
   S.uid = (me.channels.find(c => c.uid === want) || me.channels[0]).uid;
   if (me.channels.length > 1) {
     $('#chPick').innerHTML = `<label class="sr" for="chSel">Channel</label><select id="chSel">${me.channels.map(c => `<option value="${c.uid}"${c.uid === S.uid ? ' selected' : ''}>${esc(c.login)}${c.role === 'mod' ? ' (mod)' : ''}</option>`).join('')}</select>`;
-    $('#chSel').onchange = e => { S.uid = e.target.value; load(); };
+    $('#chSel').onchange = async e => { const uid = e.target.value; await save().catch(() => {}); S.uid = uid; load(); };      // save to the old channel first
   }
   addEventListener('hashchange', route);
   await load();
@@ -68,7 +78,7 @@ async function boot() {
 async function load() {
   const d = await api('channel');
   if (!d.ok) { $('#main').innerHTML = `<p class="muted">${esc(d.error)}</p>`; return; }
-  S.info = d; S.cfg = d.cfg; S.fun = null; S.songs = null; S.logs = [];
+  S.info = d; S.cfg = d.cfg; S.base = copy(d.cfg); S.fun = null; S.songs = null; S.logs = [];
   route();
 }
 function route() {
@@ -365,7 +375,7 @@ document.addEventListener('click', async e => {
   if (d.rmtm !== undefined) { c.timers.splice(+d.rmtm, 1); return changed(); }
   if (d.add === 'counter') { const n = prompt('Counter name (e.g. Wins)'); if (!n) return; const key = n.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 20) || 'count'; c.counters.push({ key, name: n.slice(0, 30), val: 0 }); return changed(); }
   if (d.rmctr !== undefined) { c.counters.splice(+d.rmctr, 1); return changed(); }
-  if (d.cnt !== undefined) { const k = c.counters[+d.cnt]; const r = await act({ do: 'counter', key: k.key, by: +d.by }); if (r.ok) { k.val = r.val; draw(); } return; }
+  if (d.cnt !== undefined) { const k = c.counters[+d.cnt]; const r = await act({ do: 'counter', key: k.key, by: +d.by }); if (r.ok) { k.val = r.val; const b = (S.base.counters || []).find(x => x.key === k.key); if (b) b.val = r.val; draw(); } return; }
   if (d.rm) { c[d.rm].splice(+d.i, 1); return changed(); }
   if (d.logf !== undefined) { S.logF = d.logf; return loadLogs(); }
   if (d.mod) { const u = $('#mUser').value.trim(); if (!u) return toast('Type a Twitch name first'); return act({ do: d.mod, user: u, secs: 600 }, { shoutout: 'Shoutout sent', permit: 'Link allowed', timeout: 'Timed out for 10 min', ban: 'Banned' }[d.mod]); }

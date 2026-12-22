@@ -84,7 +84,8 @@ async function tick(body) {
   const d = await call(body);
   if (!d) { document.getElementById('ti').textContent = 'This player link is wrong. Copy it again from your dashboard.'; return; }
   if (d.app) { if (curVid) { p.stopVideo(); curVid = ''; } document.getElementById('ti').textContent = 'The Yappi app is playing songs right now'; document.getElementById('by').textContent = ''; return; }
-  const vid = d.now ? d.now.vid : d.backup && !curVid ? d.backup : (cur ? curVid : '');
+  if (!d.now && cur) { cur = null; curVid = ''; p.stopVideo(); }      // the last song was skipped or removed
+  const vid = d.now ? d.now.vid : d.backup && !curVid ? d.backup : '';
   if (d.now) cur = d.now;
   if (vid && vid !== curVid) { curVid = vid; p.loadVideoById(vid); }
   if (d.paused) p.pauseVideo(); else if (curVid && p.getPlayerState() === 2) p.playVideo();

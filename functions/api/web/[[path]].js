@@ -3,7 +3,7 @@ import { json, limited } from "../../_lib.js";
 import {
   db, channel, channelByLogin, saveCfg, defaults, getState, setState, delState, helix, say, timeout, clearChat, shoutout,
   userByLogin, saveUserToken, botAccount, allowed, subscribeAll, STREAMER_SCOPES, eventsubSecret, hmacHex, onEvent,
-  giveaway, pickWinner, songQueue, nowSong, skipSong, ytPlaylist, received
+  giveaway, pickWinner, songQueue, nowSong, skipSong, ytPlaylist, received, mergeObj, mergeList, mergeWords
 } from "../../_web.js";
 
 const now = () => Date.now();
@@ -29,7 +29,21 @@ async function session(env, request) {
 async function roleIn(env, s, uid) {
   if (!s || !uid) return null;
   if (s.user_id === uid) return "owner";
-  return s.mods.includes(uid) ? "mod" : null;
+  return s.mods.includes(uid) && await stillMod(env, s, uid) ? "mod" : null;
+}
+// The mod list is read at sign in, so ask Twitch again every 5 minutes (with the streamer's login) whether they still mod here.
+// If Twitch can't answer, the last yes counts for a day, so a Twitch problem doesn't lock mods out mid-stream.
+const SESSION_MS = 30 * 86400000;
+async function stillMod(env, s, uid) {
+  const k = "mod:" + s.user_id, signedIn = s.expires - SESSION_MS;
+  let c = await getState(env, uid, k, null);
+  if (!c || c.at < signedIn) c = { ok: true, yes: signedIn, at: signedIn };
+  if (now() - c.at < 5 * 60000) return c.ok;
+  const r = await helix(env, uid, "GET", `/moderation/moderators?broadcaster_id=${uid}&user_id=${s.user_id}`).catch(() => ({ ok: false }));
+  if (r.ok) { const ok = (r.data.data || []).length > 0; c = { ok, yes: ok ? now() : c.yes, at: now() }; }
+  else c = { ok: c.ok && now() - c.yes < 86400000, yes: c.yes, at: now() };
+  await setState(env, uid, k, c);
+  return c.ok;
 }
 
 // ------------------------------------------------------------------ Twitch sign in
@@ -86,7 +100,7 @@ async function login(env, request, url) {
     }
   }
   const sid = crypto.randomUUID() + crypto.randomUUID();
-  await env.WEB.prepare("INSERT INTO sessions (sid,user_id,login,mods,expires) VALUES (?,?,?,?,?)").bind(sid, user_id, login, JSON.stringify(mods), now() + 30 * 86400000).run();
+  await env.WEB.prepare("INSERT INTO sessions (sid,user_id,login,mods,expires) VALUES (?,?,?,?,?)").bind(sid, user_id, login, JSON.stringify(mods), now() + SESSION_MS).run();
   await env.WEB.prepare("DELETE FROM sessions WHERE expires<?").bind(now()).run();
   return new Response(null, { status: 302, headers: { location: url.origin + (as === "mod" ? "/dash/mod.html" : "/dash/"),
     "set-cookie": `${COOKIE}=${sid}; Path=/; Max-Age=${30 * 86400}; HttpOnly; Secure; SameSite=Lax` } });
@@ -224,6 +238,27 @@ async function fun(env, uid) {
   return { giveaway: { ...gw, entries: n }, queue: { open: !!q.open, now: await getState(env, uid, "queue_now", ""), list: qlist }, quotes, quoteCount: qn };
 }
 
+// tidy the lists the dashboard sends
+const cleanCommands = l => (l || []).slice(0, 200).map(c => ({ name: String(c.name || "").toLowerCase().replace(/\s+/g, "").replace(/^(?!!)/, "!").slice(0, 30),
+  reply: String(c.reply || "").slice(0, 450), who: ["all", "subs", "vips", "mods"].includes(c.who) ? c.who : "all", cd: Math.max(0, Math.min(3600, +c.cd || 0)), on: c.on !== false }))
+  .filter(c => c.name.length > 1);
+const cleanCounters = l => (l || []).slice(0, 20).map(c => ({ key: String(c.key || "").toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 20), name: String(c.name || "").slice(0, 30), val: Math.max(0, +c.val || 0) })).filter(c => c.key);
+const cleanBanned = l => (l || []).map(String).map(x => x.trim()).filter(Boolean).slice(0, 300);
+const cleanRegulars = l => (l || []).map(x => String(x).trim().toLowerCase().replace(/^@/, "")).filter(Boolean).slice(0, 500);
+
+// the settings to save. d.base = what the dashboard had before the change (a tab from before this update sends none: its settings are saved as they are)
+function nextCfg(cur, d) {
+  const mine = d.cfg || {}, base = d.base;
+  if (!base) return { ...cur, ...mine };
+  const next = mergeObj(base, mine, cur);
+  const list = (k, clean, merge) => { if (mine[k] && base[k]) next[k] = merge(clean(base[k]), clean(mine[k]), clean(cur[k])); };
+  list("commands", cleanCommands, (b, m, c) => mergeList(b, m, c, "name"));
+  list("counters", cleanCounters, (b, m, c) => mergeList(b, m, c, "key"));
+  list("banned", cleanBanned, mergeWords);
+  list("regulars", cleanRegulars, mergeWords);
+  return next;
+}
+
 // ------------------------------------------------------------------ router
 export async function onRequest(context) {
   const { request, env } = context;
@@ -291,7 +326,7 @@ export async function onRequest(context) {
     const own = await env.WEB.prepare("SELECT uid, login FROM channels WHERE uid=?").bind(s.user_id).first();
     const list = [];
     if (own) list.push({ uid: own.uid, login: own.login, role: "owner" });
-    for (const m of s.mods) { const c = await env.WEB.prepare("SELECT uid, login FROM channels WHERE uid=?").bind(m).first(); if (c) list.push({ uid: c.uid, login: c.login, role: "mod" }); }
+    for (const m of s.mods) { if (m === s.user_id || !(await roleIn(env, s, m))) continue; const c = await env.WEB.prepare("SELECT uid, login FROM channels WHERE uid=?").bind(m).first(); if (c) list.push({ uid: c.uid, login: c.login, role: "mod" }); }
     return json({ ok: true, login: s.login, user_id: s.user_id, channels: list });
   }
   const uid = url.searchParams.get("c") || s.user_id;
@@ -302,16 +337,14 @@ export async function onRequest(context) {
   if (path === "channel" && request.method === "GET") return json({ ok: true, ...(await channelInfo(env, ch, role)) });
   if (path === "channel" && request.method === "POST") {
     const d = await request.json().catch(() => ({}));
-    const next = { ...ch.cfg, ...(d.cfg || {}) };
+    const next = nextCfg(ch.cfg, d);
     if (role !== "owner") for (const k of OWNER_ONLY) next[k] = ch.cfg[k];
     next.playerKey = ch.cfg.playerKey;
-    next.commands = (next.commands || []).slice(0, 200).map(c => ({ name: String(c.name || "").toLowerCase().replace(/\s+/g, "").replace(/^(?!!)/, "!").slice(0, 30),
-      reply: String(c.reply || "").slice(0, 450), who: ["all", "subs", "vips", "mods"].includes(c.who) ? c.who : "all", cd: Math.max(0, Math.min(3600, +c.cd || 0)), on: c.on !== false }))
-      .filter(c => c.name.length > 1);
+    next.commands = cleanCommands(next.commands);
     next.timers = (next.timers || []).slice(0, 30).map(t => ({ name: String(t.name || "Timer").slice(0, 40), msg: String(t.msg || "").slice(0, 450), every: Math.max(5, Math.min(240, +t.every || 20)), on: t.on !== false }));
-    next.counters = (next.counters || []).slice(0, 20).map(c => ({ key: String(c.key || "").toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 20), name: String(c.name || "").slice(0, 30), val: Math.max(0, +c.val || 0) })).filter(c => c.key);
-    next.banned = (next.banned || []).map(String).map(x => x.trim()).filter(Boolean).slice(0, 300);
-    next.regulars = (next.regulars || []).map(x => String(x).trim().toLowerCase().replace(/^@/, "")).filter(Boolean).slice(0, 500);
+    next.counters = cleanCounters(next.counters);
+    next.banned = cleanBanned(next.banned);
+    next.regulars = cleanRegulars(next.regulars);
     if (next.golive && next.golive.webhook && !/^https:\/\/(discord|discordapp)\.com\/api\/webhooks\//.test(next.golive.webhook)) return json({ ok: false, error: "That doesn't look like a Discord webhook link" }, 400);
     await saveCfg(env, uid, next);
     return json({ ok: true, ...(await channelInfo(env, await channel(env, uid), role)) });
