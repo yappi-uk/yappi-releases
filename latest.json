@@ -1,19 +1,22 @@
 {
-    "version":  "0.3.6",
-    "url":  "https://github.com/yappi-uk/yappi-releases/releases/download/v0.3.6/YappiSetup.exe",
+    "version":  "0.3.7",
+    "url":  "https://github.com/yappi-uk/yappi-releases/releases/download/v0.3.7/YappiSetup.exe",
     "notes":  [
-                  "- New: Yappi on the web. Your chat bot can now keep running at yappi.uk/dash when your PC is off: commands, timers, spam filters, giveaways, song requests and more. Your mods can help from their phone. See Settings \u003e Yappi on the web",
-                  "- While the app is open it runs your chat and the web bot rests, so nothing replies twice. Mods\u0027 music and scene buttons on the web work through the app",
-                  "- The app uses a lot less memory when it\u0027s left open (the Stream editor no longer loads a music player in the background)",
-                  "- The AI chat bot tells actual jokes, riddles and fun facts when you ask, and drops the filler slang like \"lowkey\"",
+                  "- New: Donation alerts for Tiltify, Ko-fi and Fourthwall. Set it up in Features \u003e Alerts \u003e Donations. Alerts and chat thank-yous can show {amount}, and your goal bar can show your Tiltify fundraiser",
+                  "- New: Recent AI replies in Features \u003e Chat bot. See what the bot said or chose not to say, and why",
+                  "- The AI chat bot is smarter: it checks each reply fits the chat before posting, understands when someone uses Twitch\u0027s Reply button, and no longer treats \"inb4\" jokes as things that happened",
+                  "- Ask Yappi can see chat and knows who redeemed it, and follows rules like \"no letter E\"",
+                  "- Raid spam is no longer deleted or timed out (links and banned words are still caught)",
+                  "- Mods saying \"so…\" to the bot is no longer mistaken for a shoutout, and \"yes bruv\" counts as yes",
+                  "- The Home chat scrolls by itself again",
                   "- Bug fixes"
               ],
     "min_version":  "0.1.12",
     "vpk_feed":  "https://github.com/yappi-uk/yappi-releases",
-    "vpk_setup":  "https://github.com/yappi-uk/yappi-releases/releases/download/v0.3.6/Yappi-win-Setup.exe",
-    "vpk_setup_sha256":  "a0f6a524abd785792949bffd5ebc4a3dd6f3b57c61c9f6b29a9a1beba3a78588",
-    "vpk_setup_size":  128556370,
-    "sha256":  "96374017ecfe10fa8225ad03a10b284534ba1c121b3bd0c8647db183152e7ebb",
-    "size":  79754759,
-    "date":  "2026-12-19"
+    "vpk_setup":  "https://github.com/yappi-uk/yappi-releases/releases/download/v0.3.7/Yappi-win-Setup.exe",
+    "vpk_setup_sha256":  "5cb1d02dcea4ade673d156c16bd860bf6abde3a7bf8c07a7cf572df7632b1db9",
+    "vpk_setup_size":  128572346,
+    "sha256":  "67d24104a857952a07364857fc270e4b998f94143de884169fb0c3889ecdb1e2",
+    "size":  79765463,
+    "date":  "2026-12-22"
 }

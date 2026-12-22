@@ -6,7 +6,7 @@
 //   GET  /api/donate/tiltify?link=...  the app reads a Tiltify fundraiser (Yappi's own Tiltify app does the asking)
 // Secrets (Cloudflare Pages): TILTIFY_CLIENT_ID, TILTIFY_CLIENT_SECRET for Tiltify. Ko-fi and Fourthwall need none.
 import { json } from "../../_lib.js";
-import { db, channel, say, fill, getState, setState } from "../../_web.js";
+import { db, getState, setState, money, received } from "../../_web.js";
 
 const now = () => Date.now();
 const TILTIFY = "https://v5api.tiltify.com";
@@ -30,29 +30,6 @@ async function twitchUser(request) {
   if (!r.ok) return null;
   const v = await r.json();
   return v.user_id ? { uid: v.user_id, login: String(v.login || "").toLowerCase() } : null;
-}
-
-const SYMBOL = { USD: "$", GBP: "£", EUR: "€", CAD: "CA$", AUD: "A$", JPY: "¥", NZD: "NZ$", BRL: "R$", INR: "₹", SEK: "kr ", NOK: "kr ", DKK: "kr ", PLN: "zł ", CHF: "CHF " };
-export const money = (amount, cur) => {
-  const n = Number(amount) || 0, c = String(cur || "").toUpperCase();
-  const s = n % 1 ? n.toFixed(2) : String(n);
-  return (SYMBOL[c] || (c ? c + " " : "")) + s;
-};
-
-// a donation arrived for this streamer: keep it for the app, and if the app is closed the web bot says thanks
-async function received(env, uid, src, ext, name, amount, currency, message) {
-  const r = await env.WEB.prepare("INSERT OR IGNORE INTO donations (uid,src,ext,name,amount,currency,message,at) VALUES (?,?,?,?,?,?,?,?)")
-    .bind(uid, src, String(ext || crypto.randomUUID()), String(name || "Someone").slice(0, 60), Number(amount) || 0, String(currency || "").slice(0, 8), String(message || "").slice(0, 300), now()).run();
-  if (!r.meta || !r.meta.changes) return;          // sent twice
-  if (Math.random() < 0.05) await env.WEB.prepare("DELETE FROM donations WHERE at<?").bind(now() - 30 * 86400000).run();
-  try {
-    const ch = await channel(env, uid);
-    if (!ch || !ch.cfg.on || ch.cfg.paused || now() - ch.app_seen < 150000) return;     // the app is open: it does the alert and the thanks
-    const t = (ch.cfg.thanks || {}).donation || { on: true, msg: "{name} donated {amount}! Thank you so much 💜" };
-    if (ch.cfg.thanksOn === false || !t.on) return;
-    const text = await fill(env, ch, t.msg, { name, amount: money(amount, currency) });
-    await say(env, uid, text);
-  } catch (e) { /* the web version isn't set up for this channel: the app picks it up later */ }
 }
 
 async function keyOwner(env, key) {
@@ -153,7 +130,7 @@ export async function onRequest({ request, env }) {
       tiltify: !!env.TILTIFY_CLIENT_ID });
   }
   if (what === "inbox") {
-    const rows = (await env.WEB.prepare("SELECT id, src, ext, name, amount, currency, message, at FROM donations WHERE uid=? AND seen=0 ORDER BY id LIMIT 20").bind(me.uid).all()).results || [];
+    const rows = (await env.WEB.prepare("SELECT id, src, ext, name, amount, currency, message, at FROM donations WHERE uid=? AND seen=0 AND NOT (src='test' AND at<?) ORDER BY id LIMIT 20").bind(me.uid, now() - 120000).all()).results || [];
     if (rows.length) await env.WEB.prepare(`UPDATE donations SET seen=1 WHERE uid=? AND id IN (${rows.map(() => "?").join(",")})`).bind(me.uid, ...rows.map(r => r.id)).run();
     const last = (await env.WEB.prepare("SELECT src, MAX(at) at FROM donations WHERE uid=? GROUP BY src").bind(me.uid).all()).results || [];
     return json({ ok: true, donations: rows.map(r => ({ ...r, text: money(r.amount, r.currency) })), last: Object.fromEntries(last.map(x => [x.src, x.at])) });

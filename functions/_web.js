@@ -26,6 +26,8 @@ export async function db(env) {
       env.WEB.prepare("CREATE INDEX IF NOT EXISTS songs_uid ON songs (uid, done, id)"),
       env.WEB.prepare("CREATE TABLE IF NOT EXISTS seen (id TEXT PRIMARY KEY, at INTEGER)"),
       env.WEB.prepare("CREATE TABLE IF NOT EXISTS actions (id INTEGER PRIMARY KEY AUTOINCREMENT, uid TEXT, what TEXT, at INTEGER)"),
+      env.WEB.prepare("CREATE TABLE IF NOT EXISTS donations (id INTEGER PRIMARY KEY AUTOINCREMENT, uid TEXT, src TEXT, ext TEXT, name TEXT, amount REAL, currency TEXT, message TEXT, at INTEGER, seen INTEGER DEFAULT 0, UNIQUE (src, ext))"),
+      env.WEB.prepare("CREATE INDEX IF NOT EXISTS donations_uid ON donations (uid, seen, id)"),
     ]);
     ready = true;
   }
@@ -283,12 +285,13 @@ export async function fill(env, ch, text, ctx) {
 const LINK = /\b((https?:\/\/)?([a-z0-9-]+\.)+(com|net|org|gg|tv|io|ly|me|co|uk|xyz|info|ru|link|app|dev|shop|store|live)\b(\/\S*)?)/i;
 const SCAM = /(cheap|buy|best|free)\s+(viewers|followers|primes?)|bigfollows|streamboo|dogehype/i;
 const SLURS = /\b(n[i1]gg(a|er)s?|f[a@]gg?[o0]ts?|r[e3]t[a@]rds?|tr[a@]nn(y|ies))\b/i;
-function filterHit(cfg, text, ev, recent) {
+function filterHit(cfg, text, ev, recent, raid) {
   const f = cfg.filters;
   if (SLURS.test(text) || SCAM.test(text)) return { k: "banned", act: "delete", why: "that's not allowed here" };
   for (const w of cfg.banned || []) if (w && text.toLowerCase().includes(String(w).toLowerCase())) return { k: "banned", act: "delete", why: "that word isn't allowed here" };
   if (f.links && LINK.test(text)) return { k: "links", act: "delete", why: "no links please (ask a mod for a !permit)" };
   const letters = text.replace(/[^a-zA-Z]/g, "");
+  if (raid) return null;      // 5 minutes after a raid: raid emotes, caps and hype are welcome (links and banned words still count)
   if (f.caps && letters.length >= 15 && letters.replace(/[^A-Z]/g, "").length / letters.length > 0.7) return { k: "caps", act: "warn", why: "easy on the caps" };
   const sym = text.replace(/[\p{L}\p{N}\s]/gu, "");
   if (f.symbols && text.length >= 15 && sym.length / text.length > 0.5) return { k: "symbols", act: "delete", why: "no symbol spam please" };
@@ -391,6 +394,7 @@ export async function onChat(env, ev) {
   const name = ev.chatter_user_name || ev.chatter_user_login;
   const login = ev.chatter_user_login;
   if (b && ev.chatter_user_id === b.user_id) return;               // our own messages
+  if (ev.source_broadcaster_user_id && ev.source_broadcaster_user_id !== uid) return;   // Shared Chat: a message from the other channel, not ours to answer
   await run(env, "INSERT INTO logs (uid,at,user,msg,mid,tag) VALUES (?,?,?,?,?,?)", uid, now(), name, text.slice(0, 500), ev.message_id || "", "");
   const u = await one(env, "INSERT INTO users (uid,user_id,login,msgs,last) VALUES (?,?,?,1,?) ON CONFLICT(uid,user_id) DO UPDATE SET msgs=msgs+1, last=excluded.last, login=excluded.login RETURNING msgs",
     uid, ev.chatter_user_id, name, now());
@@ -407,7 +411,8 @@ export async function onChat(env, ev) {
   if (role < 2 && !regular && cfg.filters.on !== false) {
     const permit = await getState(env, uid, "permit:" + login);
     const recent = cfg.filters.repeats ? (await one(env, "SELECT COUNT(*) n FROM logs WHERE uid=? AND user=? AND msg=? AND at>?", uid, name, text.slice(0, 500), now() - 60000)).n : 0;
-    let hit = filterHit(cfg, text, ev, recent);
+    const raidAt = await getState(env, uid, "raid_at", 0);
+    let hit = filterHit(cfg, text, ev, recent, now() - raidAt < 300000);
     if (hit && hit.k === "links" && permit && permit > now()) { hit = null; await delState(env, uid, "permit:" + login); }
     if (hit) {
       const strikesKey = "strike:" + login;
@@ -656,6 +661,7 @@ export async function onEvent(env, type, ev) {
   if (type === "channel.subscription.message") await send("sub", { name: ev.user_name });
   if (type === "channel.subscription.gift") await send("gift", { name: ev.is_anonymous ? "Someone" : ev.user_name, amount: ev.total });
   if (type === "channel.cheer") await send("bits", { name: ev.is_anonymous ? "Someone" : ev.user_name, amount: ev.bits });
+  if (type === "channel.raid") await setState(env, uid, "raid_at", now());
   if (type === "channel.raid") await send("raid", { name: ev.from_broadcaster_user_name, viewers: ev.viewers });
 }
 
@@ -685,3 +691,28 @@ export async function subscribeAll(env, uid, origin) {
   }
   return { ok: out.every(x => x.ok), subs: out };
 }
+
+// ---- donations (Ko-fi, Fourthwall, tests from the dashboard): shared with /api/donate
+const SYMBOL = { USD: "$", GBP: "£", EUR: "€", CAD: "CA$", AUD: "A$", JPY: "¥", NZD: "NZ$", BRL: "R$", INR: "₹", SEK: "kr ", NOK: "kr ", DKK: "kr ", PLN: "zł ", CHF: "CHF " };
+export const money = (amount, cur) => {
+  const n = Number(amount) || 0, c = String(cur || "").toUpperCase();
+  const s = n % 1 ? n.toFixed(2) : String(n);
+  return (SYMBOL[c] || (c ? c + " " : "")) + s;
+};
+
+// a donation arrived for this streamer: keep it for the app, and if the app is closed the web bot says thanks
+export async function received(env, uid, src, ext, name, amount, currency, message) {
+  const r = await env.WEB.prepare("INSERT OR IGNORE INTO donations (uid,src,ext,name,amount,currency,message,at) VALUES (?,?,?,?,?,?,?,?)")
+    .bind(uid, src, String(ext || crypto.randomUUID()), String(name || "Someone").slice(0, 60), Number(amount) || 0, String(currency || "").slice(0, 8), String(message || "").slice(0, 300), Date.now()).run();
+  if (!r.meta || !r.meta.changes) return;          // sent twice
+  if (Math.random() < 0.05) await env.WEB.prepare("DELETE FROM donations WHERE at<?").bind(Date.now() - 30 * 86400000).run();
+  try {
+    const ch = await channel(env, uid);
+    if (!ch || !ch.cfg.on || ch.cfg.paused || Date.now() - ch.app_seen < 150000) return;     // the app is open: it does the alert and the thanks
+    const t = (ch.cfg.thanks || {}).donation || { on: true, msg: "{name} donated {amount}! Thank you so much 💜" };
+    if (ch.cfg.thanksOn === false || !t.on) return;
+    const text = await fill(env, ch, t.msg, { name, amount: money(amount, currency) });
+    await say(env, uid, text);
+  } catch (e) { /* the web version isn't set up for this channel: the app picks it up later */ }
+}
+

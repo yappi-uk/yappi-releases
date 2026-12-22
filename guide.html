@@ -62,6 +62,7 @@ summary { cursor:pointer; font-weight:600; font-size:16px; color:var(--text); }
 details p { margin:8px 0 0; }
 footer { border-top:1px solid var(--line); padding:30px 24px; color:var(--dim); font-size:14px; text-align:center; }
 @media (max-width:900px) { .layout { grid-template-columns:1fr; } .toc { position:static; max-height:none; } nav .links { display:none; } }
+.new{display:inline-block;font-size:11px;font-weight:600;padding:2px 8px;border-radius:99px;background:rgba(139,92,246,.18);color:#c4b5fd;vertical-align:middle;margin-left:6px}
 </style>
 </head>
 <body>
@@ -196,6 +197,14 @@ footer { border-top:1px solid var(--line); padding:30px 24px; color:var(--dim); 
       <div class="shot"><img src="previews/alerts.jpg" alt="The alert editor" loading="lazy" width="1600" height="1000"></div>
       <div class="tip"><b>Big moments:</b> press <b>+ Big moment</b> on gift subs, bits or raids to give big ones a special alert, like emotes raining down for 1,000+ bits.</div>
       <p>Test alerts only show on stream. They never post in your chat.</p>
+      <h3>Donations <span class="new">New in v0.3.7</span></h3>
+      <p>Get an alert and a thank-you in chat when someone donates on <b>Tiltify</b>, <b>Ko-fi</b> or <b>Fourthwall</b>. Open <b>Features › Alerts › Donations</b>.</p>
+      <ul>
+        <li><b>Tiltify:</b> paste your fundraiser link and press <b>Connect</b>. Want a bar on stream? Pick <b>My Tiltify fundraiser</b> as your goal.</li>
+        <li><b>Ko-fi or Fourthwall:</b> switch it on, press <b>Copy</b> next to your link, and paste it into that site's webhook setting (Ko-fi: Settings › More › API › Webhooks; Fourthwall: Settings › For developers › Webhooks, tick Donation).</li>
+        <li>Press <b>Test a donation</b> to see it. The alert has its own look like any other, and <code>{amount}</code> shows how much they gave.</li>
+        <li>Using Yappi on the web too? Then Ko-fi and Fourthwall thank-yous still post in chat when your PC is off.</li>
+      </ul>
     </section>
 
     <section id="music">
@@ -235,6 +244,7 @@ footer { border-top:1px solid var(--line); padding:30px 24px; color:var(--dim); 
         <li>Chat can say <b>yappi</b> or <b>yappibot</b> without the @ and it answers.</li>
         <li>Press <b>Mute bot</b> in the Chat box on Home, or type <code>!off</code> in chat, to quieten it. Press it again or type <code>!on</code> to bring it back.</li>
         <li>Every message the bot sends gets one last check before it posts: no slurs, phone numbers, emails or IP addresses.</li>
+        <li><b>Recent AI replies</b> <span class="new">New in v0.3.7</span>: see what the bot said or chose not to say, and why. If a reply looked odd, screenshot this and send it to me.</li>
       </ul>
       <h3>More from the bot</h3>
       <table>
@@ -300,6 +310,7 @@ footer { border-top:1px solid var(--line); padding:30px 24px; color:var(--dim); 
       <details><summary>OBS won't connect</summary><p>In OBS, open Tools › WebSocket Server Settings, make sure the server is enabled, press Show Connect Info, and paste the password into Stream editor › Put Yappi on your stream again.</p></details>
       <details><summary>The chat bot isn't in my chat</summary><p>Check the bottom-left card. If it doesn't say "In chat", open Settings › Twitch &amp; bot account and log in again.</p></details>
       <details><summary>A piece is in the wrong place on one scene</summary><p>In the Stream editor, pick that scene, pick the piece and press <b>Use the normal spot</b>.</p></details>
+      <details><summary>Windows says "Smart App Control blocked an app"</summary><p>Windows blocks new apps from small developers until they're signed, which Yappi will be soon. Windows doesn't let you allow just one app: the only way past it is turning Smart App Control off (Settings › Privacy &amp; security › Windows Security › App &amp; browser control), and Windows may not let you turn it back on without a reset. Until then you can use Yappi on the web at <a href="/dash">yappi.uk/dash</a>, no download needed.</p></details>
       <details><summary>Something else</summary><p>Press <b>Ask Yappi</b> in the app and describe it, use <b>Feedback</b> to send me a bug report, or ask in the Yappi <a href="/discord">Discord</a>.</p></details>
     </section>
   </main>

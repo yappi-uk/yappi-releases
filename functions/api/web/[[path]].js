@@ -3,7 +3,7 @@ import { json, limited } from "../../_lib.js";
 import {
   db, channel, channelByLogin, saveCfg, defaults, getState, setState, delState, helix, say, timeout, clearChat, shoutout,
   userByLogin, saveUserToken, botAccount, allowed, subscribeAll, STREAMER_SCOPES, eventsubSecret, hmacHex, onEvent,
-  giveaway, pickWinner, songQueue, nowSong, skipSong, ytPlaylist,
+  giveaway, pickWinner, songQueue, nowSong, skipSong, ytPlaylist, received
 } from "../../_web.js";
 
 const now = () => Date.now();
@@ -200,6 +200,11 @@ async function action(env, ch, role, s, d, origin) {
       await saveCfg(env, uid, cfg); return { ok: true, n: ids.length };
     }
     case "resubscribe": { const r = await subscribeAll(env, uid, origin); await setState(env, uid, "subs", { at: now(), ...r }); return r; }
+    case "donation_test": {   // a pretend £5 donation: the app shows the alert, or the web bot says thanks if the app is closed
+      if (role !== "owner") return { ok: false, error: "Only the streamer can test donations" };
+      await received(env, uid, "test", crypto.randomUUID(), "Test donation", 5, "GBP", "This is just a test 💜");
+      return { ok: true, app: now() - ch.app_seen < 150000 };
+    }
     case "app": {   // music, scenes and other things only the app can do: it picks them up within a few seconds
       if (!["music_toggle", "music_skip", "scene_next", "death_up"].includes(d.what)) return { ok: false };
       await env.WEB.prepare("INSERT INTO actions (uid,what,at) VALUES (?,?,?)").bind(uid, d.what, now()).run();
@@ -242,7 +247,8 @@ export async function onRequest(context) {
     const v = await fetch("https://id.twitch.tv/oauth2/validate", { headers: { Authorization: "OAuth " + tok } });
     if (!v.ok) return json({ ok: false }, 401);
     const who = await v.json();
-    await env.WEB.prepare("UPDATE channels SET app_seen=? WHERE uid=?").bind(now(), who.user_id).run();
+    const body = await request.json().catch(() => ({}));
+    await env.WEB.prepare("UPDATE channels SET app_seen=? WHERE uid=?").bind(body.closing ? 0 : now(), who.user_id).run();   // closing: the web bot takes over now
     const acts = ((await env.WEB.prepare("SELECT id, what FROM actions WHERE uid=? AND at>? ORDER BY id").bind(who.user_id, now() - 120000).all()).results || []);
     await env.WEB.prepare("DELETE FROM actions WHERE uid=?").bind(who.user_id).run();
     const has = await env.WEB.prepare("SELECT uid FROM channels WHERE uid=?").bind(who.user_id).first();

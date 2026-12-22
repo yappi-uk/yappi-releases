@@ -85,6 +85,14 @@ async function loadFun() { S.fun = await api('fun'); draw(); }
 async function loadLogs() { const d = await api('logs?q=' + encodeURIComponent(S.logQ) + '&f=' + S.logF); S.logs = d.logs || []; draw(); }
 async function loadSongs() { S.songs = await api('songs'); draw(); }
 setInterval(() => { if (document.hidden) return; if (S.page === 'fun') loadFun(); if (S.page === 'songs') loadSongs(); }, 5000);
+// keep Home's status fresh (live, app open or closed) without losing what someone is typing
+async function refreshInfo() {
+  if (document.hidden || !S.info || S.page !== 'home' || saveT && document.activeElement && document.activeElement.matches('input,textarea')) return;
+  const d = await api('channel').catch(() => null);
+  if (d && d.ok) { S.info = { ...d, cfg: S.info.cfg }; draw(); }
+}
+setInterval(refreshInfo, 20000);
+addEventListener('focus', refreshInfo);
 
 // ---------------------------------------------------------------- bits
 const sw = (on, key, label) => `<button type="button" class="sw" data-sw="${key}" aria-pressed="${!!on}" aria-label="${esc(label)}"></button>`;
@@ -267,7 +275,8 @@ function auto() {
     <section class="card"><h2>Thank-yous in chat</h2>
       ${[['follow', 'Follow'], ['sub', 'Sub'], ['gift', 'Gift subs'], ['raid', 'Raid'], ['bits', 'Bits'], ['donation', 'Donation']].map(([k, n]) => `<div class="item" style="background:none;padding:8px 0;border-top:1px solid #241f33;border-radius:0">
         <b style="flex:none;width:70px;font-size:13px">${n}</b><input class="in" style="flex:1;min-height:36px" data-th="${k}" value="${esc(th[k].msg)}" aria-label="${n} message">${sw(th[k].on, 'thanks.' + k + '.on', 'Turn the ' + n + ' thank-you on or off')}</div>`).join('')}
-      <span class="tiny">Lots of follows at once? The bot groups them into one message. Donations come from Ko-fi and Fourthwall (connect them in the Yappi app under Alerts → Donations), and say thanks even when your PC is off.</span></section>
+      <span class="tiny">Lots of follows at once? The bot groups them into one message. Donations come from Ko-fi and Fourthwall (connect them in the Yappi app under Alerts → Donations), and say thanks even when your PC is off.</span>
+      ${owner() ? '<button class="btn ghost" data-do="donation_test" style="align-self:flex-start">Test a donation</button>' : ''}</section>
     ${owner() ? `<section class="card"><h2>Ads</h2>${seg('ads.every', c.ads.every, [[0, 'Off'], [60, 'Every hour'], [30, 'Every 30 min']], 'Ads')}
       <label class="chk"><input type="checkbox" data-chk="ads.warn" ${c.ads.warn ? 'checked' : ''}>Warn chat 1 minute before</label>
       <button class="btn ghost" data-do="ad">Run a 60 second ad now</button><span class="tiny">Ads only run while you're live. Needs affiliate or partner.</span></section>
@@ -362,6 +371,7 @@ document.addEventListener('click', async e => {
   if (d.mod) { const u = $('#mUser').value.trim(); if (!u) return toast('Type a Twitch name first'); return act({ do: d.mod, user: u, secs: 600 }, { shoutout: 'Shoutout sent', permit: 'Link allowed', timeout: 'Timed out for 10 min', ban: 'Banned' }[d.mod]); }
   if (d.do === 'clear') { if (confirm('Clear chat for everyone?')) act({ do: 'clear' }, 'Chat cleared'); return; }
   if (d.do === 'ad') return act({ do: 'ad', secs: 60 }, 'Ad started');
+  if (d.do === 'donation_test') { const r = await act({ do: 'donation_test' }); if (r.ok) toast(r.app ? 'Test sent: watch for the alert in the app' : 'Test sent: Yappibot will thank "Test donation" in chat'); return; }
   if (d.do === 'resubscribe') { const r = await act({ do: 'resubscribe' }, 'Yappibot joined'); if (r.ok) load(); return; }
   if (d.gw) {
     const body = d.gw === 'start' ? { do: 'gw_start', prize: ($('#gwPrize') || {}).value || '' } : { do: 'gw_' + d.gw };
