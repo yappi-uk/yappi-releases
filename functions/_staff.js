@@ -280,6 +280,10 @@ export function handleCommand(env, i, isMod) {
   if (needMod.includes(name) && !isMod) return [ok("Only mods can use that.")];
   if (!env.GROQ_API_KEY && !["note", "history", "Mark solved", "mystats", "status", "known", "post"].includes(name)) return [ok("Yappi's AI isn't switched on yet.")];
 
+  if (name === "ask" && !o.for && isMod && o.question) {      // "@someone how do I…" typed in the question works too
+    const m = String(o.question).match(/<@!?(\d{5,25})>/);
+    if (m) { o.for = m[1]; o.question = String(o.question).replace(/<@!?\d{5,25}>/g, " ").replace(/\s+/g, " ").trim(); }
+  }
   if (name === "ask" && o.for) {            // a mod answering someone for everyone to see, with them tagged (v0.3.9)
     if (!isMod) return [ok("Only mods can answer for someone else. Leave out *for* to ask for yourself.")];
     const uid = String(o.for);
