@@ -247,6 +247,8 @@ footer { border-top:1px solid var(--line); padding:30px 24px; color:var(--dim); 
         <li><b>How chatty:</b> only when tagged, a little, normal or very chatty.</li>
         <li><b>Reply when tagged:</b> answers when someone writes its name or @'s it.</li>
         <li><b>Remember viewers:</b> knows your regulars, their nicknames and running jokes.</li>
+        <li><b>Nicknames</b> <span class="new">New in v0.3.9</span>: you or a mod say "@yappibot cal is nicetrycal" (or "call @nicetrycal cal") and the bot knows who "cal" is everywhere: in chat, timeouts and shoutouts. Viewers can set their own with "@yappibot call me kev".</li>
+        <li><b>Reads the room</b> <span class="new">New in v0.3.9</span>: banters back when people joke with it, stays kind with anyone new or upset, and never threatens anyone. It knows it's a mod and who made it, and won't be talked into thinking otherwise.</li>
         <li><b>Bot can swear:</b> off by default. Insults and slurs are always blocked.</li>
         <li><b>Look things up on the web:</b> when it doesn't know something (a snack, a match result, a release date), it checks first and answers in its own words.</li>
         <li><b>Bot words:</b> when chat explains a word ("man u as in man united"), the bot remembers it for your channel. See, fix or delete them here.</li>
@@ -260,12 +262,13 @@ footer { border-top:1px solid var(--line); padding:30px 24px; color:var(--dim); 
         <tr><td>Chat commands</td><td>Your own <code>!commands</code> (<b>Features › Commands › + Add a command</b>), plus <code>!uptime</code>, <code>!followage</code> and more. Open <b>Built-in commands</b> to write your own reply for each one or switch it off</td></tr>
         <tr><td>Counters &amp; queue</td><td><code>!deaths</code> and <code>!wins</code> (you and your mods add one with <code>!deaths +</code>), <code>!lurk</code>, and a viewer queue: viewers type <code>!join</code>, you pick the next one with <b>Next</b> in Commands or <code>!next</code> in chat</td></tr>
         <tr><td>Hydrate reminder</td><td>In <b>Features › Timers &amp; welcomes</b>. Viewers can also make you drink with the <b>Make me drink</b> redeem</td></tr>
-        <tr><td>Mod commands</td><td>Change the title, game, start a raid or poll from chat. Mods can type plain English, like "yappi change the game to minecraft"</td></tr>
+        <tr><td>Mod commands</td><td>Change the title, game, start a raid or poll from chat. Mods can type plain English, like "yappi change the game to minecraft". Timeouts: "@yappibot timeout cal 60", and <b>"@yappibot untimeout cal"</b> or "remove the timeout from cal" to undo it. Yappi never times out or bans mods or you (Twitch would take their mod badge away)</td></tr>
         <tr><td>Timers &amp; welcomes</td><td>Posts your socials every so often and greets new and returning chatters</td></tr>
         <tr><td>Thank-yous</td><td>Thanks follows, subs, bits and raids, and shouts out raiders</td></tr>
         <tr><td>Voice control</td><td>Say "Yappi, clip that" or "Yappi, change the game to …". Or turn on <b>Push to talk</b> in <b>Features › Voice</b>: click the key button, press the key or side mouse button you want, then hold it while you talk. Voice shoutouts and bans only pick people in your stream, raids only pick channels that are live right now, and it always asks before raiding.</td></tr>
         <tr><td>Raid favourites</td><td>In <b>Features › Mod commands</b>, list channels you raid a lot so "Yappi, raid …" finds them</td></tr>
-        <tr><td>Shoutouts</td><td><code>!so name</code> plays a clip of their stream on yours</td></tr>
+        <tr><td>Shoutouts</td><td><code>!so name</code> plays a clip of their stream on yours. Still using StreamElements or Nightbot too? Yappi stays quiet on <code>!so</code>, <code>!lurk</code> and <code>!followage</code> when the other bot already answered</td></tr>
+        <tr><td>Switching from another bot</td><td><b>Settings › Switch from another bot</b>: pick Nightbot, StreamElements, Streamlabs or Botrix, type your channel, press <b>Load</b>, tick what you want and <b>Add</b></td></tr>
       </table>
     </section>
 

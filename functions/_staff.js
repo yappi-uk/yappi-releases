@@ -14,8 +14,9 @@ const day = 864e5;
 // ---------------------------------------------------------------- the commands Discord shows
 // type 1 = slash command, 3 = right-click a message > Apps. default_member_permissions "8192" (Manage Messages) = mods only.
 export const COMMANDS = [
-  { type: 1, name: "ask", description: "Ask Yappi a question about the app (only you see the answer)",
-    options: [{ type: 3, name: "question", description: "What do you want to know?", required: true, max_length: 500 }] },
+  { type: 1, name: "ask", description: "Ask Yappi a question about the app (only you see it, unless a mod picks someone to answer)",
+    options: [{ type: 3, name: "question", description: "What do you want to know?", required: true, max_length: 500 },
+              { type: 6, name: "for", description: "Mods: answer this person in the channel and tag them", required: false }] },
   { type: 3, name: "Ask Yappi" },
   { type: 3, name: "Translate" },
   { type: 3, name: "Answer this", default_member_permissions: "8192" },
@@ -71,11 +72,20 @@ function facts(text) {
 
 const VOICE = `You are Yappi's helper in the Yappi Discord. Never say you are an AI model, Claude, Llama or Groq. Plain, warm, short: 2 to 6 short sentences or a few bullets, simple words, one emoji at most. Only use the facts given. If they don't cover it, say a mod will take a look. Never invent menus, buttons or features, never promise dates.`;
 
-export async function answer(env, question) {
+const GUIDE = "Guide pages (link the one that fits at the end, as a plain link): getting started https://yappi.uk/guide#start, "
+  + "OBS https://yappi.uk/guide#obs, features https://yappi.uk/guide#features, stream editor https://yappi.uk/guide#editor, "
+  + "alerts, goals and donations https://yappi.uk/guide#alerts, music and song requests https://yappi.uk/guide#music, "
+  + "the chat bot and commands https://yappi.uk/guide#bot, viewers https://yappi.uk/guide#viewers, safety and filters "
+  + "https://yappi.uk/guide#safety, Stream Deck https://yappi.uk/guide#deck, updates https://yappi.uk/guide#updates, "
+  + "problems https://yappi.uk/guide#help. Also say they can ask Ask Yappi in the app (bottom right) to set it up for them when it's a setting.";
+
+export async function answer(env, question, { forSomeone = false } = {}) {
   logQuestion(env, question).catch(() => {});
   const learned = await learnedFaq(env);
   const faq = learned.length ? "\n\n## Approved answers (from the mods)\n" + learned.map(f => `Q: ${f.q}\nA: ${f.a}`).join("\n\n") : "";
-  return ai(env, VOICE + "\n\nFacts about Yappi:\n" + facts(question) + faq, "Question:\n" + question);
+  const who = forSomeone ? "\nYou're answering a member's question in the channel (they're tagged before your answer). Talk to them directly, "
+    + "give the exact place in the app (like Settings › Switch from another bot) and short steps." : "";
+  return ai(env, VOICE + who + "\n" + GUIDE + "\n\nFacts about Yappi:\n" + facts(question) + faq, "Question:\n" + question);
 }
 
 // ---------------------------------------------------------------- FAQ builder (Discord only: never the website)
@@ -270,6 +280,15 @@ export function handleCommand(env, i, isMod) {
   if (needMod.includes(name) && !isMod) return [ok("Only mods can use that.")];
   if (!env.GROQ_API_KEY && !["note", "history", "Mark solved", "mystats", "status", "known", "post"].includes(name)) return [ok("Yappi's AI isn't switched on yet.")];
 
+  if (name === "ask" && o.for) {            // a mod answering someone for everyone to see, with them tagged (v0.3.9)
+    if (!isMod) return [ok("Only mods can answer for someone else. Leave out *for* to ask for yourself.")];
+    const uid = String(o.for);
+    return [{ type: 5 }, async () => {
+      let text = await answer(env, o.question, { forSomeone: true }).catch(() => "");
+      if (!text) text = "Sorry, I couldn't answer that right now. A mod will help you shortly 💜";
+      await followUp(env, i, { content: `<@${uid}> ${text}`, allowed_mentions: { users: [uid] } });
+    }];
+  }
   if (name === "ask" || name === "Ask Yappi") {
     const q = name === "ask" ? o.question : textOf(target || {});
     return [later(), async () => followUp(env, i, { content: await answer(env, q).catch(() => "Sorry, I couldn't answer right now. Try again in a minute, or ask in #help.") })];
@@ -279,7 +298,7 @@ export function handleCommand(env, i, isMod) {
   }
   if (name === "Answer this") {
     return [later(), async () => {
-      const text = await answer(env, textOf(target)).catch(() => "");
+      const text = await answer(env, textOf(target), { forSomeone: true }).catch(() => "");
       await env.TESTERS.put("ans:" + target.id, JSON.stringify({ text, channel: target.channel_id }), { expirationTtl: 86400 });
       await followUp(env, i, { content: text ? "**Draft reply** (only you can see this):\n\n" + text : "Couldn't make a draft right now.",
         components: text ? [{ type: 1, components: [
@@ -435,7 +454,8 @@ export async function handleButton(env, i, isMod) {
     const st = JSON.parse((await env.TESTERS.get("ans:" + ref)) || "{}");
     const text = act === "ans_editform" ? boxText(i) : st.text;
     if (!text || !st.channel) return ok("That draft has run out, use Answer this again.");
-    const sent = await say(env, st.channel, { content: text.slice(0, 2000), message_reference: { message_id: ref, fail_if_not_exists: false } });
+    const sent = await say(env, st.channel, { content: text.slice(0, 2000), message_reference: { message_id: ref, fail_if_not_exists: false },
+                                              allowed_mentions: { parse: [], replied_user: true } });      // the person who asked gets pinged
     return sent ? done("✅ Posted as Yappi.") : ok("Couldn't post there (the bot may not be allowed in that channel).");
   }
   if (act === "ans_edit") {

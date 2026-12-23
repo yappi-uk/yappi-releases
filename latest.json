@@ -1,20 +1,15 @@
 {
-    "version":  "0.3.8",
-    "url":  "https://github.com/yappi-uk/yappi-releases/releases/download/v0.3.8/YappiSetup.exe",
+    "version":  "0.3.9",
+    "url":  "https://github.com/yappi-uk/yappi-releases/releases/download/v0.3.9/YappiSetup.exe",
     "notes":  [
-                  "- New: up to 3 goal bars at once, with goals for all donations together or one site (Ko-fi, Fourthwall, your Tiltify fundraiser)",
-                  "- New: each donation site can have its own alert (press + Ko-fi, + Tiltify or + Fourthwall on the Donation alert)",
-                  "- Goals are clearer: each goal type says where its numbers come from, the title follows the goal type, and mods can move your own goal from chat with !goal +1, !goal set 40 or !goal target 100",
-                  "- Updates no longer fail with \"being used by another process\"",
-                  "- Every feature now has its own step-by-step Setup guide (press ?), each with an \"Easier: just ask Yappi\" button",
-                  "- Bug fixes"
+                  "Small fixes and improvements"
               ],
     "min_version":  "0.1.12",
     "vpk_feed":  "https://github.com/yappi-uk/yappi-releases",
-    "vpk_setup":  "https://github.com/yappi-uk/yappi-releases/releases/download/v0.3.8/Yappi-win-Setup.exe",
-    "vpk_setup_sha256":  "67ed6c5eb2fc6370da34ae9ecdfe60310d8faaab08be65c25c0b55694282d1cf",
-    "vpk_setup_size":  128585975,
-    "sha256":  "933dcc92ea7193794d5a1e73795ea6a6da5041351caf6264afcc6738fe4ce2c4",
-    "size":  79781928,
-    "date":  "2026-12-22"
+    "vpk_setup":  "https://github.com/yappi-uk/yappi-releases/releases/download/v0.3.9/Yappi-win-Setup.exe",
+    "vpk_setup_sha256":  "6c8ca563ce5a1ee1fba26978d9aa7232a744facc5fca7dd8202fbec1163b4abd",
+    "vpk_setup_size":  128594945,
+    "sha256":  "7694605f216e78985d1955a5b58a5ee7070e138030e042e600950b9fd5c844e0",
+    "size":  79789172,
+    "date":  "2026-12-23"
 }
