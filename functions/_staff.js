@@ -40,6 +40,10 @@ export const COMMANDS = [
   { type: 1, name: "post", description: "Post something as Yappi, e.g. a tester's idea from a DM (you write it in a box next)", default_member_permissions: "8192",
     options: [{ type: 7, name: "channel", description: "Where (a forum makes a new post)", required: true, channel_types: [0, 5, 15] },
               { type: 3, name: "title", description: "The post's title (needed for a forum)", required: false, max_length: 100 }] },
+  { type: 3, name: "Reply as Yappi", default_member_permissions: "8" },
+  { type: 1, name: "say", description: "Owner only: make Yappi say something or post a GIF here", default_member_permissions: "8",
+    options: [{ type: 3, name: "message", description: "What Yappi says", required: false, max_length: 1800 },
+              { type: 3, name: "gif", description: "A GIF: search words (like 'happy dance') or a link", required: false, max_length: 300 }] },
   { type: 1, name: "announce", description: "Turn bullet points into a finished announcement (you check it first)", default_member_permissions: "8192",
     options: [{ type: 3, name: "points", description: "What to announce, short notes are fine", required: true, max_length: 1500 }] },
 ];
@@ -362,6 +366,18 @@ export function handleCommand(env, i, isMod) {
   }
   if (name === "mystats") return [later(), async () => followUp(env, i, { content: await myStats(env, who.id) })];
   if (name === "status") return [later(), async () => followUp(env, i, { content: await statusText(env) })];
+  if (name === "Reply as Yappi") {          // owner only: right-click a message › Apps › Reply as Yappi
+    return [{ type: 9, data: { custom_id: "say_form:" + target.id + ":" + target.channel_id, title: "Reply as Yappi", components: [
+      { type: 1, components: [{ type: 4, custom_id: "text", label: "What Yappi says (optional)", style: 2, max_length: 1800, required: false }] },
+      { type: 1, components: [{ type: 4, custom_id: "gif", label: "GIF: search words or a link (optional)", style: 1, max_length: 300, required: false }] }] } }];
+  }
+  if (name === "say") {
+    return [later(), async () => {
+      if (!(await isOwner(env, i))) return followUp(env, i, { content: "Only the server owner can make Yappi talk." });
+      const r = await yappiSays(env, i.channel_id, o.message, o.gif);
+      await followUp(env, i, { content: r.ok ? "✅ Yappi said it." : r.why });
+    }];
+  }
   if (name === "post") {           // a mod writes it in a box; Yappi posts it (a forum gets a new post)
     const ch = (i.data.resolved && i.data.resolved.channels && i.data.resolved.channels[o.channel]) || { id: o.channel, type: 0 };
     if (ch.type === 15 && !o.title) return [ok("A forum post needs a title. Run /post again with one.")];
@@ -437,16 +453,51 @@ async function rulesText(env) {
 
 const modalBox = (id, title, label, value) => ({ type: 9, data: { custom_id: id, title, components: [{ type: 1, components: [
   { type: 4, custom_id: "text", label, style: 2, value: String(value || "").slice(0, 3900), max_length: 4000, required: true }] }] } });
+// ---------------------------------------------------------------- Yappi talks / replies for the owner (just for fun)
+async function isOwner(env, i) {
+  const who = (i.member && i.member.user) || i.user || {};
+  const owners = String(env.OWNERS || "").split(/[,\s]+/).filter(Boolean);
+  return !!who.id && (String(who.id) === String(await ownerId(env)) || owners.includes(String(who.id)));
+}
+// a GIF from a link, or from search words (needs a free GIPHY_API_KEY in Cloudflare)
+async function gifFor(env, q) {
+  q = String(q || "").trim();
+  if (!q) return { url: "" };
+  if (/^https?:\/\//i.test(q)) return { url: q };
+  if (!env.GIPHY_API_KEY) return { url: "", why: "GIF search isn't set up yet, paste a GIF link instead (in Discord's GIF picker: right-click a GIF › Copy link)." };
+  const r = await fetch(`https://api.giphy.com/v1/gifs/search?api_key=${encodeURIComponent(env.GIPHY_API_KEY)}&q=${encodeURIComponent(q)}&limit=12&rating=pg-13`);
+  const list = r.ok ? ((await r.json()).data || []) : [];
+  const g = list[Math.floor(Math.random() * Math.min(list.length, 12))];
+  const url = g && ((g.images && g.images.original && g.images.original.url) || g.url);
+  return url ? { url: url.split("?")[0] } : { url: "", why: `No GIF found for "${q}".` };
+}
+async function yappiSays(env, channelId, text, gif, replyTo) {
+  const g = await gifFor(env, gif);
+  if (gif && !g.url) return { ok: false, why: g.why };
+  const content = [String(text || "").trim(), g.url].filter(Boolean).join("\n").slice(0, 2000);
+  if (!content) return { ok: false, why: "Nothing to say: add a message or a GIF." };
+  const body = { content, allowed_mentions: { parse: [], replied_user: true } };
+  if (replyTo) body.message_reference = { message_id: replyTo, fail_if_not_exists: false };
+  const sent = await say(env, channelId, body);
+  return sent ? { ok: true } : { ok: false, why: "Couldn't post there (the bot may not be allowed in that channel)." };
+}
+
 const boxText = i => ((((i.data.components || [])[0] || {}).components || [])[0] || {}).value || "";
 
 // buttons and boxes from the commands above. Returns a reply, or null if it isn't one of ours.
 export async function handleButton(env, i, isMod) {
   const cid = String((i.data && i.data.custom_id) || ""), [act, ref] = cid.split(":");
-  if (!/^(ans_|warn_|ann_|fix_|faq_|idea_|dup_|post_)/.test(act)) return null;
+  if (!/^(ans_|warn_|ann_|fix_|faq_|idea_|dup_|post_|say_)/.test(act)) return null;
   const who = (i.member && i.member.user) || i.user || {};
   if (!isMod) return ok("Only mods can do that.");
   const done = line => ({ type: 7, data: { content: line, components: [], embeds: [], allowed_mentions: { parse: [] } } });
 
+  if (act === "say_form") {
+    if (!(await isOwner(env, i))) return ok("Only the server owner can make Yappi talk.");
+    const field = id => { for (const row of i.data.components || []) for (const c of row.components || []) if (c.custom_id === id) return c.value || ""; return ""; };
+    const r = await yappiSays(env, cid.split(":")[2] || i.channel_id, field("text"), field("gif"), ref);
+    return ok(r.ok ? "✅ Yappi replied." : r.why);
+  }
   if (act === "post_form") {
     const kind = cid.split(":")[2], text = boxText(i).slice(0, 2000);
     const title = (await env.TESTERS.get("posttitle:" + ref + ":" + (who.id || ""))) || "From the Yappi team";
