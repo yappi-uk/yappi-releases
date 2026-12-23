@@ -83,9 +83,14 @@ export async function answer(env, question, { forSomeone = false } = {}) {
   logQuestion(env, question).catch(() => {});
   const learned = await learnedFaq(env);
   const faq = learned.length ? "\n\n## Approved answers (from the mods)\n" + learned.map(f => `Q: ${f.q}\nA: ${f.a}`).join("\n\n") : "";
-  const who = forSomeone ? "\nYou're answering a member's question in the channel (they're tagged before your answer). Talk to them directly, "
+  const who = forSomeone ? "\nYou're answering a member's question in the channel. Their tag is added in front of your answer for you, "
+    + "so never write a tag, @ or their name yourself and don't start with a greeting. Talk to them directly, "
     + "give the exact place in the app (like Settings › Switch from another bot) and short steps." : "";
-  return ai(env, VOICE + who + "\n" + GUIDE + "\n\nFacts about Yappi:\n" + facts(question) + faq, "Question:\n" + question);
+  let text = await ai(env, VOICE + who + "\n" + GUIDE + "\n\nFacts about Yappi:\n" + facts(question) + faq, "Question:\n" + question);
+  // never a made-up tag like <@you> or @user (real tags are added by the code, not the AI)
+  text = String(text || "").replace(/<@!?[^>\d][^>]*>|<@!?>/g, "").replace(/(^|\s)@(you|user|username|them|member)\b/gi, "$1");
+  if (forSomeone) text = text.replace(/^\s*(hey|hi|hello|yo)\b[\s!,.]*/i, "");
+  return text.replace(/[ \t]{2,}/g, " ").trim();
 }
 
 // ---------------------------------------------------------------- FAQ builder (Discord only: never the website)
