@@ -21,13 +21,19 @@ const IC = {
   poll: '<path d="M5 20V10M12 20V4M19 20v-7"/>', heart: '<path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"/>',
   live: '<circle cx="12" cy="12" r="3"/><path d="M6.3 6.3a8 8 0 0 0 0 11.4M17.7 6.3a8 8 0 0 1 0 11.4"/>', ad: '<rect x="3" y="6" width="18" height="12" rx="2"/><path d="M8 15l2-6 2 6M8.7 13h2.6M15 9v6h1a2 2 0 0 0 2-2v-2a2 2 0 0 0-2-2z"/>',
   search: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>', back: '<path d="M15 6l-6 6 6 6"/>',
+  viewers: '<circle cx="9" cy="9" r="3.5"/><path d="M3 19c0-3.3 2.7-6 6-6s6 2.7 6 6M16 5.5a3.5 3.5 0 0 1 0 7M18 13c2 .8 3 2.9 3 6"/>',
+  settings: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/>',
+  wave: '<path d="M7 11V6a1.5 1.5 0 0 1 3 0v5M10 10V4.5a1.5 1.5 0 0 1 3 0V10M13 10V5.5a1.5 1.5 0 0 1 3 0V12M16 9.5a1.5 1.5 0 0 1 3 0V14c0 4-3 7-7 7-3 0-5-1.5-6.5-4L3.7 13.6a1.5 1.5 0 0 1 2.6-1.5L7 13"/>',
+  rocket: '<path d="M5 15c-1.5 1.5-2 4-2 6 2 0 4.5-.5 6-2M9 13l2 2M14.5 4.5C17 2 21 3 21 3s1 4-1.5 6.5L13 16l-5-5z"/><circle cx="15.5" cy="8.5" r="1.5"/>',
+  points: '<circle cx="12" cy="12" r="8"/><path d="M9 12l2 2 4-4"/>',
 };
 const icon = k => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${IC[k] || ''}</svg>`;
-const PAGES = [      // [key, name, colour, in the menu]
-  ['home', 'Home', '#A78BFA', 1], ['features', 'Features', '#A78BFA', 1], ['mod', 'Mod tools', '#FF5CAA', 1], ['logs', 'Chat logs', '#22D3EE', 1], ['page', 'Your page', '#B8B2CC', 1],
-  ['commands', 'Commands', '#A78BFA'], ['fun', 'Fun', '#FBBF24'], ['auto', 'Auto messages', '#34D399'], ['songs', 'Song requests', '#F472B6'],
+const PAGES = [      // [key, name, colour, in the menu, in the phone's bottom menu]
+  ['home', 'Home', '#A78BFA', 1, 1], ['features', 'Features', '#A78BFA', 1, 1], ['mod', 'Mod tools', '#FF5CAA', 1, 1], ['logs', 'Chat logs', '#22D3EE', 1],
+  ['viewers', 'Viewers', '#22D3EE', 1, 1], ['settings', 'Settings', '#B8B2CC', 1, 1],
+  ['commands', 'Commands', '#A78BFA'], ['fun', 'Fun', '#FBBF24'], ['auto', 'Auto messages', '#34D399'], ['songs', 'Song requests', '#F472B6'], ['page', 'Your page', '#B8B2CC'],
 ];
-const UNDER = { commands: 'features', fun: 'features', auto: 'features', songs: 'features' };       // opened from Features: Features stays lit in the menu
+const UNDER = { commands: 'features', fun: 'features', auto: 'features', songs: 'features', page: 'features' };       // opened from Features: Features stays lit in the menu
 
 async function api(path, body) {
   const sep = path.includes('?') ? '&' : '?';
@@ -106,10 +112,12 @@ function route() {
   const lit = UNDER[S.page] || S.page;
   const menu = PAGES.filter(x => x[3]);
   $('#menu').innerHTML = menu.map(([k, l, c]) => `<a class="nav" href="#${k}" style="--c:${c}" title="${l}"${k === lit ? ' aria-current="page"' : ''}><i class="ic">${icon(k)}</i><span>${l}</span></a>`).join('');
-  $('#tabbar').innerHTML = menu.map(([k, l, c]) => `<a href="#${k}" style="--c:${c}"${k === lit ? ' aria-current="page"' : ''}>${icon(k)}<span>${l.replace('Chat logs', 'Logs').replace('Mod tools', 'Mod').replace('Your page', 'Page')}</span></a>`).join('');
+  $('#tabbar').innerHTML = PAGES.filter(x => x[4]).map(([k, l, c]) => `<a href="#${k}" style="--c:${c}"${k === lit || (k === 'mod' && lit === 'logs') ? ' aria-current="page"' : ''}>${icon(k)}<span>${l.replace('Mod tools', 'Mod')}</span></a>`).join('');
   if (S.page === 'fun' && !S.fun) loadFun();
   if (S.page === 'logs' && !S.logs.length) loadLogs();
   if (S.page === 'home') loadBotLog();
+  if (S.page === 'viewers') loadViewers();
+  if (S.page === 'settings' && !S.mods) loadMods();
   if (S.page === 'songs' && !S.songs) loadSongs();
   draw();
   scrollTo(0, 0);
@@ -117,6 +125,8 @@ function route() {
 async function loadFun() { S.fun = await api('fun'); draw(); }
 async function loadLogs() { const d = await api('logs?q=' + encodeURIComponent(S.logQ) + '&f=' + S.logF); S.logs = d.logs || []; draw(); }
 async function loadSongs() { S.songs = await api('songs'); draw(); }
+async function loadViewers() { const d = await api('viewers?s=' + (S.vSort || '') + '&q=' + encodeURIComponent(S.vQ || '')).catch(() => null); S.viewers = d && d.ok ? d : { viewers: [], total: 0, week: 0 }; if (S.page === 'viewers') draw(); }
+async function loadMods() { const d = await api('mods').catch(() => null); S.mods = d && d.ok ? d.mods : []; if (S.page === 'settings') draw(); }
 async function loadBotLog() { const d = await api('logs?f=flagged&n=8').catch(() => null); S.botlog = (d && d.logs) || []; if (S.page === 'home') draw(); }
 setInterval(() => { if (document.hidden) return; if (S.page === 'fun') loadFun(); if (S.page === 'songs') loadSongs(); }, 5000);
 // keep Home's status fresh (live, app open or closed) without losing what someone is typing
@@ -154,6 +164,9 @@ const FEATS = [      // [section, name, what it does, page, switch, icon, colour
   ['Auto messages', 'Thank-yous in chat', 'Thanks follows, subs and raids', 'auto', 'thanksOn', 'heart', '#34D399'],
   ['Auto messages', 'Timers', 'Reminders that post on their own', 'auto', 'timersOn', 'auto', '#34D399'],
   ['Auto messages', 'Go-live post', 'Tells your Discord when you go live', 'auto', 'golive.on', 'live', '#34D399'],
+  ['Auto messages', 'Welcome first-timers', 'Says hi the first time someone chats', 'auto', 'welcome.on', 'wave', '#34D399'],
+  ['Auto messages', 'Raid shoutout', 'Raiders get a shoutout by themselves', 'auto', 'raidSo', 'rocket', '#34D399'],
+  ['Auto messages', 'Channel point rewards', 'The bot answers when one is redeemed', 'auto', '', 'points', '#34D399'],
   ['Auto messages', 'Ads', 'Runs ads and warns chat first', 'auto', '', 'ad', '#34D399'],
   ['Music', 'Song requests', '!sr with a backup playlist', 'songs', 'songs.on', 'songs', '#F472B6'],
   ['Music', 'Your page', 'yappi.uk/c/you for viewers', 'page', 'page.on', 'page', '#B8B2CC'],
@@ -201,6 +214,9 @@ function home() {
       <div class="stat"><span class="v">${i.stats.chatters}</span><span class="k">chatters</span></div><div class="stat"><span class="v" style="color:#86EFAC">${i.stats.stopped}</span><span class="k">spam stopped</span></div></div>
       <span class="tiny">Bot account: ${esc(i.bot || 'not set up yet')}</span></div>
   </section>
+  <section class="card"><div class="head"><h2>Stream info</h2><span class="tiny r">Changes your Twitch title and game straight away</span></div>
+    <form data-title class="quick"><label class="sr" for="sTitle">Stream title</label><input class="in" id="sTitle" maxlength="140" placeholder="Stream title" value="${esc((i.info || {}).title || '')}" style="flex:3 1 260px;width:auto">
+      <label class="sr" for="sGame">Game</label><input class="in" id="sGame" placeholder="Game or category" value="${esc((i.info || {}).game || '')}" style="flex:1 1 160px;width:auto"><button class="btn">Update</button></form></section>
   <section class="card"><div class="head"><h2>Quick actions</h2><span class="tiny r">They work straight away in your chat</span></div>
     <form data-modform class="quick"><label class="sr" for="mUser">Twitch name</label><input class="in" id="mUser" placeholder="Twitch name" style="flex:1 1 180px;width:auto">
       <button type="button" class="btn" data-mod="shoutout">Shoutout</button><button type="button" class="btn soft" data-mod="timeout">Time out</button></form>
@@ -221,6 +237,41 @@ function features() {
     <div class="tiles">${FEATS.filter(f => f[0] === sec).map(([, n, t, pg, key, ic, col]) => { const isOn = !key || get(key) !== false;
       return `<a class="tile${isOn ? '' : ' off'}" href="#${pg}" data-go="${n}" style="--c:${col}"><i class="ic">${icon(ic)}</i><span class="t"><b>${n}</b><span>${t}</span></span>${key ? sw(isOn, key, 'Turn ' + n + ' on or off') : ''}</a>`; }).join('')}</div>`).join('') +
     `<p class="tiny">Chat logs are always on and kept for 7 days. AI chat, alerts and overlays are in the <a href="/download">Windows app</a>.</p>`;
+}
+
+function viewers() {
+  const V = S.viewers, c = S.cfg, regs = (c.regulars || []).map(x => x.toLowerCase());
+  if (!V) return head('Viewers', 'Who chats in your channel.') + '<p class="muted">Loading…</p>';
+  return head('Viewers', 'Who chats in your channel. The bot remembers everyone who has said something since it joined.') + `<section class="hero">
+    <div class="card"><span class="cap">Chatters</span><div class="stats" style="grid-template-columns:repeat(2,1fr)"><div class="stat"><span class="v">${V.total}</span><span class="k">ever</span></div>
+      <div class="stat"><span class="v">${V.week}</span><span class="k">this week</span></div></div></div>
+    <div class="card"><span class="cap">Regulars</span><div class="stat"><span class="v">${regs.length}</span><span class="k">trusted viewers who skip the spam filters</span></div>
+      <a class="tiny" href="#mod" data-go-sec="Regulars">Change regulars</a></div></section>
+  <section class="card"><div class="head"><div class="tabs">${[['', 'Most messages'], ['recent', 'Recently here']].map(([k, l]) => `<button data-vsort="${k}" aria-selected="${(S.vSort || '') === k}">${l}</button>`).join('')}</div>
+      <label class="sr" for="vQ">Search viewers</label><input class="in r" id="vQ" placeholder="Search a name" value="${esc(S.vQ || '')}" style="width:220px;max-width:100%"></div>
+    <div>${V.viewers.map((v, n) => `<div class="ev"><span class="e" style="font-size:12px;font-weight:700">${n + 1}</span><span class="x"><b>${esc(v.login)}</b>${regs.includes(String(v.login).toLowerCase()) ? ' <span class="chip" style="padding:2px 8px;font-size:11px">Regular</span>' : ''}<span class="tiny" style="display:block">${v.msgs} messages · last here ${ago(v.last)} ago</span></span>
+      ${regs.includes(String(v.login).toLowerCase()) ? '' : `<button class="btn link sm" data-mkreg="${esc(v.login)}">Make regular</button>`}<button class="btn soft sm" data-so="${esc(v.login)}">Shoutout</button></div>`).join('') || '<p class="muted">Nobody yet. People show here once they chat.</p>'}</div>
+    <span class="tiny">Showing up to 100. The full app also remembers what people say about themselves, birthdays and more.</span></section>`;
+}
+
+function settings() {
+  const i = S.info, c = S.cfg;
+  return head('Settings', 'Your bot, who can help, and your account.') + `<div class="grid">
+  <section class="card"><div class="head"><h2>The web bot</h2>${owner() ? `<span class="r">${sw(c.on !== false, 'on', 'Web bot on or off')}</span>` : ''}</div>
+    <p class="muted" style="margin:0;font-size:13px;line-height:1.5">${c.on === false ? 'Off: Yappibot stays in your chat but doesn\'t reply or do anything.' : 'On: Yappibot runs your chat 24/7. When the Yappi app is open on your PC, the app takes over.'}</p>
+    ${owner() ? `<div class="row" style="gap:8px"><button class="btn ghost sm" data-toggle="paused">${c.paused ? 'Resume bot' : 'Pause bot for now'}</button></div>` : ''}
+    <span class="tiny">Bot account: <b>${esc(i.bot || 'not set up yet')}</b>${i.subsOk === false ? ` · couldn't join your chat <button class="btn link sm" data-do="resubscribe">Try again</button>` : ''}</span></section>
+  ${owner() ? `<section class="card"><h2>Starter pack</h2><span class="lb">Switches on the right things for your kind of stream. You can change anything after.</span>
+    ${seg('pack', c.pack, [['chill', 'Chill', 'Music, relaxed filters'], ['gaming', 'Gaming', 'Counters, play with viewers'], ['chatting', 'Just chatting', 'Quotes, songs, giveaways']], 'Starter pack')}</section>` : ''}
+  <section class="card"><h2>Who can help</h2><p class="muted" style="margin:0;font-size:13px;line-height:1.5">Every Twitch mod of your channel can sign in at <b>yappi.uk/dash</b> as a mod and help, on a computer or their phone. Take mod away on Twitch and their access goes too.</p>
+    <div class="chips">${S.mods === undefined || S.mods === null ? '<span class="tiny">Loading…</span>' : S.mods.map(m => `<span class="chip">${esc(m)}</span>`).join('') || '<span class="tiny">No mods found.</span>'}</div>
+    <a class="tiny" href="/dash/mod.html?c=${i.uid}">Open the phone mod page</a></section>
+  ${owner() && i.rewardsOk === false ? `<section class="card hi"><h2>Channel point rewards</h2><p class="muted" style="margin:0;font-size:13px;line-height:1.5">To let the bot answer channel point rewards, sign in once more so Twitch can give it permission.</p>
+    <a class="btn" style="display:inline-flex;align-items:center;justify-content:center;text-decoration:none;align-self:flex-start" href="/api/web/login?as=streamer">Sign in again</a></section>` : ''}
+  <section class="card"><h2>Your page</h2><p class="muted" style="margin:0;font-size:13px">One link for viewers: commands, the song queue and top chatters.</p><a class="tiny" href="#page">Open Your page settings</a></section>
+  <section class="card"><h2>Account</h2><span class="muted" style="font-size:13px">Signed in as <b style="color:var(--text)">${esc(S.me.login)}</b>${i.role === 'mod' ? ` · mod for ${esc(i.login)}` : ''}</span>
+    <div class="row" style="gap:8px"><a class="btn ghost sm" style="display:inline-flex;align-items:center;text-decoration:none" href="/api/web/logout">Sign out</a><a class="btn ghost sm" style="display:inline-flex;align-items:center;text-decoration:none" href="/download">Get the Windows app</a></div></section>
+  </div>`;
 }
 
 function logs() {
@@ -335,18 +386,31 @@ function fun() {
 function auto() {
   const c = S.cfg, th = c.thanks;
   return head('Auto messages', 'Messages the bot posts on its own: thank-yous, timers, ads and your go-live post.') + `<div class="grid">
+  <div style="display:flex;flex-direction:column;gap:16px">
   <section class="card"><div class="head"><h2>Timers</h2><button class="btn r" data-add="timer" style="min-height:36px">New timer</button></div>
     ${c.timers.map((t, i) => `<div class="item" style="flex-direction:column;align-items:stretch;gap:8px"><div class="head"><input class="in" style="flex:1;min-height:36px;font-weight:600" data-tm="${i}" data-f="name" value="${esc(t.name)}" aria-label="Timer name">
         ${sw(t.on !== false, 'timers.' + i + '.on', 'Turn ' + t.name + ' on or off')}<button class="btn link" data-rmtm="${i}" aria-label="Delete ${esc(t.name)}">✕</button></div>
       <textarea class="in" style="min-height:54px" data-tm="${i}" data-f="msg" aria-label="Message">${esc(t.msg)}</textarea>
       ${seg('timers.' + i + '.every', t.every, [[10, 'Every 10 min'], [20, '20 min'], [30, '30 min'], [60, '60 min']], 'How often')}</div>`).join('') || '<p class="muted">No timers yet.</p>'}
     <label class="chk"><input type="checkbox" data-chk="timerActive" ${c.timerActive ? 'checked' : ''}>Only post if chat has been active (5+ messages since the last one)</label></section>
+    <section class="card"><div class="head"><h2>Welcome first-timers</h2><span class="r">${sw(c.welcome && c.welcome.on, 'welcome.on', 'Welcome first-timers on or off')}</span></div>
+      <p class="muted" style="margin:0;font-size:13px">Says hi the first time someone ever chats in your channel. Other bots are skipped.</p>
+      <label class="sr" for="wMsg">Welcome message</label><input class="in" id="wMsg" data-welcome value="${esc((c.welcome || {}).msg || '')}"><span class="tiny">{name} is filled in.</span></section>
+    <section class="card"><div class="head"><h2>Channel point rewards</h2><button class="btn ghost sm r" data-add="reward">Add a reward</button></div>
+      <p class="muted" style="margin:0;font-size:13px">When someone redeems a reward, the bot replies. Type the reward's name exactly as it is on Twitch.</p>
+      ${(c.rewards || []).map((r, n) => `<div class="item" style="flex-direction:column;align-items:stretch;gap:8px"><div class="head"><input class="in" style="flex:1;min-height:36px;font-weight:600" data-rw="${n}" data-f="name" value="${esc(r.name)}" placeholder="Reward name" aria-label="Reward name">
+        ${sw(r.on !== false, 'rewards.' + n + '.on', 'Turn this reward reply on or off')}<button class="btn link" data-rmrw="${n}" aria-label="Delete">✕</button></div>
+        <input class="in" style="min-height:36px" data-rw="${n}" data-f="reply" value="${esc(r.reply)}" placeholder="What the bot says" aria-label="Reply"></div>`).join('') || '<p class="tiny" style="margin:0">None yet. Example: "Hydrate" → "{name} says drink some water! 💧"</p>'}
+      <span class="tiny">{name} is who redeemed it, {input} is what they typed.${S.info.rewardsOk === false ? ' Needs one more sign-in: see Settings.' : ''}</span></section>
+  </div>
   <div style="display:flex;flex-direction:column;gap:16px">
     <section class="card"><h2>Thank-yous in chat</h2>
       ${[['follow', 'Follow'], ['sub', 'Sub'], ['gift', 'Gift subs'], ['raid', 'Raid'], ['bits', 'Bits'], ['donation', 'Donation']].map(([k, n]) => `<div class="item" style="background:none;padding:8px 0;border-top:1px solid #241f33;border-radius:0">
         <b style="flex:none;width:70px;font-size:13px">${n}</b><input class="in" style="flex:1;min-height:36px" data-th="${k}" value="${esc(th[k].msg)}" aria-label="${n} message">${sw(th[k].on, 'thanks.' + k + '.on', 'Turn the ' + n + ' thank-you on or off')}</div>`).join('')}
       <span class="tiny">Lots of follows at once? The bot groups them into one message. Donations come from Ko-fi and Fourthwall (connect them in the Yappi app under Alerts → Donations), and say thanks even when your PC is off.</span>
+      <div class="item" style="background:none;padding:8px 0;border-top:1px solid #241f33;border-radius:0"><div class="t"><b>Raid shoutout</b><span>Also gives raiders a shoutout, like !so</span></div>${sw(c.raidSo !== false, 'raidSo', 'Raid shoutout on or off')}</div>
       ${owner() ? '<button class="btn ghost" data-do="donation_test" style="align-self:flex-start">Test a donation</button>' : ''}</section>
+
     ${owner() ? `<section class="card"><h2>Ads</h2>${seg('ads.every', c.ads.every, [[0, 'Off'], [60, 'Every hour'], [30, 'Every 30 min']], 'Ads')}
       <label class="chk"><input type="checkbox" data-chk="ads.warn" ${c.ads.warn ? 'checked' : ''}>Warn chat 1 minute before</label>
       <button class="btn ghost" data-do="ad">Run a 60 second ad now</button><span class="tiny">Ads only run while you're live. Needs affiliate or partner.</span></section>
@@ -399,7 +463,7 @@ function draw() {
   if (!S.info) return;
   const m = $('#main');
   const keep = document.activeElement && document.activeElement.id;
-  m.innerHTML = ({ home, features, logs, commands, mod, fun, auto, songs, page: pageView })[S.page]();
+  m.innerHTML = ({ home, features, logs, viewers, settings, commands, mod, fun, auto, songs, page: pageView })[S.page]();
   if (S.flash) { const want = S.flash; S.flash = ''; const h = [...m.querySelectorAll('h2,.tile b,.item b')].find(x => x.textContent.trim().toLowerCase().startsWith(want.toLowerCase()));
     const box = h && (h.closest('.card,.tile,.item') || h); if (box) { box.scrollIntoView({ block: 'center' }); box.classList.add('flash'); } }
   if (keep && document.getElementById(keep)) { const el = document.getElementById(keep); el.focus(); if (el.setSelectionRange && el.value !== undefined) { const n = el.value.length; try { el.setSelectionRange(n, n); } catch (e) {} } }
@@ -419,6 +483,10 @@ const FIND = [      // [what, page, part to light up, more words]
   ['Ads', 'auto', 'Ads', 'commercial ad break warn'], ['Go-live post', 'auto', 'Going live', 'discord webhook announce live'],
   ['Song requests', 'songs', '', '!sr music youtube queue skip'], ['Backup playlist', 'songs', 'Backup playlist', 'youtube playlist'], ['Song rules', 'songs', 'Rules', 'length per person'],
   ['Your page', 'page', '', 'viewer page link commands'],
+  ['Stream title and game', 'home', 'Stream info', 'title game category change'], ['Viewers', 'viewers', '', 'chatters top regulars leaderboard'],
+  ['Welcome first-timers', 'auto', 'Welcome first-timers', 'welcome new first hello'], ['Raid shoutout', 'auto', 'Thank-yous', 'raid shoutout raiders'],
+  ['Channel point rewards', 'auto', 'Channel point rewards', 'redeem points reward redemption'], ['Settings', 'settings', '', 'account sign out bot on off'],
+  ['Who can help (mods)', 'settings', 'Who can help', 'mods access team'], ['Sign out', 'settings', 'Account', 'logout log out'],
 ];
 let hits = [], hl = 0;
 function findDraw() {
@@ -459,6 +527,12 @@ document.addEventListener('click', async e => {
   if (!t || !S.cfg) return;
   const c = S.cfg, d = t.dataset;
   if (d.sw && t.closest('.tile')) e.preventDefault();
+  if (d.vsort !== undefined) { S.vSort = d.vsort; return loadViewers(); }
+  if (d.mkreg) { c.regulars.push(d.mkreg); toast(d.mkreg + ' is a regular now'); return changed(); }
+  if (d.so) return act({ do: 'shoutout', user: d.so }, 'Shoutout sent');
+  if (d.goSec) { S.flash = d.goSec; return; }
+  if (d.add === 'reward') { (c.rewards = c.rewards || []).push({ name: '', reply: '', on: true }); return changed(); }
+  if (d.rmrw !== undefined) { c.rewards.splice(+d.rmrw, 1); return changed(); }
   if (d.hidesetup !== undefined) { try { localStorage.setItem('yd_setup_' + S.info.uid, '1'); } catch (x) {} return draw(); }
   if (d.logsBot !== undefined) { S.logF = 'flagged'; S.logs = []; return; }
   if (d.sw) {
@@ -517,6 +591,9 @@ document.addEventListener('input', e => {
   if (d.tm !== undefined) { c.timers[+d.tm][d.f] = t.value; return changed(false); }
   if (d.ctr !== undefined) { c.counters[+d.ctr][d.f] = t.value; return changed(false); }
   if (d.th) { c.thanks[d.th].msg = t.value; return changed(false); }
+  if (d.rw !== undefined) { c.rewards[+d.rw][d.f] = t.value; return changed(false); }
+  if (d.welcome !== undefined) { c.welcome = { ...(c.welcome || {}), msg: t.value }; return changed(false); }
+  if (t.id === 'vQ') { S.vQ = t.value; clearTimeout(S.vt); S.vt = setTimeout(loadViewers, 300); return; }
   if (d.golive) { c.golive[d.golive] = t.value.trim(); return changed(false); }
   if (t.id === 'logQ') { S.logQ = t.value; clearTimeout(S.lt); S.lt = setTimeout(loadLogs, 300); }
 });
@@ -530,6 +607,7 @@ document.addEventListener('submit', async e => {
   e.preventDefault();
   const f = e.target, c = S.cfg;
   if (f.dataset.addto) { const inp = f.querySelector('input'); const v = inp.value.trim(); if (!v) return; c[f.dataset.addto].push(v); inp.value = ''; return changed(); }
+  if (f.dataset.title !== undefined) { const r = await act({ do: 'title', title: $('#sTitle').value.trim(), game: $('#sGame').value.trim() }, 'Stream info updated'); if (r.ok) refreshInfo(); return; }
   if (f.dataset.playlist !== undefined) { const r = await act({ do: 'playlist', link: $('#pl').value.trim() }); if (r.ok) { toast(r.n + ' songs found'); load(); } return; }
   if (f.dataset.poll !== undefined) {
     const choices = $('#pC').value.split('\n').map(x => x.trim()).filter(Boolean);

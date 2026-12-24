@@ -74,6 +74,9 @@ export function defaults(login) {
     },
     ads: { every: 0, warn: true },
     golive: { on: true, webhook: "", msg: "@everyone {channel} is live! {title}" },
+    welcome: { on: false, msg: "Welcome in {name}, glad you're here! 💜" },
+    raidSo: true,
+    rewards: [],
     songs: { on: true, maxLen: 6, perUser: 1, max: 20, badwords: true, voteskip: false, backup: "", backupIds: [] },
     giveaway: { on: true, followers: true, subsDouble: true, mustChat: false },
     queue: { on: true, subSkip: true },
@@ -89,7 +92,7 @@ export async function channel(env, uid) {
   if (!r) return null;
   const base = defaults(r.login);
   const cfg = { ...base, ...JSON.parse(r.cfg || "{}") };
-  for (const k of ["builtins", "filters", "thanks", "ads", "golive", "songs", "giveaway", "queue", "page"]) cfg[k] = { ...base[k], ...(cfg[k] || {}) };
+  for (const k of ["builtins", "filters", "thanks", "ads", "golive", "welcome", "songs", "giveaway", "queue", "page"]) cfg[k] = { ...base[k], ...(cfg[k] || {}) };
   return { uid: r.uid, login: r.login, cfg, app_seen: r.app_seen || 0 };
 }
 export const saveCfg = (env, uid, cfg) => run(env, "UPDATE channels SET cfg=? WHERE uid=?", JSON.stringify(cfg), uid);
@@ -333,7 +336,8 @@ function linkText(cfg, text) {
 }
 function filterHit(cfg, text, ev, recent, raid) {
   const f = cfg.filters;
-  if (SLURS.test(text) || SCAM.test(text)) return { k: "banned", act: "delete", why: "that's not allowed here" };
+  if (SCAM.test(text)) return { k: "scam", act: "delete", why: "that's not allowed here" };
+  if (SLURS.test(text)) return { k: "banned", act: "delete", why: "that's not allowed here" };
   for (const w of cfg.banned || []) if (w && text.toLowerCase().includes(String(w).toLowerCase())) return { k: "banned", act: "delete", why: "that word isn't allowed here" };
   if (f.links && LINK.test(linkText(cfg, text))) return { k: "links", act: "delete", why: "no links please (ask a mod for a !permit)" };
   const letters = text.replace(/[^a-zA-Z]/g, "");
@@ -439,7 +443,10 @@ export async function onChat(env, ev) {
   const text = String(ev.message && ev.message.text || "").trim();
   const name = ev.chatter_user_name || ev.chatter_user_login;
   const login = ev.chatter_user_login;
-  if (b && ev.chatter_user_id === b.user_id) return;               // our own messages
+  if (b && ev.chatter_user_id === b.user_id) {               // our own messages: logged (What the bot did), never answered
+    await run(env, "INSERT INTO logs (uid,at,user,msg,mid,tag) VALUES (?,?,?,?,?,?)", uid, now(), name, text.slice(0, 500), ev.message_id || "", "");
+    return;
+  }
   if (ev.source_broadcaster_user_id && ev.source_broadcaster_user_id !== uid) return;   // Shared Chat: a message from the other channel, not ours to answer
   await run(env, "INSERT INTO logs (uid,at,user,msg,mid,tag) VALUES (?,?,?,?,?,?)", uid, now(), name, text.slice(0, 500), ev.message_id || "", "");
   const u = await one(env, "INSERT INTO users (uid,user_id,login,msgs,last) VALUES (?,?,?,1,?) ON CONFLICT(uid,user_id) DO UPDATE SET msgs=msgs+1, last=excluded.last, login=excluded.login RETURNING msgs",
@@ -460,6 +467,12 @@ export async function onChat(env, ev) {
     const raidAt = await getState(env, uid, "raid_at", 0);
     let hit = filterHit(cfg, text, ev, recent, now() - raidAt < 300000);
     if (hit && hit.k === "links" && permit && permit > now()) { hit = null; await delState(env, uid, "permit:" + login); }
+    if (hit && hit.k === "scam" && (!u || u.msgs <= 3) && role < 1) {      // a brand-new account selling viewers: a spam bot, banned straight away (no warning)
+      await deleteMsg(env, uid, ev.message_id);
+      await timeout(env, uid, ev.chatter_user_id, 0, "Yappi: spam bot (selling viewers or followers)");
+      await run(env, "UPDATE logs SET tag=? WHERE uid=? AND mid=?", "Banned · spam bot", uid, ev.message_id || "");
+      return;
+    }
     if (hit) {
       const strikesKey = "strike:" + login;
       const strikes = await getState(env, uid, strikesKey, { n: 0, at: 0 });
@@ -484,6 +497,9 @@ export async function onChat(env, ev) {
   }
 
   // commands
+  if (u && u.msgs === 1 && cfg.welcome && cfg.welcome.on && role < 3 && !/bot$|^(nightbot|streamelements|streamlabs|moobot|fossabot|wizebot|sery_bot)$/i.test(login)) {
+    await say(env, uid, await fill(env, ch, cfg.welcome.msg || "Welcome in {name}!", { name }));      // the first time someone talks in this channel
+  }
   if (text.startsWith("!")) {
     const parts = text.split(/\s+/), cmd = parts[0].toLowerCase(), args = parts.slice(1);
     const handled = await command(env, ch, ev, cmd, args, role, name, login);
@@ -699,6 +715,18 @@ export async function onEvent(env, type, ev) {
     return;
   }
   if (type === "stream.offline") { await delState(env, uid, "live"); return; }
+  if (type === "automod.message.hold") {      // a message Twitch's AutoMod held back: chat bots never see it, so Yappi checks it here
+    if (!cfg.on || cfg.paused || cfg.filters.on === false) return;
+    const text = String(ev.message && ev.message.text || ""), scam = SCAM.test(text);
+    if (!scam && !SLURS.test(text)) return;          // anything else stays for a mod to decide
+    const b = await botAccount(env); if (!b) return;
+    await helix(env, "bot", "POST", "/moderation/automod/message", { user_id: b.user_id, msg_id: ev.message_id, action: "DENY" });
+    const u = await one(env, "SELECT msgs FROM users WHERE uid=? AND user_id=?", uid, ev.user_id);
+    let tag = "Denied · AutoMod";
+    if (scam && (!u || u.msgs <= 3)) { await timeout(env, uid, ev.user_id, 0, "Yappi: spam bot (selling viewers or followers)"); tag = "Banned · spam bot"; }
+    await run(env, "INSERT INTO logs (uid,at,user,msg,mid,tag) VALUES (?,?,?,?,?,?)", uid, now(), ev.user_name || ev.user_login, text.slice(0, 500), ev.message_id || "", tag);
+    return;
+  }
   {     // the "Just happened" list on the dashboard's Home (kept even when the app is the one replying)
     const t = { "channel.follow": () => `${ev.user_name} followed`, "channel.subscribe": () => ev.is_gift ? "" : `${ev.user_name} subscribed`,
       "channel.subscription.message": () => `${ev.user_name} resubscribed`, "channel.subscription.gift": () => `${ev.is_anonymous ? "Someone" : ev.user_name} gifted ${ev.total} subs`,
@@ -722,11 +750,17 @@ export async function onEvent(env, type, ev) {
   if (type === "channel.cheer") await send("bits", { name: ev.is_anonymous ? "Someone" : ev.user_name, amount: ev.bits });
   if (type === "channel.raid") await setState(env, uid, "raid_at", now());
   if (type === "channel.raid") await send("raid", { name: ev.from_broadcaster_user_name, viewers: ev.viewers });
+  if (type === "channel.raid" && cfg.raidSo !== false) await shoutout(env, uid, ev.from_broadcaster_user_login, cfg);      // like the app: raiders get a shoutout
+  if (type === "channel.channel_points_custom_reward_redemption.add") {
+    const title = String(ev.reward && ev.reward.title || "").toLowerCase().trim();
+    const r = (cfg.rewards || []).find(x => x.on !== false && String(x.name || "").toLowerCase().trim() === title);
+    if (r && r.reply) await say(env, uid, (await fill(env, ch, r.reply, { name: ev.user_name })).split("{input}").join(String(ev.user_input || "").slice(0, 200)));
+  }
 }
 
 // ------------------------------------------------------------------ subscribe a channel to the events above
 export const STREAMER_SCOPES = "channel:bot channel:manage:broadcast channel:manage:polls channel:manage:predictions channel:edit:commercial " +
-  "channel:read:subscriptions bits:read moderation:read channel:manage:moderators";
+  "channel:read:subscriptions bits:read moderation:read channel:manage:moderators channel:read:redemptions";
 export async function subscribeAll(env, uid, origin) {
   const b = await botAccount(env);
   if (!b) return { ok: false, error: "bot not set up" };
@@ -742,13 +776,16 @@ export async function subscribeAll(env, uid, origin) {
     ["channel.subscription.gift", "1", { broadcaster_user_id: uid }],
     ["channel.cheer", "1", { broadcaster_user_id: uid }],
     ["channel.raid", "1", { to_broadcaster_user_id: uid }],
+    ["channel.channel_points_custom_reward_redemption.add", "1", { broadcaster_user_id: uid }],
+    ["automod.message.hold", "2", { broadcaster_user_id: uid, moderator_user_id: b.user_id }],      // needs moderator:manage:automod on the bot (yappi.uk/api/botauth)      // needs channel:read:redemptions: streamers who signed in before get it after signing in again
   ];
   const out = [];
   for (const [type, version, condition] of subs) {
     const r = await helix(env, "app", "POST", "/eventsub/subscriptions", { type, version, condition, transport });
     out.push({ type, ok: r.ok || r.status === 409, status: r.status, why: r.ok ? "" : (r.data && r.data.message) || "" });
   }
-  return { ok: out.every(x => x.ok), subs: out };
+  const rw = out.find(x => x.type.startsWith("channel.channel_points")), am = out.find(x => x.type.startsWith("automod"));
+  return { ok: out.every(x => x.ok || x === rw || x === am), subs: out, rewardsOk: !rw || rw.ok, automodOk: !am || am.ok };      // rewards and AutoMod are extras      // rewards are extra: an older sign-in without that permission still counts as joined
 }
 
 // ---- donations (Ko-fi, Fourthwall, tests from the dashboard): shared with /api/donate

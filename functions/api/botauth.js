@@ -1,9 +1,9 @@
-import { db, saveUserToken } from "../_web.js";
+import { db, saveUserToken, subscribeAll } from "../_web.js";
 // /api/botauth : one-time page where the Yappi bot account gives Yappi permission to chat (user:bot).
 // Open https://yappi.uk/api/botauth logged in to Twitch AS THE YAPPI BOT, and press Authorize.
 // Needs the Twitch app's OAuth Redirect URL set to https://yappi.uk/api/botauth.
 // v0.3.6: also the mod scopes the web bot (yappi.uk/dash) needs to keep chat clean, shout people out and check follows
-const SCOPES = "user:bot user:read:chat user:write:chat moderator:manage:banned_users moderator:manage:chat_messages moderator:read:followers moderator:manage:shoutouts";
+const SCOPES = "user:bot user:read:chat user:write:chat moderator:manage:banned_users moderator:manage:chat_messages moderator:read:followers moderator:manage:shoutouts moderator:manage:automod";      // v0.3.10: automod, to deny spam AutoMod holds back
 const page = (title, text) => new Response(`<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${title}</title><body style="font:16px system-ui;background:#0E1116;color:#e8e9ec;display:grid;place-items:center;min-height:90vh;text-align:center">
 <div><h1 style="font-size:24px">${title}</h1><p style="color:#a3a8b5">${text}</p></div></body>`, { headers: { "content-type": "text/html; charset=utf-8" } });
@@ -34,6 +34,9 @@ export async function onRequestGet({ request, env }) {
   if (env.WEB) {
     await db(env);
     await saveUserToken(env, "bot", { access: tok, refresh: full.refresh_token, expires: Date.now() + (full.expires_in || 3600) * 1000, scopes: full.scope });
+    // new permissions (like AutoMod): sign every channel up for the events that need them
+    const chans = (await env.WEB.prepare("SELECT uid FROM channels").all()).results || [];
+    for (const c of chans) { try { await subscribeAll(env, c.uid, url.origin); } catch (e) {} }
   }
   return page("All set ✅", `${v.login} can now chat for Yappi. You can close this page.`);
 }

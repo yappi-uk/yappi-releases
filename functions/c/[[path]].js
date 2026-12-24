@@ -4,7 +4,8 @@ const esc = s => String(s || "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "
 const HEAD = (title) => `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${title}</title><link rel="icon" href="/buddy.svg"><style>
 @font-face{font-family:Inter;src:url(/inter-500.ttf);font-weight:400 500}@font-face{font-family:Inter;src:url(/inter-600.ttf);font-weight:600 700}
-body{margin:0;background:#0d0b14;color:#ece9f5;font-family:Inter,system-ui,sans-serif}a{color:#c4b5fd}
+@font-face{font-family:'Space Grotesk';src:url(/space-700.woff2) format('woff2');font-weight:700}
+body{margin:0;background:#0B0A12;color:#E9E6F5;font-family:Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}a{color:#C4B5FD}h1{font-family:'Space Grotesk',Inter,sans-serif;letter-spacing:-.02em}
 code{color:#ddd6fe}button{font:inherit;cursor:pointer}</style></head><body>`;
 
 export async function onRequestGet({ request, params }) {
@@ -18,11 +19,11 @@ export async function onRequestGet({ request, params }) {
 function page(login) {
   return HEAD(esc(login) + " · Yappi") + `
 <div style="max-width:560px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column">
-<header style="padding:26px 18px 18px;background:linear-gradient(180deg,#2a1d4d,#0d0b14);display:flex;flex-direction:column;gap:10px">
+<header style="padding:26px 18px 18px;background:radial-gradient(120% 90% at 0 0,#3A1F4F,transparent 60%),linear-gradient(180deg,#221836,#0B0A12);display:flex;flex-direction:column;gap:10px">
   <span style="font-size:12px;color:#c4b5fd">yappi.uk/c/${esc(login)}</span>
   <div style="display:flex;align-items:center;gap:12px">
-    <div aria-hidden="true" style="width:56px;height:56px;border-radius:50%;background:#3b2d63;display:grid;place-items:center;font-weight:700;font-size:22px">${esc(login[0].toUpperCase())}</div>
-    <div><h1 style="margin:0;font-size:24px">${esc(login)}</h1><span id="st" style="font-size:13px;color:#a9a3bb">&nbsp;</span></div>
+    <div aria-hidden="true" style="width:56px;height:56px;border-radius:50%;background:linear-gradient(135deg,#8B5CF6,#FF5CAA);display:grid;place-items:center;font-weight:700;font-size:22px;color:#fff">${esc(login[0].toUpperCase())}</div>
+    <div><h1 style="margin:0;font-size:26px">${esc(login)}</h1><span id="st" style="font-size:13px;color:#8E87A6">&nbsp;</span></div>
   </div>
   <a href="https://twitch.tv/${esc(login)}" style="min-height:44px;border-radius:12px;background:#9146ff;color:#fff;text-decoration:none;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px">Watch on Twitch</a>
 </header>
@@ -32,20 +33,20 @@ function page(login) {
   <button role="tab" data-t="top" style="min-height:44px;border-radius:10px;border:0;font-size:13px;font-weight:600">Top chatters</button>
 </div>
 <main id="out" style="padding:14px;display:flex;flex-direction:column;gap:8px"></main>
-<footer style="margin-top:auto;padding:18px;font-size:12px;color:#8f88a6;text-align:center">Made with <a href="/">Yappi</a></footer>
+<footer style="margin-top:auto;padding:18px;font-size:12px;color:#8E87A6;text-align:center">Made with <a href="/">Yappi</a></footer>
 </div>
 <script>
 let d = null, tab = 'cmds';
 const e = s => String(s || '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const card = 'padding:12px 14px;border-radius:12px;background:#16121f;border:1px solid #2a2340';
+const card = 'padding:12px 14px;border-radius:12px;background:#15121F;border:1px solid #2A2540';
 function draw() {
   document.querySelectorAll('[data-t]').forEach(b => { const on = b.dataset.t === tab; b.setAttribute('aria-selected', on);
-    b.style.background = on ? '#2a2142' : 'transparent'; b.style.color = on ? '#fff' : '#a9a3bb'; });
+    b.style.background = on ? 'linear-gradient(135deg,#FF5CAA,#DB2777)' : 'transparent'; b.style.color = on ? '#fff' : '#8E87A6'; });
   const o = document.getElementById('out');
-  if (!d) { o.innerHTML = '<p style="color:#a9a3bb">This channel doesn\\'t have a Yappi page.</p>'; return; }
-  if (tab === 'cmds') o.innerHTML = d.commands.map(c => '<div style="' + card + '"><b style="color:#ddd6fe">' + e(c.name) + '</b><span style="display:block;font-size:13px;color:#b7b1c9;margin-top:2px">' + e(c.text) + '</span></div>').join('') || '<p style="color:#a9a3bb">No commands yet.</p>';
-  if (tab === 'songs') o.innerHTML = (d.songs.length ? d.songs.map((s, i) => '<div style="' + card + ';display:flex;gap:10px"><b style="color:#8f88a6">' + (i ? i : '▶') + '</b><span style="flex:1">' + e(s.title) + '</span><span style="color:#a9a3bb;font-size:12.5px">' + e(s.by) + '</span></div>').join('') : '<p style="color:#a9a3bb">No songs in the queue.</p>') + '<p style="font-size:12.5px;color:#8f88a6">Type <code>!sr song name</code> in chat to add one.</p>';
-  if (tab === 'top') o.innerHTML = d.top.map((p, i) => '<div style="' + card + ';display:flex;gap:12px"><b style="width:20px;color:' + (i < 3 ? '#fcd34d' : '#8f88a6') + '">' + (i + 1) + '</b><span style="flex:1">' + e(p.login) + '</span><span style="color:#a9a3bb;font-size:12.5px">' + p.msgs + ' messages</span></div>').join('') || '<p style="color:#a9a3bb">Nobody yet.</p>';
+  if (!d) { o.innerHTML = '<p style="color:#8E87A6">This channel doesn\\'t have a Yappi page.</p>'; return; }
+  if (tab === 'cmds') o.innerHTML = d.commands.map(c => '<div style="' + card + '"><b style="color:#ddd6fe">' + e(c.name) + '</b><span style="display:block;font-size:13px;color:#B8B2CC;margin-top:2px">' + e(c.text) + '</span></div>').join('') || '<p style="color:#8E87A6">No commands yet.</p>';
+  if (tab === 'songs') o.innerHTML = (d.songs.length ? d.songs.map((s, i) => '<div style="' + card + ';display:flex;gap:10px"><b style="color:#8E87A6">' + (i ? i : '▶') + '</b><span style="flex:1">' + e(s.title) + '</span><span style="color:#8E87A6;font-size:12.5px">' + e(s.by) + '</span></div>').join('') : '<p style="color:#8E87A6">No songs in the queue.</p>') + '<p style="font-size:12.5px;color:#8E87A6">Type <code>!sr song name</code> in chat to add one.</p>';
+  if (tab === 'top') o.innerHTML = d.top.map((p, i) => '<div style="' + card + ';display:flex;gap:12px"><b style="width:20px;color:' + (i < 3 ? '#fcd34d' : '#8f88a6') + '">' + (i + 1) + '</b><span style="flex:1">' + e(p.login) + '</span><span style="color:#8E87A6;font-size:12.5px">' + p.msgs + ' messages</span></div>').join('') || '<p style="color:#8E87A6">Nobody yet.</p>';
 }
 document.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { tab = b.dataset.t; draw(); });
 async function load() {
@@ -60,11 +61,11 @@ load(); setInterval(load, 30000);
 function player(login) {
   return HEAD("Yappi song player") + `
 <div id="yt" style="position:fixed;left:-9999px;width:2px;height:2px"></div>
-<div style="max-width:520px;margin:40px auto;padding:20px;border-radius:18px;background:#16121f;border:1px solid #2a2340">
+<div style="max-width:520px;margin:40px auto;padding:20px;border-radius:18px;background:#15121F;border:1px solid #2A2540">
   <div style="font-size:12px;color:#c4b5fd;text-transform:uppercase;letter-spacing:.06em">Yappi song player</div>
   <div id="ti" style="font-size:18px;font-weight:700;margin-top:6px">Starting…</div>
-  <div id="by" style="font-size:13px;color:#a9a3bb"></div>
-  <p id="note" style="font-size:12.5px;color:#8f88a6;line-height:1.5">Keep this tab open while you stream (or add this page to OBS as a browser source). Press anywhere once so the browser lets it play sound.</p>
+  <div id="by" style="font-size:13px;color:#8E87A6"></div>
+  <p id="note" style="font-size:12.5px;color:#8E87A6;line-height:1.5">Keep this tab open while you stream (or add this page to OBS as a browser source). Press anywhere once so the browser lets it play sound.</p>
 </div>
 <script src="https://www.youtube.com/iframe_api"></script>
 <script>

@@ -144,8 +144,10 @@ async function channelInfo(env, ch, role) {
     stream = { since: x ? Date.parse(x.started_at) : live.since, viewers: x ? x.viewer_count : null, title: x ? x.title : "", game: x ? x.game_name : "" };
   }
   const events = (await getState(env, uid, "events", [])).slice(0, 15);
-  return { uid, login: ch.login, role, cfg, live: !!live, stream, events, app: now() - ch.app_seen < 150000, bot: b ? b.login : "",
-    stats: { msgs: st.msgs || 0, chatters: st.chatters || 0, stopped: st.stopped || 0 }, subsOk: subs ? subs.ok : null };
+  let info = null;        // title and game, for Home's "Stream info" (shown live or not)
+  { const r = await helix(env, "app", "GET", "/channels?broadcaster_id=" + uid).catch(() => null); const x = r && r.ok && r.data.data && r.data.data[0]; if (x) info = { title: x.title || "", game: x.game_name || "" }; }
+  return { uid, login: ch.login, role, cfg, live: !!live, stream, events, info, app: now() - ch.app_seen < 150000, bot: b ? b.login : "",
+    stats: { msgs: st.msgs || 0, chatters: st.chatters || 0, stopped: st.stopped || 0 }, subsOk: subs ? subs.ok : null, rewardsOk: subs ? subs.rewardsOk !== false : null, me: role };
 }
 
 async function action(env, ch, role, s, d, origin) {
@@ -354,6 +356,8 @@ export async function onRequest(context) {
     next.counters = cleanCounters(next.counters);
     next.banned = cleanBanned(next.banned);
     next.regulars = cleanRegulars(next.regulars);
+    next.rewards = (Array.isArray(next.rewards) ? next.rewards : []).slice(0, 30).map(r => ({ name: String(r.name || "").slice(0, 45), reply: String(r.reply || "").slice(0, 450), on: r.on !== false }));
+    if (next.welcome) next.welcome = { on: !!next.welcome.on, msg: String(next.welcome.msg || "").slice(0, 300) };
     if (next.golive && next.golive.webhook && !/^https:\/\/(discord|discordapp)\.com\/api\/webhooks\//.test(next.golive.webhook)) return json({ ok: false, error: "That doesn't look like a Discord webhook link" }, 400);
     await saveCfg(env, uid, next);
     return json({ ok: true, ...(await channelInfo(env, await channel(env, uid), role)) });
@@ -378,6 +382,17 @@ export async function onRequest(context) {
     return json({ ok: true, chatters: rows.map(r => r.login) });
   }
   if (path === "fun") return json({ ok: true, ...(await fun(env, uid)) });
+  if (path === "viewers") {      // the Viewers page: who chats, who's a regular
+    const sort = url.searchParams.get("s") === "recent" ? "last DESC" : "msgs DESC";
+    const q = "%" + String(url.searchParams.get("q") || "").replace(/[%_]/g, "") + "%";
+    const rows = (await env.WEB.prepare(`SELECT login, msgs, last FROM users WHERE uid=? AND lower(login)<>? AND login LIKE ? ORDER BY ${sort} LIMIT 100`).bind(uid, ch.login, q).all()).results || [];
+    const tot = await env.WEB.prepare("SELECT COUNT(*) n, SUM(CASE WHEN last>? THEN 1 ELSE 0 END) week FROM users WHERE uid=?").bind(now() - 7 * 86400000, uid).first();
+    return json({ ok: true, viewers: rows, total: tot.n || 0, week: tot.week || 0 });
+  }
+  if (path === "mods") {          // Settings: who can help on the dashboard (every Twitch mod of the channel)
+    const r = await helix(env, uid, "GET", "/moderation/moderators?first=100&broadcaster_id=" + uid).catch(() => null);
+    return json({ ok: !!(r && r.ok), mods: r && r.ok ? (r.data.data || []).map(m => m.user_login) : [] });
+  }
   if (path === "songs") return json({ ok: true, queue: await songQueue(env, uid), paused: await getState(env, uid, "song_paused", false),
     player: role === "owner" ? `${url.origin}/c/${ch.login}/player?k=${ch.cfg.playerKey}` : "" });
   if (path === "dry" && env.WEB_DRYRUN === "1") return json({ calls: await getState(env, "_dry", "calls", []) });
