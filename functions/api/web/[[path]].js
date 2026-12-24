@@ -137,7 +137,14 @@ async function channelInfo(env, ch, role) {
   const b = await botAccount(env);
   const cfg = { ...ch.cfg };
   if (role !== "owner") { delete cfg.golive; delete cfg.playerKey; }
-  return { uid, login: ch.login, role, cfg, live: !!live, app: now() - ch.app_seen < 150000, bot: b ? b.login : "",
+  let stream = null;      // live now: how long, viewers, title and game for Home
+  if (live) {
+    const r = await helix(env, "app", "GET", "/streams?user_id=" + uid).catch(() => null);
+    const x = r && r.ok && r.data.data && r.data.data[0];
+    stream = { since: x ? Date.parse(x.started_at) : live.since, viewers: x ? x.viewer_count : null, title: x ? x.title : "", game: x ? x.game_name : "" };
+  }
+  const events = (await getState(env, uid, "events", [])).slice(0, 15);
+  return { uid, login: ch.login, role, cfg, live: !!live, stream, events, app: now() - ch.app_seen < 150000, bot: b ? b.login : "",
     stats: { msgs: st.msgs || 0, chatters: st.chatters || 0, stopped: st.stopped || 0 }, subsOk: subs ? subs.ok : null };
 }
 
@@ -359,8 +366,11 @@ export async function onRequest(context) {
   if (path === "logs") {
     const q = "%" + String(url.searchParams.get("q") || "").replace(/[%_]/g, "") + "%";
     const f = url.searchParams.get("f");
-    const extra = f === "deleted" ? " AND tag LIKE 'Deleted%'" : f === "mod" ? " AND (tag LIKE 'Timed%' OR tag LIKE 'Banned%')" : f === "flagged" ? " AND tag<>''" : "";
-    const rows = (await env.WEB.prepare(`SELECT at, user, msg, tag FROM logs WHERE uid=? AND (user LIKE ? OR msg LIKE ?)${extra} ORDER BY id DESC LIMIT 200`).bind(uid, q, q).all()).results || [];
+    const bot = f === "flagged" ? ((await botAccount(env)) || {}).login || "" : "";
+    const extra = f === "deleted" ? " AND tag LIKE 'Deleted%'" : f === "mod" ? " AND (tag LIKE 'Timed%' OR tag LIKE 'Banned%')" : f === "flagged" ? " AND (tag<>'' OR lower(user)=lower(?))" : "";
+    const lim = Math.min(200, Math.max(1, +url.searchParams.get("n") || 200));
+    const st = env.WEB.prepare(`SELECT at, user, msg, tag FROM logs WHERE uid=? AND (user LIKE ? OR msg LIKE ?)${extra} ORDER BY id DESC LIMIT ${lim}`);
+    const rows = (await (f === "flagged" ? st.bind(uid, q, q, bot) : st.bind(uid, q, q)).all()).results || [];
     return json({ ok: true, logs: rows });
   }
   if (path === "chatters") {

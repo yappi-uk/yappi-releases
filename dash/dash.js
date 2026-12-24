@@ -2,13 +2,32 @@
 (() => {
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const S = { me: null, uid: '', info: null, cfg: null, page: 'home', sel: 0, fun: null, logs: [], logF: '', logQ: '', songs: null, cmdTab: 'yours' };
+const S = { me: null, uid: '', info: null, cfg: null, page: 'home', sel: 0, fun: null, logs: [], logF: '', logQ: '', songs: null, cmdTab: 'yours', botlog: null };
 
-const PAGES = [
-  ['home', 'Home', 'Status and setup'], ['commands', 'Commands', 'What the bot replies'], ['mod', 'Mod tools', 'Spam, logs, regulars'],
-  ['fun', 'Fun', 'Giveaways, counters, polls'], ['auto', 'Timers & alerts', 'Auto messages, go-live'], ['songs', 'Song requests', 'Queue and limits'],
-  ['page', 'Your page', 'What viewers see'],
+// v0.3.10: the same places and colours as the app. Features opens Commands, Fun, Auto messages and Song requests, like the app's feature panels.
+const IC = {
+  home: '<path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/>',
+  features: '<rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/>',
+  mod: '<path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z"/>',
+  logs: '<path d="M5 5h14v10H9l-4 4z"/><path d="M9 9h6M9 12h4"/>',
+  page: '<circle cx="12" cy="12" r="8"/><path d="M4 12h16M12 4c2.5 2.5 2.5 13.5 0 16M12 4c-2.5 2.5-2.5 13.5 0 16"/>',
+  commands: '<path d="M8 9l-3 3 3 3M16 9l3 3-3 3M13 6l-2 12"/>',
+  fun: '<path d="M5 10h14v9H5zM4 7h16v3H4zM12 7v12M12 7c-1.5-3-5-3-5-1s3 1 5 1c2 0 5 1 5-1s-3.5-2-5 1"/>',
+  auto: '<circle cx="12" cy="13" r="7"/><path d="M12 9v4l2.5 2M9 3h6"/>',
+  songs: '<path d="M9 18V6l11-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/>',
+  filter: '<path d="M4 5h16l-6 7v6l-4 2v-8z"/>', star: '<path d="M12 4l2.4 5 5.4.7-4 3.7 1 5.4L12 16.3 7.2 18.8l1-5.4-4-3.7 5.4-.7z"/>',
+  vote: '<path d="M7 11l4 4 7-8"/><rect x="3" y="3" width="18" height="18" rx="4"/>', gift: '<rect x="4" y="9" width="16" height="11" rx="2"/><path d="M4 9h16M12 9v11M12 9c-2-4-6-4-6-1.5S10 9 12 9c2 0 6 .5 6-1.5S14 5 12 9"/>',
+  count: '<path d="M8 4v16M16 4v16M4 9h16M4 15h16"/>', quote: '<path d="M7 7h4v4c0 3-2 5-4 5M14 7h4v4c0 3-2 5-4 5"/>', queue: '<path d="M4 6h16M4 12h16M4 18h10"/>',
+  poll: '<path d="M5 20V10M12 20V4M19 20v-7"/>', heart: '<path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"/>',
+  live: '<circle cx="12" cy="12" r="3"/><path d="M6.3 6.3a8 8 0 0 0 0 11.4M17.7 6.3a8 8 0 0 1 0 11.4"/>', ad: '<rect x="3" y="6" width="18" height="12" rx="2"/><path d="M8 15l2-6 2 6M8.7 13h2.6M15 9v6h1a2 2 0 0 0 2-2v-2a2 2 0 0 0-2-2z"/>',
+  search: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>', back: '<path d="M15 6l-6 6 6 6"/>',
+};
+const icon = k => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${IC[k] || ''}</svg>`;
+const PAGES = [      // [key, name, colour, in the menu]
+  ['home', 'Home', '#A78BFA', 1], ['features', 'Features', '#A78BFA', 1], ['mod', 'Mod tools', '#FF5CAA', 1], ['logs', 'Chat logs', '#22D3EE', 1], ['page', 'Your page', '#B8B2CC', 1],
+  ['commands', 'Commands', '#A78BFA'], ['fun', 'Fun', '#FBBF24'], ['auto', 'Auto messages', '#34D399'], ['songs', 'Song requests', '#F472B6'],
 ];
+const UNDER = { commands: 'features', fun: 'features', auto: 'features', songs: 'features' };       // opened from Features: Features stays lit in the menu
 
 async function api(path, body) {
   const sep = path.includes('?') ? '&' : '?';
@@ -84,9 +103,13 @@ async function load() {
 function route() {
   const p = location.hash.slice(1);
   S.page = PAGES.some(x => x[0] === p) ? p : 'home';
-  $('#menu').innerHTML = PAGES.map(([k, l, s]) => `<a class="nav" href="#${k}"${k === S.page ? ' aria-current="page"' : ''}><span>${l}</span><small>${s}</small></a>`).join('');
+  const lit = UNDER[S.page] || S.page;
+  const menu = PAGES.filter(x => x[3]);
+  $('#menu').innerHTML = menu.map(([k, l, c]) => `<a class="nav" href="#${k}" style="--c:${c}" title="${l}"${k === lit ? ' aria-current="page"' : ''}><i class="ic">${icon(k)}</i><span>${l}</span></a>`).join('');
+  $('#tabbar').innerHTML = menu.map(([k, l, c]) => `<a href="#${k}" style="--c:${c}"${k === lit ? ' aria-current="page"' : ''}>${icon(k)}<span>${l.replace('Chat logs', 'Logs').replace('Mod tools', 'Mod').replace('Your page', 'Page')}</span></a>`).join('');
   if (S.page === 'fun' && !S.fun) loadFun();
-  if (S.page === 'mod' && !S.logs.length) loadLogs();
+  if (S.page === 'logs' && !S.logs.length) loadLogs();
+  if (S.page === 'home') loadBotLog();
   if (S.page === 'songs' && !S.songs) loadSongs();
   draw();
   scrollTo(0, 0);
@@ -94,12 +117,13 @@ function route() {
 async function loadFun() { S.fun = await api('fun'); draw(); }
 async function loadLogs() { const d = await api('logs?q=' + encodeURIComponent(S.logQ) + '&f=' + S.logF); S.logs = d.logs || []; draw(); }
 async function loadSongs() { S.songs = await api('songs'); draw(); }
+async function loadBotLog() { const d = await api('logs?f=flagged&n=8').catch(() => null); S.botlog = (d && d.logs) || []; if (S.page === 'home') draw(); }
 setInterval(() => { if (document.hidden) return; if (S.page === 'fun') loadFun(); if (S.page === 'songs') loadSongs(); }, 5000);
 // keep Home's status fresh (live, app open or closed) without losing what someone is typing
 async function refreshInfo() {
   if (document.hidden || !S.info || S.page !== 'home' || saveT && document.activeElement && document.activeElement.matches('input,textarea')) return;
   const d = await api('channel').catch(() => null);
-  if (d && d.ok) { S.info = { ...d, cfg: S.info.cfg }; draw(); }
+  if (d && d.ok) { S.info = { ...d, cfg: S.info.cfg }; loadBotLog(); }
 }
 setInterval(refreshInfo, 20000);
 addEventListener('focus', refreshInfo);
@@ -111,17 +135,28 @@ const seg = (key, cur, opts, label) => `<div class="seg" role="radiogroup" aria-
 const get = (path) => path.split('.').reduce((o, k) => o == null ? o : o[k], S.cfg);
 function set(path, v) { const ks = path.split('.'); let o = S.cfg; for (const k of ks.slice(0, -1)) o = o[k] = o[k] || {}; o[ks.at(-1)] = v; }
 const owner = () => S.info && S.info.role === 'owner';
-const head = (t, sub) => `<header><h1>${t}</h1>${sub ? `<p class="sub">${sub}</p>` : ''}</header>`;
+const head = (t, sub) => (S.info && S.info.app && S.cfg.on && !S.cfg.paused ? `<div class="banner">${icon('live')}<span><b>The Yappi app is open on your PC, so the app is running your chat.</b> The web bot rests until the app closes, so nothing replies twice. Changes here still save.</span></div>` : '') +
+  `<header>${UNDER[S.page] ? `<a class="back" href="#features">${icon('back')} Features</a>` : ''}<h1>${t}</h1>${sub ? `<p class="sub">${sub}</p>` : ''}</header>`;
+const ago = t => { const m = Math.round((Date.now() - t) / 60000); return m < 1 ? 'now' : m < 60 ? m + 'm' : m < 1440 ? Math.floor(m / 60) + 'h' : Math.floor(m / 1440) + 'd'; };
+const dur = t => { const m = Math.max(0, Math.floor((Date.now() - t) / 60000)); return m < 60 ? m + ' min' : Math.floor(m / 60) + 'h ' + (m % 60) + 'm'; };
 
 // ---------------------------------------------------------------- pages
-const FEATS = [
-  ['Commands', '!discord, !socials and more', 'commands', 'cmdsOn'], ['Spam filters', 'Links, caps, symbols, banned words', 'mod', 'filters.on'],
-  ['Regulars & !permit', 'Trusted viewers skip the filters', 'mod', 'permit'], ['Votekick', 'Chat votes to time out a troll', 'mod', 'votekick'],
-  ['Giveaways', 'Viewers type !join, you pick a winner', 'fun', 'giveaway.on'], ['Counters', 'Deaths, wins, anything you count', 'fun', 'countersOn'],
-  ['Quotes', 'Save funny moments with !quote', 'fun', 'builtins.quote'], ['Viewer queue', 'Viewers line up to play with you', 'fun', 'queue.on'],
-  ['Chat thank-yous', 'Thanks follows, subs and raids in chat', 'auto', 'thanksOn'], ['Timers', 'Reminders that post on their own', 'auto', 'timersOn'],
-  ['Go-live post', 'Tells your Discord when you go live', 'auto', 'golive.on'], ['Song requests', '!sr with a backup playlist', 'songs', 'songs.on'],
-  ['Your page', 'yappi.uk/c/you for viewers', 'page', 'page.on'],
+const FEATS = [      // [section, name, what it does, page, switch, icon, colour]
+  ['In chat', 'Commands', '!discord, !socials, !lurk and your own', 'commands', 'cmdsOn', 'commands', '#A78BFA'],
+  ['In chat', 'Spam filters', 'Links, caps, symbols and banned words', 'mod', 'filters.on', 'filter', '#FF5CAA'],
+  ['In chat', 'Regulars & !permit', 'Trusted viewers skip the filters', 'mod', 'permit', 'star', '#FF5CAA'],
+  ['In chat', 'Votekick', 'Chat votes to time out a troll', 'mod', 'votekick', 'vote', '#FF5CAA'],
+  ['Fun', 'Giveaways', 'Viewers type !join, you pick a winner', 'fun', 'giveaway.on', 'gift', '#FBBF24'],
+  ['Fun', 'Counters', 'Deaths, wins, anything you count', 'fun', 'countersOn', 'count', '#FBBF24'],
+  ['Fun', 'Quotes', 'Save funny moments with !quote', 'fun', 'builtins.quote', 'quote', '#FBBF24'],
+  ['Fun', 'Viewer queue', 'Viewers line up to play with you', 'fun', 'queue.on', 'queue', '#FBBF24'],
+  ['Fun', 'Polls & predictions', 'Twitch polls started from here', 'fun', '', 'poll', '#FBBF24'],
+  ['Auto messages', 'Thank-yous in chat', 'Thanks follows, subs and raids', 'auto', 'thanksOn', 'heart', '#34D399'],
+  ['Auto messages', 'Timers', 'Reminders that post on their own', 'auto', 'timersOn', 'auto', '#34D399'],
+  ['Auto messages', 'Go-live post', 'Tells your Discord when you go live', 'auto', 'golive.on', 'live', '#34D399'],
+  ['Auto messages', 'Ads', 'Runs ads and warns chat first', 'auto', '', 'ad', '#34D399'],
+  ['Music', 'Song requests', '!sr with a backup playlist', 'songs', 'songs.on', 'songs', '#F472B6'],
+  ['Music', 'Your page', 'yappi.uk/c/you for viewers', 'page', 'page.on', 'page', '#B8B2CC'],
 ];
 const PACKS = {
   chill: c => { c.filters = { ...c.filters, level: 'relaxed', caps: false, repeats: false, symbols: true, emotes: false, long: false, lang: false };
@@ -133,37 +168,67 @@ const PACKS = {
 };
 
 function home() {
-  const i = S.info, c = S.cfg;
+  const i = S.info, c = S.cfg, st = i.stream;
   const resting = i.app, off = !c.on || c.paused;
   const dot = off ? 'grey' : resting ? 'amber' : '';
-  const title = off ? (c.paused ? 'Bot is paused' : 'Bot is off') : resting ? 'The app has taken over' : 'Web bot is running';
-  const text = off ? 'Nothing is replying in your chat right now.' : resting ? 'Yappi is open on your PC, so the app runs your chat. The web bot rests so nothing replies twice.' : 'Working in your chat 24/7, even with your PC off.';
+  const title = off ? (c.paused ? 'Bot is paused' : 'Bot is off') : resting ? 'The app is running your chat' : 'Web bot is running';
+  const text = off ? 'Nothing is replying in your chat right now.' : resting ? 'Yappi is open on your PC, so the app replies. The web bot rests so nothing replies twice.' : 'Working in your chat 24/7, even with your PC off.';
   const steps = [true, !!i.bot && i.subsOk !== false, !!c.pack];
   const done = steps.filter(Boolean).length;
-  return head(`Hey ${esc(S.me.login)}`, `twitch.tv/${esc(i.login)} · ${i.live ? 'Live now' : 'Offline'}${i.role === 'mod' ? ' · you\'re a mod here' : ''}`) +
-  (done < 3 && owner() ? `<section class="card hi"><div class="head"><h2>Get set up in 1 minute</h2><span style="color:#c4b5fd;font-size:13px">${done} of 3 done</span></div>
+  let hide = false; try { hide = localStorage.getItem('yd_setup_' + i.uid) === '1'; } catch (e) {}
+  const EV = { follow: '💜', subscribe: '⭐', message: '⭐', gift: '🎁', cheer: '💎', raid: '🚀' };
+  const evs = (i.events || []).slice(0, 7), bl = (S.botlog || []).slice(0, 7);
+  return head(`Hey ${esc(S.me.login)}`, `twitch.tv/${esc(i.login)}${i.role === 'mod' ? ' · you\'re a mod here' : ''}`) +
+  (done < 3 && owner() && !hide ? `<section class="card hi"><div class="head"><h2>Get set up in 1 minute</h2><span style="color:#C4B5FD;font-size:13px">${done} of 3 done</span>
+      <button class="btn link r" data-hidesetup style="min-height:30px">Hide</button></div>
     <div class="bar"><i style="width:${done / 3 * 100}%"></i></div>
     <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px">
       <div class="item">✓ Signed in with Twitch</div>
-      <div class="item">${steps[1] ? '✓ Yappibot joined your chat' : `Yappibot couldn't join yet <button class="btn soft r" data-do="resubscribe" style="min-height:34px;margin-left:auto">Try again</button>`}</div>
+      <div class="item">${steps[1] ? '✓ Yappibot joined your chat' : `Yappibot couldn't join yet <button class="btn soft r sm" data-do="resubscribe" style="margin-left:auto">Try again</button>`}</div>
       <div class="item" style="flex-wrap:wrap">${steps[2] ? '✓ Starter pack picked' : 'Pick a starter pack'}</div>
     </div>
     <div class="field"><span class="lb">Starter packs switch on the right things for you. You can change anything later.</span>
     ${seg('pack', c.pack, [['chill', 'Chill', 'Music, relaxed filters'], ['gaming', 'Gaming', 'Counters, play with viewers'], ['chatting', 'Just chatting', 'Quotes, songs, giveaways']], 'Starter pack')}</div></section>` : '') +
-  `<section class="grid" aria-label="Bot status">
-    <div class="card"><div class="head"><span class="dot ${dot}"></span><b>${title}</b></div><p class="muted" style="margin:0;line-height:1.5">${text}</p>
-      ${owner() ? `<div class="row" style="gap:8px"><button class="btn ghost" data-toggle="paused">${c.paused ? 'Resume bot' : 'Pause bot'}</button></div>` : ''}</div>
-    <div class="card"><span class="lb">Last 24 hours</span><b style="font-size:18px">${i.stats.msgs} messages · ${i.stats.chatters} chatters</b>
-      <span class="muted" style="font-size:13px">Spam stopped: <b style="color:#86efac">${i.stats.stopped}</b></span>
+  `<section class="hero" aria-label="Right now">
+    <div class="card ${st ? 'hi' : ''}"><div class="head"><span class="dot ${st ? 'live' : 'grey'}"></span><b>${st ? 'Live now' : 'Offline'}</b>${st ? `<span class="tiny r">for ${dur(st.since)}</span>` : ''}</div>
+      ${st ? `<div class="stats" style="grid-template-columns:repeat(2,1fr)"><div class="stat"><span class="v">${st.viewers ?? '–'}</span><span class="k">watching</span></div>
+        <div class="stat"><span class="v">${dur(st.since)}</span><span class="k">live for</span></div></div>
+        <span class="muted" style="font-size:13px;line-height:1.45">${esc(st.title || '')}${st.game ? ` · <b style="color:var(--dim2)">${esc(st.game)}</b>` : ''}</span>`
+      : `<span class="muted" style="font-size:13px;line-height:1.5">When you go live, how long you've been on, viewers, title and game show here.</span>`}</div>
+    <div class="card"><div class="head"><span class="dot ${dot}"></span><b>${title}</b></div><p class="muted" style="margin:0;line-height:1.5;font-size:13px">${text}</p>
+      ${owner() ? `<div class="row" style="gap:8px"><button class="btn ghost sm" data-toggle="paused">${c.paused ? 'Resume bot' : 'Pause bot'}</button></div>` : ''}</div>
+    <div class="card"><span class="cap">Last 24 hours</span><div class="stats"><div class="stat"><span class="v">${i.stats.msgs}</span><span class="k">messages</span></div>
+      <div class="stat"><span class="v">${i.stats.chatters}</span><span class="k">chatters</span></div><div class="stat"><span class="v" style="color:#86EFAC">${i.stats.stopped}</span><span class="k">spam stopped</span></div></div>
       <span class="tiny">Bot account: ${esc(i.bot || 'not set up yet')}</span></div>
-    <div class="card"><span class="lb">Mods</span><span class="muted" style="font-size:13px;line-height:1.5">Every Twitch mod of your channel can sign in and help, on a computer or their phone.</span>
-      <a href="/dash/mod.html?c=${i.uid}" style="font-weight:600;font-size:13px">Open mod controls (phone)</a></div>
   </section>
-  <section class="field"><div class="head"><h2>Everything in one place</h2><span class="tiny">Flip a switch to turn it on. Tap the name to change it.</span></div>
-  <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px">
-  ${FEATS.map(([n, t, pg, key]) => `<div class="feat"><div style="flex:1;min-width:0"><a href="#${pg}">${n}</a><span>${t}</span></div>${sw(get(key) !== false, key, 'Turn ' + n + ' on or off')}</div>`).join('')}
-  <div class="feat"><div style="flex:1;min-width:0"><a href="#mod">Chat logs</a><span>Kept for 7 days, always on</span></div></div>
-  </div></section>`;
+  <section class="card"><div class="head"><h2>Quick actions</h2><span class="tiny r">They work straight away in your chat</span></div>
+    <form data-modform class="quick"><label class="sr" for="mUser">Twitch name</label><input class="in" id="mUser" placeholder="Twitch name" style="flex:1 1 180px;width:auto">
+      <button type="button" class="btn" data-mod="shoutout">Shoutout</button><button type="button" class="btn soft" data-mod="timeout">Time out</button></form>
+    <div class="quick">${owner() ? `<button class="btn ghost sm" data-do="ad">Run a 60s ad</button>` : ''}
+      <button class="btn ghost sm" data-do="clear">Clear chat</button><a class="btn ghost sm" style="display:inline-flex;align-items:center;text-decoration:none" href="/dash/mod.html?c=${i.uid}">Phone mod controls</a></div></section>
+  <section class="grid">
+    <div class="card"><div class="head"><h2>Just happened</h2><span class="tiny r">Follows, subs, bits and raids</span></div>
+      <div class="feed">${evs.map(e => `<div class="ev"><span class="e">${EV[e.kind] || '✨'}</span><span class="x">${esc(e.text)}</span><span class="w">${ago(e.at)}</span></div>`).join('') || '<p class="muted" style="margin:0">Nothing yet. New follows, subs and raids show here.</p>'}</div></div>
+    <div class="card"><div class="head"><h2>What the bot did</h2><a class="r tiny" href="#logs" data-logs-bot>See all</a></div>
+      <div class="feed">${S.botlog === null ? '<p class="muted" style="margin:0">Loading…</p>' : bl.map(l => `<div class="ev"><span class="e">${l.tag ? '🛡️' : '💬'}</span><span class="x">${l.tag ? `<b>${esc(l.tag)}</b> ${esc(l.user)}: ` : ''}${esc(l.msg)}</span><span class="w">${ago(l.at)}</span></div>`).join('') || '<p class="muted" style="margin:0">Nothing yet. Replies, thank-yous and spam it stopped show here.</p>'}</div></div>
+  </section>`;
+}
+
+function features() {
+  const c = S.cfg, on = FEATS.filter(f => f[4] && get(f[4]) !== false).length, all = FEATS.filter(f => f[4]).length;
+  const secs = [...new Set(FEATS.map(f => f[0]))];
+  return head('Features', `${on} of ${all} on. Flip a switch, or click a feature to change how it works.`) + secs.map(sec => `<div class="sect">${sec}</div>
+    <div class="tiles">${FEATS.filter(f => f[0] === sec).map(([, n, t, pg, key, ic, col]) => { const isOn = !key || get(key) !== false;
+      return `<a class="tile${isOn ? '' : ' off'}" href="#${pg}" data-go="${n}" style="--c:${col}"><i class="ic">${icon(ic)}</i><span class="t"><b>${n}</b><span>${t}</span></span>${key ? sw(isOn, key, 'Turn ' + n + ' on or off') : ''}</a>`; }).join('')}</div>`).join('') +
+    `<p class="tiny">Chat logs are always on and kept for 7 days. AI chat, alerts and overlays are in the <a href="/download">Windows app</a>.</p>`;
+}
+
+function logs() {
+  return head('Chat logs', 'Everything said in your chat for the last 7 days, and everything the bot did.') + `<section class="card"><div class="head">
+      <div class="tabs">${[['', 'Everything'], ['flagged', 'What the bot did'], ['deleted', 'Deleted'], ['mod', 'Time outs and bans']].map(([k, l]) => `<button data-logf="${k}" aria-selected="${S.logF === k}">${l}</button>`).join('')}</div>
+      <label class="sr" for="logQ">Search chat logs</label><input class="in r" id="logQ" placeholder="Search a name or word" value="${esc(S.logQ)}" style="width:240px;max-width:100%"></div>
+    <div>${S.logs.map(l => `<div class="log"><span class="tm">${new Date(l.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false })}</span><span class="u">${esc(l.user)}</span>
+      <span class="m"${l.tag.startsWith('Deleted') || l.tag.startsWith('Timed') ? ' style="text-decoration:line-through"' : ''}>${esc(l.msg)}</span><span class="tg">${esc(l.tag)}</span></div>`).join('') || '<p class="muted">Nothing yet. Messages show here once Yappibot is in your chat.</p>'}</div></section>`;
 }
 
 function commands() {
@@ -209,12 +274,7 @@ function mod() {
       <div>${FL.map(([k, n, w, a]) => `<div class="item" style="background:none;padding:10px 0;border-top:1px solid #241f33;border-radius:0"><div class="t"><b>${n}</b><span>${w}</span></div>
         <span style="font-size:12.5px;color:#c4b5fd">${f[k] ? a : ''}</span>${sw(f[k], 'filters.' + k, 'Turn the ' + n + ' filter on or off')}</div>`).join('')}</div>
       <p class="tiny" style="margin:0">First time: a friendly warning. Again within 10 minutes: a time out (1 min, or 5 min on Strict). Mods, VIPs and regulars are never filtered.</p></section>
-    <section class="card"><div class="head"><h2>Chat logs</h2><label class="sr" for="logQ">Search chat logs</label>
-      <input class="in r" id="logQ" placeholder="Search a name or word" value="${esc(S.logQ)}" style="width:220px"></div>
-      <div class="tabs">${[['', 'Everything'], ['deleted', 'Deleted only'], ['mod', 'Time outs and bans'], ['flagged', 'Anything the bot did']].map(([k, l]) => `<button data-logf="${k}" aria-selected="${S.logF === k}">${l}</button>`).join('')}</div>
-      <div>${S.logs.map(l => `<div class="log"><span class="tm">${new Date(l.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false })}</span><span class="u">${esc(l.user)}</span>
-        <span class="m"${l.tag.startsWith('Deleted') || l.tag.startsWith('Timed') ? ' style="text-decoration:line-through"' : ''}>${esc(l.msg)}</span><span class="tg">${esc(l.tag)}</span></div>`).join('') || '<p class="muted">Nothing yet. Messages show here once Yappibot is in your chat.</p>'}</div>
-      <span class="tiny">Kept for 7 days.</span></section>
+    <a class="card" href="#logs" style="text-decoration:none;color:inherit;flex-direction:row;align-items:center"><i class="ic" style="color:#22D3EE">${icon('logs')}</i><span style="flex:1"><b>Chat logs</b><span class="tiny" style="display:block">Search everything said, and see what the bot removed</span></span><span class="muted">›</span></a>
   </div>
   <div style="flex:1 1 320px;min-width:0;display:flex;flex-direction:column;gap:16px">
     <section class="card"><h2>Banned words</h2><div class="chips">${(c.banned || []).map((w, i) => `<span class="chip">${esc(w)}<button data-rm="banned" data-i="${i}" aria-label="Remove ${esc(w)}">✕</button></span>`).join('')}</div>
@@ -274,7 +334,7 @@ function fun() {
 
 function auto() {
   const c = S.cfg, th = c.thanks;
-  return head('Timers & alerts', 'Messages the bot posts on its own.') + `<div class="grid">
+  return head('Auto messages', 'Messages the bot posts on its own: thank-yous, timers, ads and your go-live post.') + `<div class="grid">
   <section class="card"><div class="head"><h2>Timers</h2><button class="btn r" data-add="timer" style="min-height:36px">New timer</button></div>
     ${c.timers.map((t, i) => `<div class="item" style="flex-direction:column;align-items:stretch;gap:8px"><div class="head"><input class="in" style="flex:1;min-height:36px;font-weight:600" data-tm="${i}" data-f="name" value="${esc(t.name)}" aria-label="Timer name">
         ${sw(t.on !== false, 'timers.' + i + '.on', 'Turn ' + t.name + ' on or off')}<button class="btn link" data-rmtm="${i}" aria-label="Delete ${esc(t.name)}">✕</button></div>
@@ -339,15 +399,68 @@ function draw() {
   if (!S.info) return;
   const m = $('#main');
   const keep = document.activeElement && document.activeElement.id;
-  m.innerHTML = ({ home, commands, mod, fun, auto, songs, page: pageView })[S.page]();
+  m.innerHTML = ({ home, features, logs, commands, mod, fun, auto, songs, page: pageView })[S.page]();
+  if (S.flash) { const want = S.flash; S.flash = ''; const h = [...m.querySelectorAll('h2,.tile b,.item b')].find(x => x.textContent.trim().toLowerCase().startsWith(want.toLowerCase()));
+    const box = h && (h.closest('.card,.tile,.item') || h); if (box) { box.scrollIntoView({ block: 'center' }); box.classList.add('flash'); } }
   if (keep && document.getElementById(keep)) { const el = document.getElementById(keep); el.focus(); if (el.setSelectionRange && el.value !== undefined) { const n = el.value.length; try { el.setSelectionRange(n, n); } catch (e) {} } }
 }
+
+// ---------------------------------------------------------------- search, like Ask Yappi in the app: type and jump to the setting
+const FIND = [      // [what, page, part to light up, more words]
+  ['Starter packs', 'home', 'Get set up', 'setup chill gaming chatting'], ['Pause the bot', 'home', 'Web bot', 'stop resume off quiet'],
+  ['Shoutout', 'home', 'Quick actions', 'so time out ban clear chat ad'], ['Just happened', 'home', 'Just happened', 'follows subs raids events'],
+  ['Your commands', 'commands', '', 'command reply !discord !socials !lurk'], ['Built-in commands', 'commands', '', '!so !quote !sr !top twitch shoutout message'],
+  ['Spam filters', 'mod', 'How strict', 'links caps symbols repeats emotes strict relaxed'], ['Banned words', 'mod', 'Banned words', 'slurs words block'],
+  ['Regulars', 'mod', 'Regulars', 'trusted viewers'], ['!permit', 'mod', '!permit', 'allow link'], ['Votekick', 'mod', 'Votekick', 'troll vote'],
+  ['Quick mod actions', 'mod', 'Quick mod actions', 'ban time out clear'], ['Chat logs', 'logs', '', 'history search deleted messages'],
+  ['Giveaway', 'fun', 'Giveaway', '!join prize winner raffle'], ['Counters', 'fun', 'Counters', 'deaths wins !death'], ['Viewer queue', 'fun', 'Play with viewers', 'queue play !queue'],
+  ['Polls & predictions', 'fun', 'Polls', 'poll prediction vote'], ['Quotes', 'fun', 'Quotes', '!quote'],
+  ['Timers', 'auto', 'Timers', 'follow reminder discord link every'], ['Thank-yous in chat', 'auto', 'Thank-yous', 'follow sub gift raid bits donation thanks'],
+  ['Ads', 'auto', 'Ads', 'commercial ad break warn'], ['Go-live post', 'auto', 'Going live', 'discord webhook announce live'],
+  ['Song requests', 'songs', '', '!sr music youtube queue skip'], ['Backup playlist', 'songs', 'Backup playlist', 'youtube playlist'], ['Song rules', 'songs', 'Rules', 'length per person'],
+  ['Your page', 'page', '', 'viewer page link commands'],
+];
+let hits = [], hl = 0;
+function findDraw() {
+  const q = $('#q').value.trim().toLowerCase(), box = $('#results');
+  if (!q) { box.classList.remove('on'); return; }
+  const words = q.split(/\s+/);
+  hits = FIND.map(f => { const hay = (f[0] + ' ' + f[3]).toLowerCase(); let sc = 0; for (const w of words) { if (f[0].toLowerCase().includes(w)) sc += 3; else if (hay.includes(w)) sc += 1; else return null; } return [sc, f]; })
+    .filter(Boolean).sort((a, b) => b[0] - a[0]).slice(0, 7).map(x => x[1]);
+  hl = 0;
+  box.innerHTML = hits.map((f, n) => `<button type="button" role="option" data-hit="${n}"${n === hl ? ' class="hl"' : ''}><b>${esc(f[0])}</b><small>${esc((PAGES.find(p => p[0] === f[1]) || [])[1] || '')}</small></button>`).join('') || '<p>Nothing found. Try another word.</p>';
+  box.classList.add('on');
+}
+function findGo(n) {
+  const f = hits[n]; if (!f) return;
+  $('#q').value = ''; $('#results').classList.remove('on'); $('#q').blur();
+  if (f[1] === 'commands') S.cmdTab = /built/i.test(f[0]) ? 'built' : 'yours';
+  S.flash = f[2];
+  if (location.hash.slice(1) === f[1]) draw(); else location.hash = f[1];
+}
+$('#q').addEventListener('input', findDraw);
+$('#q').addEventListener('keydown', e => {
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); hl = (hl + (e.key === 'ArrowDown' ? 1 : -1) + hits.length) % Math.max(1, hits.length); $('#results').querySelectorAll('button').forEach((b, n) => b.classList.toggle('hl', n === hl)); }
+  if (e.key === 'Enter') { e.preventDefault(); findGo(hl); }
+  if (e.key === 'Escape') { $('#q').value = ''; findDraw(); }
+});
+$('#results').addEventListener('mousedown', e => { const b = e.target.closest('[data-hit]'); if (b) { e.preventDefault(); findGo(+b.dataset.hit); } });
+$('#q').addEventListener('blur', () => setTimeout(() => $('#results').classList.remove('on'), 120));
+addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); if (document.body.classList.contains('folded')) foldSet(false); $('#q').focus(); } });
+// the side menu folds to icons, like the app (remembered)
+function foldSet(on) { document.body.classList.toggle('folded', on); try { localStorage.setItem('yd_fold', on ? '1' : ''); } catch (e) {} $('#fold').setAttribute('aria-label', on ? 'Open the menu' : 'Fold the menu'); }
+try { if (localStorage.getItem('yd_fold') === '1') foldSet(true); } catch (e) {}
+$('#fold').addEventListener('click', () => foldSet(!document.body.classList.contains('folded')));
+$('#searchIc').addEventListener('click', () => { if (document.body.classList.contains('folded')) { foldSet(false); setTimeout(() => $('#q').focus(), 260); } });
 
 // ---------------------------------------------------------------- clicks and typing
 document.addEventListener('click', async e => {
   const t = e.target.closest('button,a');
   if (!t || !S.cfg) return;
   const c = S.cfg, d = t.dataset;
+  if (d.sw && t.closest('.tile')) e.preventDefault();
+  if (d.hidesetup !== undefined) { try { localStorage.setItem('yd_setup_' + S.info.uid, '1'); } catch (x) {} return draw(); }
+  if (d.logsBot !== undefined) { S.logF = 'flagged'; S.logs = []; return; }
   if (d.sw) {
     if (d.sw === 'cmd.on') { c.commands[S.sel].on = t.getAttribute('aria-pressed') !== 'true'; return changed(); }
     set(d.sw, t.getAttribute('aria-pressed') !== 'true'); return changed();

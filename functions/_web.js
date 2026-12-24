@@ -699,6 +699,13 @@ export async function onEvent(env, type, ev) {
     return;
   }
   if (type === "stream.offline") { await delState(env, uid, "live"); return; }
+  {     // the "Just happened" list on the dashboard's Home (kept even when the app is the one replying)
+    const t = { "channel.follow": () => `${ev.user_name} followed`, "channel.subscribe": () => ev.is_gift ? "" : `${ev.user_name} subscribed`,
+      "channel.subscription.message": () => `${ev.user_name} resubscribed`, "channel.subscription.gift": () => `${ev.is_anonymous ? "Someone" : ev.user_name} gifted ${ev.total} subs`,
+      "channel.cheer": () => `${ev.is_anonymous ? "Someone" : ev.user_name} cheered ${ev.bits} bits`, "channel.raid": () => `${ev.from_broadcaster_user_name} raided with ${ev.viewers}` }[type];
+    const text = t && t();
+    if (text) { const list = await getState(env, uid, "events", []); list.unshift({ at: now(), text, kind: type.split(".").pop() }); await setState(env, uid, "events", list.slice(0, 25)); }
+  }
   if (!cfg.on || cfg.paused || now() - ch.app_seen < 150000) return;
   const th = cfg.thanks;
   const send = async (k, ctx) => { if (cfg.thanksOn !== false && th[k] && th[k].on) await say(env, uid, await fill(env, ch, th[k].msg, ctx)); };

@@ -2,22 +2,28 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0B0A12">
 <title>Yappi dashboard</title>
 <link rel="icon" href="/buddy.svg">
-<link rel="stylesheet" href="/dash/dash.css">
+<link rel="preload" href="/space-700.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/dash/dash.css?v=2">
 </head>
 <body>
 <div id="app" class="shell">
   <nav class="side" aria-label="Main">
-    <div class="brand"><img class="logo-img" src="/buddy.svg" alt="" width="36" height="36"><b>Yappi</b><span class="pill">Web</span></div>
+    <div class="brand"><img class="logo-img" src="/buddy.svg" alt="" width="34" height="34"><b>Yappi</b><span class="pill">WEB</span>
+      <button type="button" class="fold" id="fold" aria-label="Fold the menu" title="Fold the menu"><svg class="i" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button></div>
+    <div class="search"><svg class="i" viewBox="0 0 24 24" id="searchIc"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+      <label class="sr" for="q">Search settings</label><input id="q" type="search" placeholder="Search settings…" autocomplete="off"><div class="results" id="results" role="listbox"></div></div>
     <div id="chPick"></div>
     <div id="menu"></div>
     <div class="getapp"><b>Get the full app</b><span>AI chat, overlays and alerts live in the Windows app.</span><a href="/download">Download Yappi</a></div>
   </nav>
   <main id="main" class="main"><p class="muted">Loading…</p></main>
 </div>
+<nav id="tabbar" aria-label="Main (phone)"></nav>
 <div id="toast" role="status" aria-live="polite"></div>
-<script src="/dash/dash.js"></script>
+<script src="/dash/dash.js?v=2"></script>
 </body>
 </html>
