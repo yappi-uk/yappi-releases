@@ -262,10 +262,17 @@ export async function allowed(env, login) {
   return !!t && t.status === "approved";
 }
 // a denied or removed tester's web bot stops: their access is checked again every 10 minutes
+// the web bot is open to everyone (set WEB_OPEN=0 in Cloudflare to go back to testers only); a denied tester stays out
+export async function webAllowed(env, login) {
+  if (env.WEB_OPEN === "0") return allowed(env, login);
+  if (owners(env).includes(login)) return true;
+  const t = await getTester(env, login);
+  return !(t && t.status === "denied");
+}
 export async function stillAllowed(env, ch) {
   const c = await getState(env, ch.uid, "access", null);
   if (c && now() - c.at < 600000) return c.ok;
-  const ok = await allowed(env, ch.login);
+  const ok = await webAllowed(env, ch.login);
   await setState(env, ch.uid, "access", { ok, at: now() });
   return ok;
 }
@@ -761,6 +768,27 @@ export async function onEvent(env, type, ev) {
 // ------------------------------------------------------------------ subscribe a channel to the events above
 export const STREAMER_SCOPES = "channel:bot channel:manage:broadcast channel:manage:polls channel:manage:predictions channel:edit:commercial " +
   "channel:read:subscriptions bits:read moderation:read channel:manage:moderators channel:read:redemptions";
+// "Delete my data" in Settings: stop the web bot for this channel and remove everything kept about it
+export async function deleteChannel(env, uid) {
+  const b = await botAccount(env);
+  try {     // the bot stops listening: every event subscription for this channel goes
+    let cursor = "";
+    for (let i = 0; i < 5; i++) {
+      const r = await helix(env, "app", "GET", "/eventsub/subscriptions?user_id=" + uid + (cursor ? "&after=" + cursor : ""));
+      if (!r.ok) break;
+      for (const s of r.data.data || []) {
+        const c = s.condition || {};
+        if (c.broadcaster_user_id === uid || c.to_broadcaster_user_id === uid) await helix(env, "app", "DELETE", "/eventsub/subscriptions?id=" + s.id);
+      }
+      cursor = r.data.pagination && r.data.pagination.cursor; if (!cursor) break;
+    }
+  } catch (e) {}
+  try { if (b) await helix(env, uid, "DELETE", `/moderation/moderators?broadcaster_id=${uid}&user_id=${b.user_id}`); } catch (e) {}      // Yappibot stops being a mod
+  await env.WEB.batch(["channels", "tokens", "state", "logs", "users", "entries", "quotes", "songs", "actions", "donations"]
+    .map(t => env.WEB.prepare(`DELETE FROM ${t} WHERE uid=?`).bind(uid)).concat([env.WEB.prepare("DELETE FROM sessions WHERE user_id=?").bind(uid)]));
+  return { ok: true };
+}
+
 export async function subscribeAll(env, uid, origin) {
   const b = await botAccount(env);
   if (!b) return { ok: false, error: "bot not set up" };

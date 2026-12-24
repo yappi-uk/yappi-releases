@@ -77,7 +77,8 @@ function signIn() {
     <p class="muted" style="line-height:1.55;margin:0">Commands, timers and spam filters that run 24/7. Mods can control the stream from their phone.</p>
     <a class="choice" href="/api/web/login?as=streamer"><b>I'm the streamer</b><span>Sign in with Twitch and Yappibot joins your chat.</span></a>
     <a class="choice" href="/api/web/login?as=mod"><b>I'm a mod</b><span>Sign in with Twitch and pick the channel you mod for.</span></a>
-    <p class="tiny">Want AI chat, alerts and overlays? <a href="/download">Get the Windows app</a></p></div></div>`;
+    <p class="tiny">Want AI chat, alerts and overlays? <a href="/download">Get the Windows app</a></p>
+    <p class="tiny">By signing in you agree to the <a href="/terms">Terms</a> and <a href="/privacy">Privacy policy</a>.</p></div></div>`;
 }
 
 // ---------------------------------------------------------------- start
@@ -270,7 +271,11 @@ function settings() {
     <a class="btn" style="display:inline-flex;align-items:center;justify-content:center;text-decoration:none;align-self:flex-start" href="/api/web/login?as=streamer">Sign in again</a></section>` : ''}
   <section class="card"><h2>Your page</h2><p class="muted" style="margin:0;font-size:13px">One link for viewers: commands, the song queue and top chatters.</p><a class="tiny" href="#page">Open Your page settings</a></section>
   <section class="card"><h2>Account</h2><span class="muted" style="font-size:13px">Signed in as <b style="color:var(--text)">${esc(S.me.login)}</b>${i.role === 'mod' ? ` · mod for ${esc(i.login)}` : ''}</span>
-    <div class="row" style="gap:8px"><a class="btn ghost sm" style="display:inline-flex;align-items:center;text-decoration:none" href="/api/web/logout">Sign out</a><a class="btn ghost sm" style="display:inline-flex;align-items:center;text-decoration:none" href="/download">Get the Windows app</a></div></section>
+    <div class="row" style="gap:8px"><a class="btn ghost sm" style="display:inline-flex;align-items:center;text-decoration:none" href="/api/web/logout">Sign out</a><a class="btn ghost sm" style="display:inline-flex;align-items:center;text-decoration:none" href="/download">Get the Windows app</a></div>
+    <span class="tiny"><a href="/privacy">Privacy policy</a> · <a href="/terms">Terms</a> · <a href="mailto:support@yappi.uk">support@yappi.uk</a></span></section>
+  ${owner() ? `<section class="card" style="border-color:#4A1F2C"><h2>Delete my data</h2><p class="muted" style="margin:0;font-size:13px;line-height:1.5">Stops the web bot in your chat, takes mod away from Yappibot and deletes everything kept for <b style="color:var(--text)">${esc(i.login)}</b>: settings, commands, chat logs, viewers, quotes, songs and donations. This can't be undone. The Yappi app on your PC isn't touched.</p>
+    <label class="lb" for="delC">Type <b style="color:var(--text)">${esc(i.login)}</b> to confirm</label><input class="in" id="delC" autocomplete="off" placeholder="${esc(i.login)}">
+    <button class="btn" data-deleteme style="background:#BE123C;align-self:flex-start">Delete everything</button></section>` : ''}
   </div>`;
 }
 
@@ -487,6 +492,7 @@ const FIND = [      // [what, page, part to light up, more words]
   ['Welcome first-timers', 'auto', 'Welcome first-timers', 'welcome new first hello'], ['Raid shoutout', 'auto', 'Thank-yous', 'raid shoutout raiders'],
   ['Channel point rewards', 'auto', 'Channel point rewards', 'redeem points reward redemption'], ['Settings', 'settings', '', 'account sign out bot on off'],
   ['Who can help (mods)', 'settings', 'Who can help', 'mods access team'], ['Sign out', 'settings', 'Account', 'logout log out'],
+  ['Delete my data', 'settings', 'Delete my data', 'remove account gdpr privacy erase'], ['Privacy policy', 'settings', 'Account', 'privacy terms data'],
 ];
 let hits = [], hl = 0;
 function findDraw() {
@@ -533,6 +539,14 @@ document.addEventListener('click', async e => {
   if (d.goSec) { S.flash = d.goSec; return; }
   if (d.add === 'reward') { (c.rewards = c.rewards || []).push({ name: '', reply: '', on: true }); return changed(); }
   if (d.rmrw !== undefined) { c.rewards.splice(+d.rmrw, 1); return changed(); }
+  if (d.deleteme !== undefined) {
+    const v = ($('#delC') || {}).value || '';
+    if (v.trim().toLowerCase() !== String(S.info.login).toLowerCase()) return toast('Type your channel name first');
+    const r = await api('action', { do: 'deleteme', confirm: v.trim() }).catch(() => null);
+    if (r && r.ok) { document.body.innerHTML = '<div class="signin"><div class="box"><h1>All deleted</h1><p class="muted" style="line-height:1.55">Your Yappi web data is gone and Yappibot has stopped in your chat. To also remove Yappi from your Twitch account, go to Twitch › Settings › Connections.</p><a class="btn" style="display:inline-flex;align-items:center;justify-content:center;text-decoration:none" href="/">Back to yappi.uk</a></div></div>'; fetch('/api/web/logout').catch(() => {}); }
+    else toast((r && r.error) || 'Couldn\'t delete. Try again.');
+    return;
+  }
   if (d.hidesetup !== undefined) { try { localStorage.setItem('yd_setup_' + S.info.uid, '1'); } catch (x) {} return draw(); }
   if (d.logsBot !== undefined) { S.logF = 'flagged'; S.logs = []; return; }
   if (d.sw) {

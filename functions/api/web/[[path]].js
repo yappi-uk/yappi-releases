@@ -3,7 +3,7 @@ import { json, limited, fromYappi } from "../../_lib.js";
 import {
   db, channel, channelByLogin, saveCfg, defaults, getState, setState, delState, helix, say, timeout, clearChat, shoutout,
   userByLogin, saveUserToken, botAccount, allowed, subscribeAll, STREAMER_SCOPES, eventsubSecret, hmacHex, onEvent,
-  giveaway, pickWinner, songQueue, nowSong, skipSong, ytPlaylist, received, mergeObj, mergeList, mergeWords, stillAllowed
+  giveaway, pickWinner, songQueue, nowSong, skipSong, ytPlaylist, received, mergeObj, mergeList, mergeWords, stillAllowed, webAllowed, deleteChannel
 } from "../../_web.js";
 
 const now = () => Date.now();
@@ -72,7 +72,7 @@ async function login(env, request, url) {
 
   let mods = [];
   if (as === "streamer") {
-    if (!(await allowed(env, login)))
+    if (!(await webAllowed(env, login)))
       return html("Yappi is in testing", "The web version is open to Yappi testers for now. Apply on the home page and you'll get in once you're approved.", btn("/#apply", "Apply to test"));
     await saveUserToken(env, user_id, { access: tok.access_token, refresh: tok.refresh_token, expires: now() + (tok.expires_in || 3600) * 1000, scopes: tok.scope });
     const had = await env.WEB.prepare("SELECT uid FROM channels WHERE uid=?").bind(user_id).first();
@@ -228,8 +228,14 @@ async function action(env, ch, role, s, d, origin) {
       await received(env, uid, "test", crypto.randomUUID(), "Test donation", 5, "GBP", "This is just a test 💜");
       return { ok: true, app: now() - ch.app_seen < 150000 };
     }
+    case "deleteme": {      // Settings › Delete my data (the streamer only, typed confirmation)
+      if (role !== "owner") return { ok: false, error: "Only the streamer can delete the channel's data" };
+      if (String(d.confirm || "").toLowerCase() !== String(ch.login).toLowerCase()) return { ok: false, error: "Type your channel name to confirm" };
+      return await deleteChannel(env, uid);
+    }
     case "app": {   // music, scenes and other things only the app can do: it picks them up within a few seconds
       if (!["music_toggle", "music_skip", "scene_next", "death_up"].includes(d.what)) return { ok: false };
+      if (d.what === "scene_next" && role !== "owner") return { ok: false, error: "Only the streamer can change scenes" };      // mods never switch scenes
       await env.WEB.prepare("INSERT INTO actions (uid,what,at) VALUES (?,?,?)").bind(uid, d.what, now()).run();
       return { ok: true, app: now() - ch.app_seen < 150000 };
     }

@@ -74,8 +74,8 @@ function draw() {
         ${deaths ? `<button class="qc" data-ctr="${esc(deaths.key)}">${esc(deaths.name)} +1 (${deaths.val})</button>` : ''}
         <button class="qc" data-do="clear">Clear chat</button>
         <button class="qc" data-app="music_toggle">Pause / play music</button><button class="qc" data-app="music_skip">Skip song</button>
-        <button class="qc" data-app="scene_next">Next scene</button>${info.role === 'owner' ? '<button class="qc" data-do="ad">Run an ad</button>' : ''}</div>
-      <p class="tiny" style="margin:0">${info.app ? 'The Yappi app is open: music and scene buttons work.' : 'Music and scene buttons need the Yappi app open on the streamer\'s PC.'}</p></section>`;
+        ${info.role === 'owner' ? '<button class="qc" data-app="scene_next">Next scene</button><button class="qc" data-do="ad">Run an ad</button>' : ''}</div>
+      <p class="tiny" style="margin:0">${info.app ? 'The Yappi app is open: the music buttons work.' : 'Music buttons need the Yappi app open on the streamer\'s PC.'}</p></section>`;
   }
   if (tab === 'chat') h += `<section class="card" style="padding:14px">${logs.slice(0, 80).map(l => `<div class="log"><span class="tm">${new Date(l.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false })}</span><span class="u">${esc(l.user)}</span><span class="m">${esc(l.msg)}</span><span class="tg">${esc(l.tag)}</span></div>`).join('') || '<p class="muted">Nothing yet.</p>'}</section>`;
   if (tab === 'songs') h += `<section class="card" style="padding:14px">${songs && songs.queue.length ? songs.queue.map((s, i) => `<div class="item"><b>${i ? i : '▶'}</b><div class="t"><b>${esc(s.title)}</b><span>${esc(s.by)}</span></div><button class="btn link" data-srm="${s.id}">Remove</button></div>`).join('') : '<p class="muted">No songs.</p>'}
