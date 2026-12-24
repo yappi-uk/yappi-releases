@@ -1,15 +1,30 @@
 {
-    "version":  "0.3.9",
-    "url":  "https://github.com/yappi-uk/yappi-releases/releases/download/v0.3.9/YappiSetup.exe",
+    "version":  "0.3.10",
+    "url":  "https://github.com/yappi-uk/yappi-releases/releases/download/v0.3.10/YappiSetup.exe",
     "notes":  [
-                  "Small fixes and improvements"
+                  "New look: darker purple-black colours, pink highlights and a side menu that folds smoothly to icons",
+                  "Ask Yappi at the top of the menu: find any setting as you type, or ask it to change one for you, like \"make my shoutouts pink\"",
+                  "Feature panels are simpler: the main settings first, then a short list of pages. Nothing was removed",
+                  "Stream editor is now called Overlay: your alerts and everything on your stream in one place",
+                  "Resize like OBS: drag a corner to resize, a side to stretch, Shift to stretch freely and Alt to crop. Everything snaps into place",
+                  "The alert editor has tabs instead of one long page",
+                  "Scenes are easier: everything shows on every scene unless you pick Only some, and you can change it from On your stream with Shows on",
+                  "Music: controls at the top, new looks, Make it your own, and playlists of up to 2,000 songs",
+                  "Home, Viewers, Settings and Chat on screen are tidier and easier to use",
+                  "Chat bot: Personality has its own section, so it\u0027s easier to find",
+                  "The app feels quicker and smoother",
+                  "## Fixed",
+                  "Fixed an issue where some previews didn\u0027t update or got cut off",
+                  "Fixed an issue with alert buttons overlapping",
+                  "Fixed panels getting cut off on smaller windows",
+                  "Fixed a bug with music banner colours"
               ],
     "min_version":  "0.1.12",
     "vpk_feed":  "https://github.com/yappi-uk/yappi-releases",
-    "vpk_setup":  "https://github.com/yappi-uk/yappi-releases/releases/download/v0.3.9/Yappi-win-Setup.exe",
-    "vpk_setup_sha256":  "6c8ca563ce5a1ee1fba26978d9aa7232a744facc5fca7dd8202fbec1163b4abd",
-    "vpk_setup_size":  128594945,
-    "sha256":  "7694605f216e78985d1955a5b58a5ee7070e138030e042e600950b9fd5c844e0",
-    "size":  79789172,
-    "date":  "2026-12-23"
+    "vpk_setup":  "https://github.com/yappi-uk/yappi-releases/releases/download/v0.3.10/Yappi-win-Setup.exe",
+    "vpk_setup_sha256":  "ed083bd3826dda9fa0654e9d94f91d0b355a073409a0155a237878a321a87121",
+    "vpk_setup_size":  128658817,
+    "sha256":  "a2c877f66f65fe1406d40a524796b64d7f23c96e429057067194ad914dd7711e",
+    "size":  79850157,
+    "date":  "2026-12-24"
 }
