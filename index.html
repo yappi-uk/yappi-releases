@@ -10,33 +10,33 @@
 <meta property="og:image" content="https://yappi.uk/og.jpg">
 <meta property="og:url" content="https://yappi.uk">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="theme-color" content="#0b0d12">
+<meta name="theme-color" content="#0B0A12">
 <link rel="icon" href="buddy.svg" type="image/svg+xml">
 <style>
 @font-face { font-family:Outfit; src:url(outfit-700.ttf) format("truetype"); font-weight:700; font-display:swap; }
 @font-face { font-family:Inter; src:url(inter-500.ttf) format("truetype"); font-weight:500; font-display:swap; }
 @font-face { font-family:Inter; src:url(inter-600.ttf) format("truetype"); font-weight:600; font-display:swap; }
 :root {
-  --bg:#0b0d12; --bg2:#10131a; --card:#151922; --line:#232a35; --text:#eef1f6; --dim:#9aa5b4;
-  --violet:#8b5cf6; --pink:#ff5caa; --grad:linear-gradient(135deg,#8b6cff,#ff5caa);
+  --bg:#0B0A12; --bg2:#0D0B16; --card:#15121F; --line:#2A2540; --text:#ECE9F7; --dim:#A29BBC;
+  --violet:#8b5cf6; --pink:#ff5caa; --grad:linear-gradient(135deg,#8B5CF6,#FF5CAA); --hot:#DB2777;
 }
 * { box-sizing:border-box; }
 html { scroll-behavior:smooth; }
 body { margin:0; background:var(--bg); color:var(--text); font:500 16px/1.6 Inter,"Segoe UI",system-ui,sans-serif; -webkit-font-smoothing:antialiased; overflow-x:hidden; }
 a { color:inherit; text-decoration:none; }
 .wrap { max-width:1140px; margin:0 auto; padding:0 24px; }
-h1,h2,h3 { font-family:Outfit,Inter,sans-serif; font-weight:700; letter-spacing:-.02em; margin:0; }
+h1,h2,h3 { font-family:Outfit,Inter,sans-serif; font-weight:700; letter-spacing:-.03em; margin:0; }
 .grad { background:var(--grad); -webkit-background-clip:text; background-clip:text; color:transparent; }
 
 /* glow backdrop */
 .glow { position:absolute; inset:0; pointer-events:none; overflow:hidden; z-index:0; }
 .glow:before, .glow:after { content:""; position:absolute; border-radius:50%; filter:blur(90px); opacity:.55; }
-.glow:before { width:620px; height:520px; left:-160px; top:-140px; background:#3b2a8f; }
-.glow:after { width:560px; height:460px; right:-180px; top:240px; background:#5a1d4a; opacity:.45; }
+.glow:before { width:620px; height:520px; left:-160px; top:-140px; background:#4C1D95; }
+.glow:after { width:560px; height:460px; right:-180px; top:240px; background:#9D174D; opacity:.5; }
 .dots { position:absolute; inset:0; background-image:radial-gradient(rgba(255,255,255,.06) 1px, transparent 1px); background-size:22px 22px; mask-image:linear-gradient(#000,transparent 85%); }
 
 /* nav */
-nav { position:sticky; top:0; z-index:20; backdrop-filter:blur(14px); background:rgba(11,13,18,.72); border-bottom:1px solid rgba(255,255,255,.05); }
+nav { position:sticky; top:0; z-index:20; backdrop-filter:blur(14px); background:rgba(11,10,18,.72); border-bottom:1px solid rgba(255,255,255,.05); }
 nav .wrap { display:flex; align-items:center; gap:28px; height:66px; }
 .logo { display:flex; align-items:center; gap:10px; font:700 24px Outfit,sans-serif; }
 .logo img { width:36px; height:36px; }
@@ -81,13 +81,13 @@ nav .btn { padding:9px 16px; font-size:14px; }
 .pv-tabs { display:flex; flex-wrap:wrap; gap:8px; margin-top:34px; }
 .pv-tabs button { border:1px solid var(--line); background:rgba(255,255,255,.03); color:var(--dim); font:600 14px Inter,sans-serif; padding:10px 16px; border-radius:999px; cursor:pointer; transition:all .15s; }
 .pv-tabs button:hover { color:var(--text); border-color:rgba(139,92,246,.5); }
-.pv-tabs button.on { background:var(--grad); color:#fff; border-color:transparent; box-shadow:0 8px 24px rgba(139,92,246,.3); }
+.pv-tabs button.on { background:var(--hot); color:#fff; border-color:transparent; box-shadow:0 8px 24px rgba(219,39,119,.35); }
 .pv { display:grid; grid-template-columns:1.6fr 1fr; gap:28px; margin-top:22px; align-items:center; }
-.pv .frame { border-radius:16px; overflow:hidden; border:1px solid var(--line); box-shadow:0 30px 80px rgba(0,0,0,.55), 0 0 0 1px rgba(139,92,246,.12); background:#0d1014; }
+.pv .frame { border-radius:16px; overflow:hidden; border:1px solid var(--line); box-shadow:0 30px 80px rgba(0,0,0,.55), 0 0 0 1px rgba(139,92,246,.12); background:#100D19; }
 .pv .frame img { display:block; width:100%; height:auto; transition:opacity .25s; }
 .pv h3 { font-size:26px; margin-bottom:10px; }
 .pv p { color:var(--dim); font-size:16px; margin:0 0 14px; }
-.pv ul { margin:0; padding-left:18px; color:#d5dbe5; font-size:15px; } .pv li { margin:6px 0; }
+.pv ul { margin:0; padding-left:18px; color:#D9D3EC; font-size:15px; } .pv li { margin:6px 0; }
 @media (max-width:900px) { .pv { grid-template-columns:1fr; } }
 
 /* sections */
@@ -110,7 +110,7 @@ section { position:relative; padding:90px 0; }
 .all li { color:var(--dim); font-size:14.5px; padding-left:22px; position:relative; line-height:1.4; }
 .all li:before { content:""; position:absolute; left:2px; top:4px; width:5px; height:10px; border:solid #8B5CF6; border-width:0 2px 2px 0; transform:rotate(45deg); }
 .feat.wide { grid-column:span 2; display:grid; grid-template-columns:1fr 1fr; gap:24px; align-items:center; }
-.chat { background:#0e1117; border:1px solid var(--line); border-radius:14px; padding:14px 16px; font-size:14.5px; line-height:2; }
+.chat { background:#100D19; border:1px solid var(--line); border-radius:14px; padding:14px 16px; font-size:14.5px; line-height:2; }
 .chat b { font-weight:600; }
 .c1 { color:#7dd3fc; } .c2 { color:#fca5a5; } .cy { color:var(--pink); }
 
@@ -121,7 +121,7 @@ section { position:relative; padding:90px 0; }
 .step p { margin:0; color:var(--dim); font-size:15px; }
 
 .tester { position:relative; overflow:hidden; border-radius:26px; align-items:start; border:1px solid rgba(139,92,246,.35); background:radial-gradient(120% 140% at 0% 0%, rgba(124,92,255,.28), transparent 55%), radial-gradient(120% 140% at 100% 100%, rgba(255,92,170,.22), transparent 55%), var(--bg2); padding:56px; display:grid; grid-template-columns:1fr 1fr; gap:40px; }
-.tester ul { margin:18px 0 0; padding:0; list-style:none; color:#d5dbe5; }
+.tester ul { margin:18px 0 0; padding:0; list-style:none; color:#D9D3EC; }
 .tester li { padding-left:28px; position:relative; margin:8px 0; }
 .tester li:before { content:""; position:absolute; left:0; top:7px; width:16px; height:16px; border-radius:50%; background:var(--grad); -webkit-mask:url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><circle cx="8" cy="8" r="8"/></svg>'); }
 .tester li:after { content:""; position:absolute; left:5px; top:10px; width:6px; height:3px; border:solid #fff; border-width:0 0 2px 2px; transform:rotate(-45deg); }
@@ -206,7 +206,7 @@ footer a:hover { color:var(--text); }
     </div>
   </div>
   <div class="wrap shot reveal">
-    <div class="frame"><img src="app.jpg" alt="The Yappi app: every feature as a tile with a switch, and the Alerts settings open on the right with a live preview" width="2400" height="1500"></div>
+    <div class="frame"><img src="app.jpg" alt="The Yappi app: every feature as a tile with a switch, and the Music settings open on the right with a live preview" width="2160" height="1350"></div>
   </div>
 </header>
 
@@ -221,7 +221,7 @@ footer a:hover { color:var(--text); }
     <p class="sec-sub reveal">One click in Yappi sets up your whole Stream Deck: a Yappi profile with folders for raids, shoutouts, music, chat, polls and your OBS scenes, all in Yappi's look. Switch scenes, raid who you follow that's live, shout out who just chatted, and clear chat or time someone out (you pick them from a list) without leaving your game. Goals now celebrate when they're hit and raise themselves, and there are 8 free stream looks for your alerts, chat and more.</p>
     <div class="pv-tabs reveal" role="tablist" id="pvTabs"></div>
     <div class="pv reveal">
-      <div class="frame"><img id="pvImg" src="previews/looks.jpg" alt="" width="1600" height="1000" loading="lazy"></div>
+      <div class="frame"><img id="pvImg" src="previews/ask.jpg" alt="" width="1600" height="1000" loading="lazy"></div>
       <div><h3 id="pvTitle"></h3><p id="pvText"></p><ul id="pvList"></ul></div>
     </div>
     <p class="small reveal" style="margin-top:22px">New to the layout? The <a href="/guide" style="color:#c4b5fd">step-by-step guide</a> walks you through everything.</p>
@@ -325,7 +325,6 @@ footer a:hover { color:var(--text); }
         <div class="kicker">Testers wanted</div>
         <h2 class="sec-title">Help shape Yappi before anyone else.</h2>
         <ul>
-          <li><b>Founding tester reward:</b> stream with Yappi while it's in testing and earn up to a year of Premium free. 10 stream days = 6 months, 25 stream days = 12 months</li>
           <li>Every feature free while it's in testing, Premium included</li>
           <li>Your ideas and bug reports shape what gets built next</li>
           <li>Early access to every new version</li>
@@ -353,18 +352,17 @@ footer a:hover { color:var(--text); }
     <div class="kicker reveal">FAQ</div>
     <h2 class="sec-title reveal">Good to know</h2>
     <div class="faq">
-      <details class="reveal"><summary>Is Yappi free?</summary><p>Yes. While Yappi is in testing, testers get <b>everything free, including the features that will be Premium</b>. At launch the core bot stays free, and some extras move to a Premium plan. Testers can keep Premium free after launch by streaming with Yappi now: <b>10 stream days = 6 months</b>, <b>25 stream days = 12 months</b>.</p></details>
-      <details class="reveal"><summary>How are stream days counted?</summary><p>A day counts when you go live with Yappi open. The app tells yappi.uk once a day, and yappi.uk checks with Twitch that you really are live. Only your Twitch name and the dates are kept. Your progress shows on Yappi's Home page.</p></details>
+      <details class="reveal"><summary>Is Yappi free?</summary><p>Yes. While Yappi is in testing, testers get <b>everything free, including the features that will be Premium</b>. At launch the core bot stays free, and some extras move to a Premium plan.</p></details>
       <details class="reveal"><summary>How do I get access?</summary><p>Apply with your Twitch name on this page, download Yappi, and log in with Twitch. It unlocks by itself as soon as you're approved.</p></details>
       <details class="reveal"><summary>Do I need a powerful PC?</summary><p>No. Yappi uses a free online AI by default. If you have a gaming graphics card you can also run the AI on your own PC.</p></details>
       <details class="reveal"><summary>Does it work on Mac or for Kick and YouTube?</summary><p>The app is Windows and Twitch only for now. <b>Yappi on the web</b> (yappi.uk/dash) works on any computer or phone, for Twitch. Other platforms are on the list.</p></details>
-      <details class="reveal"><summary>What's the difference between the app and the web?</summary><p>The web version runs your chat bot 24/7 with nothing to install: commands, timers, spam filters, giveaways, song requests and mod tools. The app adds the AI co-host, alerts, overlays, the Stream editor and everything that needs your PC. When the app is open, it takes over your chat so nothing replies twice.</p></details>
+      <details class="reveal"><summary>What's the difference between the app and the web?</summary><p>The web version runs your chat bot 24/7 with nothing to install: commands, timers, spam filters, giveaways, song requests and mod tools. The app adds the AI co-host, alerts, overlays and everything that needs your PC. When the app is open, it takes over your chat so nothing replies twice.</p></details>
       <details class="reveal"><summary>Will it ban my real viewers?</summary><p>No. The <b>Raid &amp; bot shield</b> only steps in for clear bot attacks, like a flood of brand-new accounts. Normal chat spam like "1" or "W" never sets it off, and anything it does can be undone with one click.</p></details>
       <details class="reveal"><summary>Does it listen to my mic?</summary><p>Not unless you want it to. <b>Listen to the stream</b> lets Yappi hear your game sound so it can react to what's happening. It never uses your mic. <b>Voice control</b> (talking to Yappi with your mic) is off until you switch it on.</p></details>
       <details class="reveal"><summary>Can Yappi use my sub emotes?</summary><p>On your stream, yes: alerts and <b>Chat on stream</b> show all your emotes, sub emotes included. In Twitch chat, Twitch only lets subscribers post a channel's sub emotes, so gift <b>Yappibot</b> a sub (or connect your own bot account) and it can use them too. Follower, global, 7TV, BTTV and FFZ emotes work without it.</p></details>
       <details class="reveal"><summary>How do updates work?</summary><p>Yappi checks for new versions, downloads them quietly and installs them when you close the app, never mid-stream. Updates are small and quick, like Discord's. Want it straight away? Press the <b>Update now</b> button in the app.</p></details>
       <details class="reveal"><summary>Will music get my VODs muted?</summary><p>Not music played through Yappi. Turn on <b>Keep music out of VODs</b> in Song requests and Yappi sets up OBS for you: viewers hear the music live, but it's left out of your VOD and clips. (Playing copyrighted music live is still up to Twitch's rules.)</p></details>
-      <details class="reveal"><summary>Where do I find everything?</summary><p>Yappi has five places: <b>Home</b> (how your stream is going), <b>Features</b> (every feature with a switch), <b>Stream editor</b> (where things sit on stream), <b>Viewers</b> and <b>Settings</b>. Press <b>Ctrl+K</b> to search for anything. The <a href="/guide" style="color:#c4b5fd">guide</a> covers it all.</p></details>
+      <details class="reveal"><summary>Where do I find everything?</summary><p>Yappi has five places: <b>Home</b> (how your stream is going), <b>Features</b> (every feature with a switch), <b>Overlay</b> (everything on your stream, alerts included), <b>Viewers</b> and <b>Settings</b>. Or just tell <b>Ask Yappi</b> what you want. Press <b>Ctrl+K</b> to search for any setting. The <a href="/guide" style="color:#c4b5fd">guide</a> covers it all.</p></details>
     </div>
   </div>
 </section>
@@ -388,14 +386,16 @@ footer a:hover { color:var(--text); }
   document.querySelectorAll('.reveal').forEach(el => io.observe(el));
   // what's new: click through the new screens
   const PV = [
-    ['streamdeck', 'Stream Deck', 'A ready-made Stream Deck', 'Press Install the plugin + profile in Yappi and your Stream Deck fills up with Yappi keys and folders. Keys show what\'s happening: the live scene, who you can raid, who just chatted, your death count.', ['Scene switcher with your OBS scenes', 'Quick raid, quick shoutouts and mod tools', 'Music, polls, giveaways, chat modes and more']],
+    ['ask', 'Ask Yappi', 'Just ask', 'Tell Yappi what you want in your own words. It changes the settings for you, from switching features on to what the bot says and the colour of your alerts. Everything it changes has an Undo.', ['"Make my shoutouts pink"', '"Make a !discord command"', 'Matching settings show as you type']],
+    ['home', 'Home', 'Your stream at a glance', 'What needs fixing before you go live, your numbers this stream, chat, and quick controls for the things you press most.', ['Fix it buttons for anything that\'s wrong', 'Quick controls you pick and order', 'Stream recap when you go offline']],
+    ['features', 'Features', 'Every feature, one switch', 'All your features on one page, in three groups: In chat, On stream and Viewers. Flip a switch to turn one on.', ['Green means on and working', 'A warning shows if something needs fixing', 'Ctrl+K finds any setting']],
+    ['panel', 'Feature panels', 'Click a feature, its settings slide in', 'The main settings sit at the top. Everything else is a short list: click a row and it opens on its own page.', ['Test button sends a test to OBS', 'Nothing hidden, nothing to dig for', 'Changes save by themselves']],
+    ['editor', 'Overlay', 'Everything on your stream, one page', 'Your real OBS scene sits behind the pieces. Drag any piece to move it, pull its corner to resize, and hide it on scenes where you don\'t want it. Your alerts live here too.', ['Snaps to edges, the middle and other pieces', 'Hold Shift to move or stretch freely, like OBS', 'A different spot on each scene']],
+    ['alerts', 'Alert editor', 'Make every alert yours', 'Click an alert in Overlay and edit it right there: colours, your own emotes as the icon, your own words, sounds and timing, or your own picture or video.', ['Drag the alert where you want it', 'Big moments for big raids, gift bombs and bits', 'Donation alerts for Tiltify, Ko-fi and Fourthwall']],
     ['looks', 'Stream looks', 'One look for everything', 'Pick a look and your alerts, shoutouts, clip player, goal bar, now playing and chat all match. Change its colour with one click.', ['8 free looks, from Kawaii to Tactical', '4 moving Premium looks and theme packs', 'Your own alerts and overlays always stay yours']],
-    ['home', 'Home', 'Your stream at a glance', 'Only what needs fixing before you go live, your numbers this stream, chat, and quick controls for the things you press most.', ['Thumbs up or down on the bot\'s replies', 'Quick controls you pick and order', 'Stream recap when you go offline']],
-    ['features', 'Features', 'Every feature, one switch', 'All 15 features on one page, in three groups: In chat, On stream and Viewers. Flip a switch to turn one on.', ['Green means on and working', 'A warning shows if something needs fixing', 'Ctrl+K finds any setting']],
-    ['panel', 'Settings panel', 'Click a feature, its settings slide in', 'The main options sit at the top, with a live preview of how it really looks on stream. Everything else is tucked under More options.', ['Preview shows your own colours, emotes and words', 'Test button sends a test to OBS', 'Changes save by themselves']],
-    ['editor', 'Stream editor', 'Place everything, scene by scene', 'Your real OBS scene sits behind the pieces. Drag any piece to move it or pull its corner to resize, and hide it on scenes where you don\'t want it.', ['A different spot on each scene', 'Snaps to the middle and edges', 'Smooth dragging']],
-    ['alerts', 'Alert editor', 'Make every alert yours', 'Colours, your own emotes as the icon, your own words, sounds and timing, or your own picture or video.', ['Drag the alert where you want it', 'Big moments for big raids, gift bombs and bits', 'Ten looks, or one Stream look for everything']],
-    ['music', 'Music', 'Song requests and now playing', 'Viewers request songs from chat, and your Spotify or Apple Music song shows on stream when there\'s no request. Keep music out of your VODs with one switch.', ['No login needed for now playing', 'VOD-safe music, set up for you', 'One music player on Home']],
+    ['viewers', 'Viewers', 'Know your regulars', 'Pick anyone in your chat and see what the bot remembers about them: nicknames, running jokes and your own notes.', ['Shout someone out in one click', 'Daily backups you can restore', 'Leaderboards and giveaways one click away']],
+    ['music', 'Music', 'Song requests and now playing', 'Viewers request songs from chat, and your Spotify or Apple Music song shows on stream when there\'s no request. Keep music out of your VODs with one switch.', ['YouTube playlists up to 2,000 songs', 'VOD-safe music, set up for you', 'Make the banner your own']],
+    ['streamdeck', 'Stream Deck', 'A ready-made Stream Deck', 'Press Install the plugin + profile in Yappi and your Stream Deck fills up with Yappi keys and folders. Keys show what\'s happening: the live scene, who you can raid, who just chatted, your death count.', ['Scene switcher with your OBS scenes', 'Quick raid, quick shoutouts and mod tools', 'Music, polls, giveaways, chat modes and more']],
   ];
   const tabs = document.getElementById('pvTabs');
   PV.forEach(([k, label], i) => { const b = document.createElement('button'); b.textContent = label; b.setAttribute('role', 'tab'); b.addEventListener('click', () => pv(i)); tabs.appendChild(b); });

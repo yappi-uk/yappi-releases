@@ -6,7 +6,7 @@
 // Bodies use the same shape as a Discord webhook (JSON, or multipart with payload_json + files[0]).
 // Channels are found by name in the server, e.g. "download" matches "📥-download".
 // The app may only post to the feedback channels (rate-limited, no pings). Anything else needs the admin key.
-import { json, sameKey, limited } from "../../_lib.js";
+import { json, sameKey, limited, getTester, owners, fromYappi } from "../../_lib.js";
 import { devItem } from "../../_staff.js";
 
 const API = "https://discord.com/api/v10";
@@ -83,6 +83,22 @@ export async function onRequestGet({ request, env }) {      // admin: which chan
   return json({ ok: true, channels: await listChannels(env) });
 }
 
+// who is sending from the app: the streamer's Twitch login, and they must be an approved tester (v0.3.10).
+// Apps older than 0.3.10 send no login: they can still post until RELAY_OPEN_UNTIL (default 20 Jan 2027), but only 4 an hour.
+async function sender(env, request) {
+  const tok = (request.headers.get("authorization") || "").replace(/^(Bearer|OAuth)\s+/i, "").trim();
+  if (!tok) return Date.now() < Date.parse(env.RELAY_OPEN_UNTIL || "2027-01-20") ? { login: "", old: true } : null;
+  if (tok.length > 200) return null;
+  const v = await fetch("https://id.twitch.tv/oauth2/validate", { headers: { Authorization: "OAuth " + tok } });
+  if (!v.ok) return null;
+  const d = await v.json();
+  const login = String(d.login || "").toLowerCase();
+  if (!login || !(await fromYappi(env, d))) return null;
+  if (owners(env).includes(login)) return { login };
+  const rec = await getTester(env, login);
+  return rec && rec.status === "approved" ? { login } : null;
+}
+
 async function handle({ request, env, params, waitUntil }) {
   const parts = [].concat(params.path || []);
   const name = parts[0] || "";
@@ -92,6 +108,9 @@ async function handle({ request, env, params, waitUntil }) {
   if (!env.DISCORD_BOT_TOKEN || !env.GUILD_ID) return json({ ok: false, error: "bot not set up" }, 500);
   if (!admin && (request.method !== "POST" || parts.length > 1)) return json({ ok: false }, 403);
   if (!admin && await limited(env, request, "relay", 12)) return json({ ok: false, error: "too many, try later" }, 429);
+  const from = admin ? { login: "" } : await sender(env, request);
+  if (!from) return json({ ok: false, error: "Connect Twitch in Yappi first, then send it again" }, 401);
+  if (from.old && await limited(env, request, "relay_old", 4)) return json({ ok: false, error: "too many, try later" }, 429);
 
   const ch = await channelId(env, map[name]);
   if (!ch) return json({ ok: false, error: "channel not found: " + map[name], ...(admin ? { channels: await listChannels(env) } : {}) }, 404);
@@ -127,7 +146,7 @@ async function handle({ request, env, params, waitUntil }) {
       const t = await r.json();
       if (request.method === "POST" && (name === "bugs" || name === "ideas")) {    // bugs and ideas also go on the dev list and into Jira
         const link = env.GUILD_ID ? `https://discord.com/channels/${env.GUILD_ID}/${t.id}` : "";
-        const job = devItem(env, { title, body: reportText(msg), from: "Yappi app", link, kind: name === "ideas" ? "idea" : "bug" }).catch(() => null);
+        const job = devItem(env, { title, body: reportText(msg), from: from.login ? `Yappi app (${from.login})` : "Yappi app", link, kind: name === "ideas" ? "idea" : "bug" }).catch(() => null);
         if (waitUntil) waitUntil(job); else await job;
       }
       return json(Object.assign({}, t.message || {}, { channel_id: t.id }));

@@ -90,6 +90,12 @@ export async function onRequestPost({ request, env }) {
   if (b.action === "register_commands") return json(await registerCommands(env));     // adds /ask, Answer this, etc. to Discord
   if (b.action === "forum_review") return json({ ok: true, posts: await forumReview(env, b.forum ? [String(b.forum)] : undefined) });          // open forum posts, to tidy up
   if (b.action === "close_posts") return json({ ok: true, done: await closePosts(env, b.ids, b.note, b.tag) });   // close (archive) posts that are done
+  if (b.action === "other_apps") {      // Twitch logins from apps that aren't Yappi (see fromYappi in _lib.js)
+    const l = await env.TESTERS.list({ prefix: "cid:" });
+    const apps = [];
+    for (const k of l.keys) apps.push({ id: k.name.slice(4), ...JSON.parse((await env.TESTERS.get(k.name)) || "{}") });
+    return json({ ok: true, enforce: String(env.APP_CHECK || "").toLowerCase() === "enforce", apps });
+  }
   if (b.action === "dev_list") return json({ ok: true, items: await devList(env) });    // the bugs and to-dos mods sent from Discord
   if (b.action === "dev_done" && String(b.key || "").startsWith("dev:")) { await env.TESTERS.delete(String(b.key)); return json({ ok: true }); }
   if (b.action === "test_application")      // posts a pretend application, to check the buttons and tags work
@@ -98,7 +104,9 @@ export async function onRequestPost({ request, env }) {
   if (b.action === "post_claim") return json({ ok: await postClaimButton(env, String(b.channel || "").replace(/\D/g, "")) });
   const login = cleanLogin(b.login);
   if (!validLogin(login)) return json({ ok: false, text: "bad username" }, 400);
-  if (b.action === "remove") { await env.TESTERS.delete("t:" + login); return json({ ok: true }); }
+  // the web bot checks access every 10 minutes; forget its last answer so a change counts straight away
+  const recheck = () => env.WEB ? env.WEB.prepare("DELETE FROM state WHERE k='access' AND uid IN (SELECT uid FROM channels WHERE login=?)").bind(login).run().catch(() => {}) : null;
+  if (b.action === "remove") { await env.TESTERS.delete("t:" + login); await recheck(); return json({ ok: true }); }
   if (b.action === "premium") {          // v0.3.2: switch Premium on or off for a channel (the app picks it up within a few hours, or on restart)
     const rec = await getTester(env, login);
     if (!rec) return json({ ok: false, text: "not a tester" }, 404);
@@ -111,6 +119,7 @@ export async function onRequestPost({ request, env }) {
   rec.status = status;
   await putTester(env, rec);
   await linkDiscord(env, rec, status === "approved");
+  await recheck();
   return json({ ok: true, tester: rec });
 }
 

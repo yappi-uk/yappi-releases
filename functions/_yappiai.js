@@ -3,7 +3,7 @@
 //   usage(day, login, model, calls, searches, tok_in, tok_out, usd)     model "whisper-…" = hearing (tok_in = seconds),
 //                                                                       model "…+vision" = looks at the screen
 //   ratings(id, at, login, good, reply, context, model)                 thumbs up / down on bot replies (YAPD-33)
-import { json, getTester, owners } from "./_lib.js";
+import { json, getTester, owners, fromYappi } from "./_lib.js";
 
 export const PLANS = {
   free:    { calls: 600,   searches: 60,   looks: 400,   hear: 1500 },
@@ -19,7 +19,7 @@ async function sha(s) {
 }
 
 // who is this streamer? (Twitch's answer is kept in the edge cache for 10 minutes)
-export async function streamer(token) {
+export async function streamer(token, env = {}) {
   if (!token || token.length > 200) return null;
   const key = new Request("https://yappi.uk/_cache/tok/" + (await sha(token)));
   const hit = await caches.default.match(key);
@@ -27,7 +27,7 @@ export async function streamer(token) {
   const r = await fetch("https://id.twitch.tv/oauth2/validate", { headers: { Authorization: "OAuth " + token } });
   if (!r.ok) return null;
   const d = await r.json();
-  if (!d.user_id) return null;
+  if (!d.user_id || !(await fromYappi(env, d))) return null;
   const who = { login: String(d.login || "").toLowerCase(), user_id: d.user_id };
   await caches.default.put(key, new Response(JSON.stringify(who), { headers: { "content-type": "application/json", "cache-control": "max-age=600" } }));
   return who;
@@ -37,7 +37,7 @@ export async function streamer(token) {
 export async function caller(request, env) {
   if (!env.DB) return { fail: err(503, "Yappi AI isn't switched on yet", "off") };
   const token = (request.headers.get("authorization") || "").replace(/^(Bearer|OAuth)\s+/i, "").trim();
-  const who = await streamer(token);
+  const who = await streamer(token, env);
   if (!who) return { fail: err(401, "Twitch login expired, reconnect your channel in Yappi", "login") };
   const isOwner = owners(env).includes(who.login);
   const rec = isOwner ? null : await getTester(env, who.login);
@@ -60,7 +60,8 @@ export async function usedToday(env, login) {
         COALESCE(SUM(CASE WHEN model NOT LIKE 'whisper%' AND model NOT LIKE '%+vision' THEN calls END),0) AS calls,
         COALESCE(SUM(searches),0) AS searches,
         COALESCE(SUM(CASE WHEN model LIKE '%+vision' THEN calls END),0) AS looks,
-        COALESCE(SUM(CASE WHEN model LIKE 'whisper%' THEN calls END),0) AS hear
+        COALESCE(SUM(CASE WHEN model LIKE 'whisper%' THEN calls END),0) AS hear,
+        COALESCE(SUM(usd),0) AS usd
       FROM usage WHERE day = ? AND login = ?`).bind(day, login),
     env.DB.prepare("SELECT COALESCE(SUM(usd),0) AS usd FROM usage WHERE day = ?").bind(day),
   ]);
@@ -68,6 +69,13 @@ export async function usedToday(env, login) {
 }
 
 export const siteFull = (env, used) => used.site >= (parseFloat(env.SITE_USD) || 5);
+// one channel can't use up the whole site's daily AI money: free channels get a quarter of it, Premium a third (CHANNEL_USD sets it)
+export function channelFull(env, used, planName) {
+  if (planName === "owner") return false;
+  const site = parseFloat(env.SITE_USD) || 5;
+  const cap = parseFloat(env.CHANNEL_USD) || site * (planName === "premium" ? 1 / 3 : 1 / 4);
+  return (used.usd || 0) >= cap;
+}
 
 export async function count(env, login, model, { searches = 0, tin = 0, tout = 0, usd = 0 } = {}) {
   const now = new Date().toISOString();

@@ -3,13 +3,13 @@
 //   GET  -> { words: [{term, meaning}] }  this channel's own words + the ones Ray approved for every channel (channel "*")
 //   POST { term, meaning, by } -> saves it for this channel straight away, and suggests it for every channel
 //        (channel "*", status "pending") until Ray approves it on the admin page. Never live everywhere without approval.
-import { json, getTester, owners } from "../../_lib.js";
+import { json, getTester, owners, fromYappi } from "../../_lib.js";
 
 async function sha(s) {
   const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s));
   return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join("");
 }
-async function streamer(token) {
+async function streamer(token, env) {
   if (!token || token.length > 200) return null;
   const key = new Request("https://yappi.uk/_cache/tok/" + (await sha(token)));
   const hit = await caches.default.match(key);
@@ -17,13 +17,13 @@ async function streamer(token) {
   const r = await fetch("https://id.twitch.tv/oauth2/validate", { headers: { Authorization: "OAuth " + token } });
   if (!r.ok) return null;
   const d = await r.json();
-  if (!d.user_id) return null;
+  if (!d.user_id || !(await fromYappi(env, d))) return null;
   const who = { login: String(d.login || "").toLowerCase(), user_id: d.user_id };
   await caches.default.put(key, new Response(JSON.stringify(who), { headers: { "content-type": "application/json", "cache-control": "max-age=600" } }));
   return who;
 }
 async function who(request, env) {
-  const w = await streamer((request.headers.get("authorization") || "").replace(/^(Bearer|OAuth)\s+/i, "").trim());
+  const w = await streamer((request.headers.get("authorization") || "").replace(/^(Bearer|OAuth)\s+/i, "").trim(), env);
   if (!w) return null;
   if (owners(env).includes(w.login)) return w;
   const rec = await getTester(env, w.login);

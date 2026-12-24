@@ -3,7 +3,7 @@
 // Body: { text, settings, pages } -- the question plus the related setting names and values (never keys or logins).
 // The instructions live here, not in the app, so this can only be used for Ask Yappi.
 // Limits: DAILY questions a day per streamer, and the whole site stops at SITE_DAILY a day (a spending guard).
-import { json, getTester, owners } from "../_lib.js";
+import { json, getTester, owners, fromYappi } from "../_lib.js";
 
 const DAILY = 30, SITE_DAILY = 3000;
 const MODELS = ["openai/gpt-oss-20b", "openai/gpt-oss-120b"];    // small and cheap first; the bigger one if it is busy
@@ -16,9 +16,11 @@ Reply with ONLY JSON, no other text:
  "commands": [{"name": "<command without !>", "text": "<what the bot says>"}],
  "go": "<page id to open, or empty>"}
 Rules:
-- Only use keys from the list. Never invent keys. Use the right type: true/false, a number, or one of the allowed values.
+- Only use keys from the list. Never invent keys. Use the right type: true/false, a number, one of the allowed values,
+  words for a "text" setting (keep any {name}-style tags the current value uses), or a colour like "#ff5caa" for a "color" setting.
 - Change only what they asked for. If nothing needs changing (a question), leave "set" empty and explain, and point to the page in "go".
-- If they want something the settings can't do (like uploading a file, connecting an account or typing their own text), set "go" to the page where they can do it and tell them what to press.
+- You can change any setting in the list, including messages the bot says and colours. If they want something the settings can't do
+  (like uploading a file, connecting an account or a password), set "go" to the page where they can do it and tell them what to press.
 - To make or change a chat command (like "make a !discord command"), add it to "commands". In the text you can use
   {name} (who typed it), {touser} (who they tagged), {game}, {random 1-6}, {pick a|b|c}. Leave "commands" empty otherwise.
 - If it isn't clear what they mean, change nothing and ask a short question in "reply".
@@ -30,7 +32,9 @@ export async function onRequestPost({ request, env }) {
   if (!env.GROQ_API_KEY) return json({ ok: false, why: "off", text: "Ask Yappi isn't switched on yet" }, 503);
   const v = await fetch("https://id.twitch.tv/oauth2/validate", { headers: { Authorization: "OAuth " + token } });
   if (!v.ok) return json({ ok: false, why: "login", text: "Twitch login expired" }, 401);
-  const login = String((await v.json()).login || "").toLowerCase();
+  const vd = await v.json();
+  if (!(await fromYappi(env, vd))) return json({ ok: false, why: "login", text: "Connect Twitch again from Yappi" }, 401);
+  const login = String(vd.login || "").toLowerCase();
   const rec = login ? await getTester(env, login) : null;
   if (!owners(env).includes(login) && (!rec || rec.status !== "approved")) return json({ ok: false, why: "tester", text: "not a tester" }, 403);
 

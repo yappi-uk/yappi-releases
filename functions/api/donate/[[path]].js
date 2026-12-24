@@ -5,7 +5,7 @@
 //   GET  /api/donate/inbox             the app picks up new Ko-fi / Fourthwall donations
 //   GET  /api/donate/tiltify?link=...  the app reads a Tiltify fundraiser (Yappi's own Tiltify app does the asking)
 // Secrets (Cloudflare Pages): TILTIFY_CLIENT_ID, TILTIFY_CLIENT_SECRET for Tiltify. Ko-fi and Fourthwall need none.
-import { json } from "../../_lib.js";
+import { json, fromYappi } from "../../_lib.js";
 import { db, getState, setState, money, received } from "../../_web.js";
 
 const now = () => Date.now();
@@ -23,13 +23,13 @@ async function init(env) {
   ready = true;
 }
 
-async function twitchUser(request) {
+async function twitchUser(request, env) {
   const tok = (request.headers.get("authorization") || "").replace(/^(Bearer|OAuth)\s+/i, "").trim();
   if (!tok) return null;
   const r = await fetch("https://id.twitch.tv/oauth2/validate", { headers: { Authorization: "OAuth " + tok } });
   if (!r.ok) return null;
   const v = await r.json();
-  return v.user_id ? { uid: v.user_id, login: String(v.login || "").toLowerCase() } : null;
+  return v.user_id && (await fromYappi(env, v)) ? { uid: v.user_id, login: String(v.login || "").toLowerCase() } : null;
 }
 
 async function keyOwner(env, key) {
@@ -118,7 +118,7 @@ export async function onRequest({ request, env }) {
   }
 
   // everything below is for the Yappi app (the streamer's Twitch login)
-  const me = await twitchUser(request);
+  const me = await twitchUser(request, env);
   if (!me) return json({ ok: false, error: "signin" }, 401);
   if (what === "register" && request.method === "POST") {
     let row = await env.WEB.prepare("SELECT key FROM donate_keys WHERE uid=?").bind(me.uid).first();

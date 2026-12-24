@@ -6,7 +6,7 @@
 // always go to the model that can see, and count as "looks" (model name + "+vision"), not as chat replies.
 // Limits per channel a day: chat calls, searches and looks (by plan). The whole site stops at SITE_USD a day.
 import { json } from "../../../../_lib.js";
-import { caller, usedToday, siteFull, count, err } from "../../../../_yappiai.js";
+import { caller, usedToday, siteFull, channelFull, count, err } from "../../../../_yappiai.js";
 
 const MODELS = {               // $ per million tokens in / out (Groq, Dec 2026)
   "qwen/qwen3.8-27b": [0.80, 4.00],
@@ -39,7 +39,7 @@ export async function onRequestPost({ request, env }) {
   if (!env.GROQ_API_KEY) return err(503, "Yappi AI isn't switched on yet", "off");
   const c = await caller(request, env);
   if (c.fail) return c.fail;
-  const { who, plan } = c;
+  const { who, plan, planName } = c;
 
   const b = await request.json().catch(() => null);
   if (!b || !Array.isArray(b.messages) || !b.messages.length) return err(400, "no messages", "bad");
@@ -61,6 +61,7 @@ export async function onRequestPost({ request, env }) {
 
   const used = await usedToday(env, who.login);
   if (siteFull(env, used)) return err(429, "Yappi AI is resting for today, back tomorrow", "site_limit");
+  if (channelFull(env, used, planName)) return err(429, "that's today's Yappi AI for this channel, back tomorrow", "channel_limit");
   if (look && used.looks >= plan.looks) return err(429, `that's today's ${plan.looks} looks at the stream for this channel`, "look_limit");
   if (!look && used.calls >= plan.calls) return err(429, `that's today's ${plan.calls} AI replies for this channel`, "daily_limit");
   if (search && used.searches >= plan.searches) return err(429, "no more web look-ups today", "search_limit");

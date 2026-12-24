@@ -98,6 +98,31 @@ export async function channelByLogin(env, login) {
   return r ? channel(env, r.uid) : null;
 }
 
+// Saving from the dashboard: only what changed there (mine compared with base, what the dashboard had before) goes on
+// top of what is saved now (cur), so an old open tab can't undo changes made in chat or by someone else.
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+const isObj = v => !!v && typeof v === "object" && !Array.isArray(v);
+export function mergeObj(base, mine, cur) {
+  const out = { ...cur };
+  for (const k of Object.keys(mine)) {
+    if (same(mine[k], base[k])) continue;
+    out[k] = isObj(mine[k]) && isObj(base[k]) && isObj(cur[k]) ? mergeObj(base[k], mine[k], cur[k]) : mine[k];
+  }
+  return out;
+}
+export function mergeList(base, mine, cur, key) {        // commands and counters: matched by their name
+  const find = (list, x) => list.find(y => y[key] === x[key]);
+  const out = [];
+  for (const m of mine) {
+    const b = find(base, m), c = find(cur, m);
+    if (b && c) out.push(mergeObj(b, m, c));
+    else if (!b || !same(b, m)) out.push(m);             // new or edited here (untouched here but gone from cur = deleted elsewhere)
+  }
+  return out.concat(cur.filter(c => !find(base, c) && !find(mine, c)));       // added elsewhere since the dashboard loaded
+}
+export const mergeWords = (base, mine, cur) =>           // banned words and regulars
+  [...new Set([...cur.filter(w => mine.includes(w) || !base.includes(w)), ...mine.filter(w => !base.includes(w))])];
+
 // ------------------------------------------------------------------ tokens (kept encrypted)
 async function key(env) {
   const raw = await crypto.subtle.digest("SHA-256", new TextEncoder().encode((env.TWITCH_BOT_CLIENT_SECRET || "dev") + ":yappi-web"));
@@ -181,7 +206,7 @@ function fakeHelix(path) {
   if (path.startsWith("/channels?")) return { data: [{ title: "Test stream", game_name: "Just Chatting" }] };
   if (path.startsWith("/streams")) return { data: [{ started_at: new Date(now() - 3600000 * 1.5).toISOString() }] };
   if (path.startsWith("/users")) return { data: [{ id: "999", login: "someone", display_name: "Someone" }] };
-  if (path.startsWith("/moderation/moderators")) return { data: [] };
+  if (path.startsWith("/moderation/moderators")) return { data: [{ user_id: "999" }] };
   if (path.startsWith("/moderation/channels")) return { data: [] };
   return { data: [{ is_sent: true }] };
 }
@@ -225,6 +250,14 @@ export async function allowed(env, login) {
   if (owners(env).includes(login)) return true;
   const t = await getTester(env, login);
   return !!t && t.status === "approved";
+}
+// a denied or removed tester's web bot stops: their access is checked again every 10 minutes
+export async function stillAllowed(env, ch) {
+  const c = await getState(env, ch.uid, "access", null);
+  if (c && now() - c.at < 600000) return c.ok;
+  const ok = await allowed(env, ch.login);
+  await setState(env, ch.uid, "access", { ok, at: now() });
+  return ok;
 }
 const ROLE = { all: 0, subs: 1, vips: 2, mods: 3 };
 function roleOf(ev) {
@@ -285,11 +318,17 @@ export async function fill(env, ch, text, ctx) {
 const LINK = /\b((https?:\/\/)?([a-z0-9-]+\.)+(com|net|org|gg|tv|io|ly|me|co|uk|xyz|info|ru|link|app|dev|shop|store|live)\b(\/\S*)?)/i;
 const SCAM = /(cheap|buy|best|free)\s+(viewers|followers|primes?)|bigfollows|streamboo|dogehype/i;
 const SLURS = /\b(n[i1]gg(a|er)s?|f[a@]gg?[o0]ts?|r[e3]t[a@]rds?|tr[a@]nn(y|ies))\b/i;
+// a song request may carry a YouTube link: leave that link out of the link check (any other link still counts)
+const YT_LINK = /^(https?:\/\/)?((www|m|music)\.)?(youtube\.com|youtu\.be)\/\S+$/i;
+function linkText(cfg, text) {
+  if (!cfg.songs.on || !cfg.builtins.sr || !/^!(sr|songrequest)\s/i.test(text)) return text;
+  return text.split(/\s+/).filter(w => !YT_LINK.test(w)).join(" ");
+}
 function filterHit(cfg, text, ev, recent, raid) {
   const f = cfg.filters;
   if (SLURS.test(text) || SCAM.test(text)) return { k: "banned", act: "delete", why: "that's not allowed here" };
   for (const w of cfg.banned || []) if (w && text.toLowerCase().includes(String(w).toLowerCase())) return { k: "banned", act: "delete", why: "that word isn't allowed here" };
-  if (f.links && LINK.test(text)) return { k: "links", act: "delete", why: "no links please (ask a mod for a !permit)" };
+  if (f.links && LINK.test(linkText(cfg, text))) return { k: "links", act: "delete", why: "no links please (ask a mod for a !permit)" };
   const letters = text.replace(/[^a-zA-Z]/g, "");
   if (raid) return null;      // 5 minutes after a raid: raid emotes, caps and hype are welcome (links and banned words still count)
   if (f.caps && letters.length >= 15 && letters.replace(/[^A-Z]/g, "").length / letters.length > 0.7) return { k: "caps", act: "warn", why: "easy on the caps" };
@@ -378,7 +417,7 @@ export async function pickWinner(env, ch) {
   if (!pool.length) return null;
   let total = pool.reduce((a, r) => a + r.w, 0), x = Math.random() * total, pick = pool[0].user;
   for (const r of pool) { x -= r.w; if (x <= 0) { pick = r.user; break; } }
-  gw.state = "won"; gw.winner = pick;
+  gw.state = "won"; gw.winner = pick; gw.claimed = false;      // a redraw: the new winner has to claim it too
   await setState(env, ch.uid, "giveaway", gw);
   await say(env, ch.uid, `🎉 @${pick} won ${gw.prize || "the giveaway"}! Say something in chat within 60 seconds to claim it.`);
   return pick;
@@ -388,7 +427,7 @@ export async function pickWinner(env, ch) {
 export async function onChat(env, ev) {
   const uid = ev.broadcaster_user_id;
   const ch = await channel(env, uid);
-  if (!ch) return;
+  if (!ch || !(await stillAllowed(env, ch))) return;
   const b = await botAccount(env);
   const text = String(ev.message && ev.message.text || "").trim();
   const name = ev.chatter_user_name || ev.chatter_user_login;
@@ -632,7 +671,7 @@ export async function onEvent(env, type, ev) {
   if (type === "channel.chat.message") return onChat(env, ev);
   const uid = ev.broadcaster_user_id || ev.to_broadcaster_user_id;
   const ch = await channel(env, uid);
-  if (!ch) return;
+  if (!ch || !(await stillAllowed(env, ch))) return;
   const cfg = ch.cfg;
   if (type === "stream.online") {
     await setState(env, uid, "live", { since: now() });
@@ -708,7 +747,7 @@ export async function received(env, uid, src, ext, name, amount, currency, messa
   if (Math.random() < 0.05) await env.WEB.prepare("DELETE FROM donations WHERE at<?").bind(Date.now() - 30 * 86400000).run();
   try {
     const ch = await channel(env, uid);
-    if (!ch || !ch.cfg.on || ch.cfg.paused || Date.now() - ch.app_seen < 150000) return;     // the app is open: it does the alert and the thanks
+    if (!ch || !ch.cfg.on || ch.cfg.paused || Date.now() - ch.app_seen < 150000 || !(await stillAllowed(env, ch))) return;     // the app is open: it does the alert and the thanks
     const t = (ch.cfg.thanks || {}).donation || { on: true, msg: "{name} donated {amount}! Thank you so much 💜" };
     if (ch.cfg.thanksOn === false || !t.on) return;
     const text = await fill(env, ch, t.msg, { name, amount: money(amount, currency) });

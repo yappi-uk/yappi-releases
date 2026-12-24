@@ -28,6 +28,27 @@ export function owners(env) {
   return String(env.OWNERS || "").toLowerCase().split(/[\s,]+/).filter(Boolean);
 }
 
+// A Twitch login should be one made for Yappi: a token from some other app or site (same person, other app) gets refused.
+// v = Twitch's /oauth2/validate answer. The app's Client ID is public (it's in every build), not a secret.
+// Early testers may still use their own Twitch app (pasted in setup), so unknown apps are only noted (KV "cid:<client_id>",
+// listed on the admin page) until the APP_CHECK setting in Cloudflare is "enforce". Add a known one with APP_CLIENT_IDS.
+const YAPPI_CLIENT_IDS = ["mbk4yqn1inbd5bj9a5uppext362wdl"];
+export async function fromYappi(env, v) {
+  const cid = String((v && v.client_id) || ""), login = String((v && v.login) || "").toLowerCase();
+  const ids = new Set([...YAPPI_CLIENT_IDS, env.TWITCH_BOT_CLIENT_ID, ...String(env.APP_CLIENT_IDS || "").split(/[\s,]+/)].filter(Boolean));
+  if (ids.has(cid) || owners(env).includes(login)) return true;
+  try {
+    if (env.TESTERS && cid) {
+      const k = "cid:" + cid, cur = JSON.parse((await env.TESTERS.get(k)) || "{}");
+      if (!(cur.logins || []).includes(login)) {
+        cur.logins = [...(cur.logins || []), login].slice(-20); cur.last = new Date().toISOString();
+        await env.TESTERS.put(k, JSON.stringify(cur), { expirationTtl: 90 * 86400 });
+      }
+    }
+  } catch (e) {}
+  return String(env.APP_CHECK || "").toLowerCase() !== "enforce";
+}
+
 // simple per-IP limit: max `n` hits per hour for `bucket`
 export async function limited(env, request, bucket, n) {
   // counted in Cloudflare's cache, not KV, so it costs no daily KV writes

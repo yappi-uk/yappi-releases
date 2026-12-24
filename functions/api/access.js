@@ -1,6 +1,6 @@
 // POST /api/access  (header Authorization: OAuth <twitch user token>)
 // The app asks: is this Twitch account allowed to use Yappi? The token proves who they are.
-import { json, getTester, putTester, owners, limited } from "../_lib.js";
+import { json, getTester, putTester, owners, limited, fromYappi } from "../_lib.js";
 
 export async function onRequestPost({ request, env }) {
   const auth = request.headers.get("authorization") || "";
@@ -11,6 +11,7 @@ export async function onRequestPost({ request, env }) {
   const v = await fetch("https://id.twitch.tv/oauth2/validate", { headers: { Authorization: "OAuth " + token } });
   if (!v.ok) return json({ ok: false, status: "connect", text: "Your Twitch login expired. Connect again." }, 401);
   const who = await v.json();
+  if (!(await fromYappi(env, who))) return json({ ok: false, status: "connect", text: "Connect Twitch again from Yappi." }, 401);
   const login = String(who.login || "").toLowerCase();
   if (!login) return json({ ok: false, status: "connect" }, 401);
 

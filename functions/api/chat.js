@@ -3,7 +3,7 @@
 //   POST (same header) { message } -> posts it as the Yappi bot in THAT streamer's own channel only
 // Needs secrets TWITCH_BOT_CLIENT_ID + TWITCH_BOT_CLIENT_SECRET (a Twitch app the Yappi bot has authorised once
 // at /api/botauth with the user:bot scope). The bot must be a mod in the channel (Yappi's setup does that).
-import { json, getTester, owners } from "../_lib.js";
+import { json, getTester, owners, fromYappi } from "../_lib.js";
 
 const HELIX = "https://api.twitch.tv/helix";
 
@@ -23,7 +23,7 @@ async function streamer(env, request) {
   const r = await fetch("https://id.twitch.tv/oauth2/validate", { headers: { Authorization: "OAuth " + tok } });
   if (!r.ok) return null;
   const d = await r.json();
-  if (!d.user_id) return null;
+  if (!d.user_id || !(await fromYappi(env, d))) return null;
   const who = { login: String(d.login || "").toLowerCase(), user_id: d.user_id };
   await cache.put(key, new Response(JSON.stringify(who), { headers: { "content-type": "application/json", "cache-control": "max-age=600" } }));
   return who;

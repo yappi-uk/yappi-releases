@@ -3,15 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0d0b14">
+<meta name="theme-color" content="#0B0A12">
 <title>Yappi mod controls</title>
 <link rel="icon" href="/buddy.svg">
 <link rel="stylesheet" href="/dash/dash.css">
 <style>
 body{padding-bottom:80px}
 .wrap{max-width:520px;margin:0 auto;padding:20px 14px;display:flex;flex-direction:column;gap:12px}
-.tabbar{position:fixed;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(3,1fr);background:#13101d;border-top:1px solid #241f33;padding:6px 6px calc(10px + env(safe-area-inset-bottom))}
-.tabbar button{min-height:48px;border:0;background:none;color:#a9a3bb;font-size:13px}
+.tabbar{position:fixed;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(3,1fr);background:#08070E;border-top:1px solid #241f33;padding:6px 6px calc(10px + env(safe-area-inset-bottom))}
+.tabbar button{min-height:48px;border:0;background:none;color:#A29BBC;font-size:13px}
 .tabbar button[aria-selected=true]{color:#fff;font-weight:700}
 .who{min-height:40px;padding:0 12px;border-radius:999px;border:1px solid #2f2845;background:#1d1729;font-size:13px}
 .who[aria-pressed=true]{border-color:#8b5cf6;background:#3b2d63}
@@ -58,15 +58,15 @@ function draw() {
   let h = `<header class="head"><div><div class="tiny">Modding for</div><h1 style="font-size:22px">${esc(info.login)}</h1></div>${info.live ? '<span class="live r">● LIVE</span>' : '<span class="r tiny">Offline</span>'}</header>${pick}`;
   if (tab === 'control') {
     const deaths = (info.cfg.counters || [])[0];
-    h += `<section class="card" style="padding:14px"><h2 style="font-size:14px;color:#a9a3bb">Pick a chatter</h2>
+    h += `<section class="card" style="padding:14px"><h2 style="font-size:14px;color:#A29BBC">Pick a chatter</h2>
       <div class="chips">${chatters.map(n => `<button class="who" data-pick="${esc(n)}" aria-pressed="${n === picked}">${esc(n)}</button>`).join('') || '<span class="tiny">Nobody has chatted in the last 3 hours.</span>'}</div>
       <label class="sr" for="typed">Or type a name</label><input class="in" id="typed" placeholder="…or type a name" value="${chatters.includes(picked) ? '' : esc(picked)}">
       <div class="seg" style="--n:2"><button data-m="shoutout">Shoutout</button><button data-m="permit">Allow a link</button><button data-m="timeout" style="color:#fcd34d">Time out 10 min</button><button data-m="ban" style="color:#fda4af">Ban</button></div>
-      <p class="tiny" style="margin:0">Acts on: <b style="color:#ece9f5">${esc(picked || 'nobody yet')}</b></p></section>
-    <section class="card" style="padding:14px"><h2 style="font-size:14px;color:#a9a3bb">Stream</h2>
+      <p class="tiny" style="margin:0">Acts on: <b style="color:#ECE9F7">${esc(picked || 'nobody yet')}</b></p></section>
+    <section class="card" style="padding:14px"><h2 style="font-size:14px;color:#A29BBC">Stream</h2>
       <form id="tf" class="field"><label class="lb" for="ti">Title</label><input class="in" id="ti" placeholder="New title">
       <label class="lb" for="gm">Game</label><input class="in" id="gm" placeholder="e.g. Valorant"><button class="btn">Update</button></form></section>
-    <section class="card" style="padding:14px"><h2 style="font-size:14px;color:#a9a3bb">Quick controls</h2>
+    <section class="card" style="padding:14px"><h2 style="font-size:14px;color:#A29BBC">Quick controls</h2>
       <div class="seg" style="--n:2">
         ${deaths ? `<button class="qc" data-ctr="${esc(deaths.key)}">${esc(deaths.name)} +1 (${deaths.val})</button>` : ''}
         <button class="qc" data-do="clear">Clear chat</button>

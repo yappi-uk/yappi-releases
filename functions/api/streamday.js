@@ -2,7 +2,7 @@
 // Founding tester reward: counts the days a tester goes live with Yappi running.
 // The token proves who they are, and Twitch itself tells us they're live right now, so it can't be faked.
 // Answers with their count. Only writes when a new day is added (at most once a day per tester).
-import { json, getTester, putTester } from "../_lib.js";
+import { json, getTester, putTester, fromYappi } from "../_lib.js";
 
 const GOALS = { six: 10, twelve: 25 };      // stream days for 6 and 12 months of Premium
 
@@ -12,6 +12,7 @@ export async function onRequestPost({ request, env }) {
   const v = await fetch("https://id.twitch.tv/oauth2/validate", { headers: { Authorization: "OAuth " + token } });
   if (!v.ok) return json({ ok: false, text: "Twitch login expired" }, 401);
   const who = await v.json();
+  if (!(await fromYappi(env, who))) return json({ ok: false, text: "That Twitch login isn't from Yappi" }, 401);
   const login = String(who.login || "").toLowerCase();
   if (!login || !env.TESTERS) return json({ ok: false }, 400);
   const rec = await getTester(env, login);
