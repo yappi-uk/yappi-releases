@@ -56,7 +56,7 @@ export function defaults(login) {
       { name: "!followage", reply: "{name} has followed for {followage}", who: "all", cd: 5, on: true },
       { name: "!uptime", reply: "Live for {uptime}", who: "all", cd: 5, on: true },
     ],
-    builtins: { so: true, quote: true, sr: true, top: true, commands: true },
+    builtins: { so: true, soTwitch: true, soChat: true, quote: true, sr: true, top: true, commands: true },
     filters: { on: true, level: "normal", links: true, caps: true, symbols: true, repeats: true, emotes: false, long: true, lang: false },
     banned: [], regulars: [], autoReg: 200, permit: true, votekick: false,
     timers: [
@@ -234,15 +234,22 @@ export async function userByLogin(env, login) {
   const r = await helix(env, "app", "GET", "/users?login=" + encodeURIComponent(String(login).toLowerCase().replace(/^@/, "")));
   return r.ok && r.data.data && r.data.data[0] || null;
 }
-export async function shoutout(env, uid, login) {
+export async function shoutout(env, uid, login, cfg) {
   const u = await userByLogin(env, login);
   if (!u) return false;
-  const b = await botAccount(env);
-  const r = await helix(env, "bot", "POST", `/chat/shoutouts?from_broadcaster_id=${uid}&to_broadcaster_id=${u.id}&moderator_id=${b.user_id}`);
-  const ch = await helix(env, "app", "GET", "/channels?broadcaster_id=" + u.id);
-  const game = ch.ok && ch.data.data && ch.data.data[0] ? ch.data.data[0].game_name : "";
-  await say(env, uid, `Go show ${u.display_name} some love at twitch.tv/${u.login}` + (game ? ` (last playing ${game})` : ""));
-  return r.ok;
+  const bi = (cfg && cfg.builtins) || {};
+  let ok = true;
+  if (bi.soTwitch !== false) {          // Twitch's own shoutout card (can be turned off in Commands › Built in)
+    const b = await botAccount(env);
+    const r = await helix(env, "bot", "POST", `/chat/shoutouts?from_broadcaster_id=${uid}&to_broadcaster_id=${u.id}&moderator_id=${b.user_id}`);
+    ok = r.ok;
+  }
+  if (bi.soChat !== false) {            // the message in chat
+    const ch = await helix(env, "app", "GET", "/channels?broadcaster_id=" + u.id);
+    const game = ch.ok && ch.data.data && ch.data.data[0] ? ch.data.data[0].game_name : "";
+    await say(env, uid, `Go show ${u.display_name} some love at twitch.tv/${u.login}` + (game ? ` (last playing ${game})` : ""));
+  }
+  return ok;
 }
 
 // ------------------------------------------------------------------ who can use what
@@ -523,7 +530,7 @@ async function command(env, ch, ev, cmd, args, role, name, login) {
       await reply(`Commands: yappi.uk/c/${ch.login}`); return true;
     case "!so": case "!shoutout":
       if (!mod || !cfg.builtins.so || !args[0]) break;
-      await shoutout(env, uid, args[0]); return true;
+      await shoutout(env, uid, args[0], cfg); return true;
     case "!permit":
       if (!mod || !cfg.permit || !args[0]) break;
       await setState(env, uid, "permit:" + args[0].replace(/^@/, "").toLowerCase(), now() + 60000);
@@ -642,14 +649,20 @@ async function timersAndAds(env, ch) {
   const uid = ch.uid, cfg = ch.cfg;
   const msgs = +(await getState(env, uid, "msgs", 0)) || 0;
   const live = await getState(env, uid, "live", null);
-  const ts = await getState(env, uid, "timers", {});
+  const raw = await one(env, "SELECT v FROM state WHERE uid=? AND k='timers'", uid);
+  const ts = raw ? JSON.parse(raw.v) : {};
   for (const t of !live ? [] : cfg.timersOn !== false ? cfg.timers || [] : []) {
     if (!t.on || !t.msg) continue;
-    const k = t.name, last = ts[k] || { at: live ? live.since : 0, m: 0 };
+    let last = ts[t.name] || { at: live.since, m: 0 };
+    if (last.at < live.since) last = { at: live.since, m: last.m || 0 };      // a new stream: wait a full round first (it fired as soon as chat spoke)
     if (now() - last.at < (t.every || 20) * 60000) continue;
     if (cfg.timerActive && msgs - last.m < 5) continue;
-    ts[k] = { at: now(), m: msgs };
-    await setState(env, uid, "timers", ts);
+    ts[t.name] = { at: now(), m: msgs };
+    // claim it in one step: two chat messages at once both saw it due and it was said twice
+    const v = JSON.stringify(ts);
+    const res = raw ? await run(env, "UPDATE state SET v=? WHERE uid=? AND k='timers' AND v=?", v, uid, raw.v)
+                    : await run(env, "INSERT INTO state (uid,k,v) VALUES (?,'timers',?) ON CONFLICT(uid,k) DO NOTHING", uid, v);
+    if (!res || !res.meta || !res.meta.changes) break;      // another message got there first
     await say(env, uid, await fill(env, ch, t.msg, { name: ch.login }));
     break;
   }

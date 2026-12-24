@@ -147,7 +147,7 @@ async function action(env, ch, role, s, d, origin) {
   switch (d.do) {
     case "timeout": { const u = await target(); const r = await timeout(env, uid, u.id, Math.min(1209600, +d.secs || 600), "Timed out by " + s.login); return { ok: r.ok }; }
     case "ban": { const u = await target(); const r = await timeout(env, uid, u.id, 0, "Banned by " + s.login); return { ok: r.ok }; }
-    case "shoutout": return { ok: await shoutout(env, uid, d.user) };
+    case "shoutout": return { ok: await shoutout(env, uid, d.user, cfg) };
     case "permit":
       await setState(env, uid, "permit:" + String(d.user || "").toLowerCase(), now() + 60000);
       await say(env, uid, `@${d.user} you can post one link in the next 60 seconds`); return { ok: true };

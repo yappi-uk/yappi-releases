@@ -169,7 +169,7 @@ function home() {
 function commands() {
   const c = S.cfg, list = c.commands;
   const cur = list[S.sel] || null;
-  const built = [['!commands', 'Link to your Yappi page', 'commands'], ['!so name', 'Shoutout (mods)', 'so'], ['!quote', 'Random quote · mods & VIPs: !quote add ...', 'quote'],
+  const built = [['!commands', 'Link to your Yappi page', 'commands'], ['!so name', 'Shoutout (mods)', 'so'], ['· Twitch shoutout', 'Also sends Twitch\'s own shoutout card with !so', 'soTwitch'], ['· Shoutout message', 'Says "Go show them some love" in chat with !so', 'soChat'], ['!quote', 'Random quote · mods & VIPs: !quote add ...', 'quote'],
     ['!sr song', 'Song request', 'sr'], ['!top', 'Most active chatters', 'top']];
   const extra = '<p class="tiny">Also built in: !permit, !join, !queue, !song, !skip, !votekick, !command add/edit/del (mods) and each counter like !death.</p>';
   return head('Commands', 'What the bot says when someone types a command.') +
