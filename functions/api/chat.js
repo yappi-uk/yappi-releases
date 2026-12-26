@@ -53,7 +53,7 @@ async function bot(env) {
 export async function onRequestGet({ request, env }) {
   const who = await streamer(env, request);
   if (!who) return json({ ok: false, error: "log in again" }, 401);
-  if (!(await allowed(env, who.login))) return json({ ok: false, error: "not an approved tester" }, 403);
+  if (!(await allowed(env, who.login))) return json({ ok: false, error: "not approved yet" }, 403);
   const b = await bot(env);
   if (!b) return json({ ok: false, error: "the Yappi bot isn't set up yet" }, 503);
   return json({ ok: true, login: b.login, user_id: b.user_id });
@@ -63,7 +63,7 @@ export async function onRequestPost({ request, env }) {
   if (!env.TWITCH_BOT_CLIENT_ID || !env.TWITCH_BOT_CLIENT_SECRET) return json({ ok: false, error: "not set up" }, 503);
   const who = await streamer(env, request);
   if (!who) return json({ ok: false, error: "log in again" }, 401);
-  if (!(await allowed(env, who.login))) return json({ ok: false, error: "not an approved tester" }, 403);
+  if (!(await allowed(env, who.login))) return json({ ok: false, error: "not approved yet" }, 403);
   const b = await bot(env);
   if (!b) return json({ ok: false, error: "the Yappi bot isn't set up yet" }, 503);
   const body = await request.json().catch(() => ({}));

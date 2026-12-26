@@ -2,6 +2,7 @@
 //   GET  -> every application
 //   POST {login, action: approve|deny|remove|add}
 import { json, cleanLogin, validLogin, getTester, putTester, sameKey, jiraRelease } from "../_lib.js";
+import { limits, LIMITS } from "../_yappiai.js";
 import { tick as supportTick } from "../_support.js";
 import { registerCommands, devList, fixedDrafts, learnedFaq, removeFaq, forumReview, closePosts } from "../_staff.js";
 import { postClaimButton, linkDiscord, postRolesButtons, postApplicationDebug } from "../_discord.js";
@@ -16,7 +17,11 @@ export async function onRequestGet({ request, env }) {
   let cursor;
   do {
     const page = await env.TESTERS.list({ prefix: "t:", cursor });
-    for (const k of page.keys) out.push({ login: k.name.slice(2), ...(k.metadata || {}) });
+    for (const k of page.keys) {
+      const m = k.metadata || {};
+      if (m.premium === undefined && m.status === "approved") m.premium = ((await getTester(env, k.name.slice(2))) || {}).premium === true;    // saved before v0.3.11
+      out.push({ login: k.name.slice(2), ...m });
+    }
     cursor = page.list_complete ? null : page.cursor;
   } while (cursor);
   out.sort((a, b) => (a.status === "pending" ? -1 : 0) - (b.status === "pending" ? -1 : 0) || String(b.applied).localeCompare(String(a.applied)));
@@ -37,9 +42,21 @@ export async function onRequestPost({ request, env }) {
     else await env.DB.prepare("DELETE FROM words WHERE term = ? AND (channel = '*' OR ? = 1)").bind(term, b.everywhere ? 1 : 0).run();
     return json({ ok: true });
   }
+  if (b.action === "ai_limits") {                       // the free / Premium numbers, changeable here without an app update
+    if (b.set) {
+      const cur = await limits(env), top = { free_replies: 1000, per_viewer: 100, free_usd: 5, premium_usd: 10, owner_usd: 20, site_usd: 50 };
+      for (const k of Object.keys(LIMITS)) { const v = parseFloat(b.set[k]); if (Number.isFinite(v) && v >= 0) cur[k] = Math.min(top[k], k === "free_replies" || k === "per_viewer" ? Math.round(v) : v); }
+      await env.TESTERS.put("cfg:ai", JSON.stringify(cur));
+      return json({ ok: true, limits: cur });
+    }
+    return json({ ok: true, limits: await limits(env) });
+  }
   if (b.action === "ai_usage" && env.DB) {             // YAPD-31: what Yappi AI costs, by day, channel and job
     const since = new Date(Date.now() - 13 * 864e5).toISOString().slice(0, 10), day = new Date().toISOString().slice(0, 10);
-    const job = `CASE WHEN model LIKE 'whisper%' THEN 'hearing' WHEN model LIKE '%+vision' THEN 'looks' ELSE 'chat' END`;
+    const job = `CASE WHEN model LIKE 'whisper%' THEN 'hearing' WHEN model LIKE '%+vision' THEN 'looks'
+      WHEN model LIKE '%+discord' THEN 'discord bot' WHEN model LIKE '%+ask' THEN 'ask yappi' WHEN model LIKE '%+check' THEN 'reply checks'
+      WHEN model LIKE '%+chime' THEN 'joining in' WHEN model LIKE '%+learn' THEN 'remembering people' WHEN model LIKE '%+mod' THEN 'chat check'
+      WHEN model LIKE '%+order' THEN 'plain-English commands' WHEN model LIKE '%+fun' THEN 'games and redeems' ELSE 'chat' END`;
     const [days, chans, jobs, models] = await env.DB.batch([
       env.DB.prepare("SELECT day, SUM(calls) AS calls, SUM(searches) AS searches, SUM(usd) AS usd FROM usage WHERE day >= ? GROUP BY day ORDER BY day DESC").bind(since),
       env.DB.prepare(`SELECT login, SUM(CASE WHEN day = ? THEN usd ELSE 0 END) AS today, SUM(usd) AS usd, SUM(calls) AS calls,
@@ -49,7 +66,7 @@ export async function onRequestPost({ request, env }) {
       env.DB.prepare(`SELECT ${job} AS job, SUM(calls) AS calls, SUM(usd) AS usd FROM usage WHERE day >= ? GROUP BY job ORDER BY usd DESC`).bind(since),
       env.DB.prepare("SELECT model, SUM(calls) AS calls, SUM(tok_in) AS tin, SUM(tok_out) AS tout, SUM(usd) AS usd FROM usage WHERE day >= ? GROUP BY model ORDER BY usd DESC").bind(since),
     ]);
-    return json({ ok: true, cap: parseFloat(env.SITE_USD) || 5, days: days.results, channels: chans.results, jobs: jobs.results, models: models.results });
+    return json({ ok: true, cap: (await limits(env)).site_usd, days: days.results, channels: chans.results, jobs: jobs.results, models: models.results });
   }
   if (b.action === "ratings" && env.DB) {               // YAPD-33: thumbs up / down on bot replies
     await env.DB.prepare(`CREATE TABLE IF NOT EXISTS ratings (id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT, login TEXT,
@@ -109,7 +126,7 @@ export async function onRequestPost({ request, env }) {
   if (b.action === "remove") { await env.TESTERS.delete("t:" + login); await recheck(); return json({ ok: true }); }
   if (b.action === "premium") {          // v0.3.2: switch Premium on or off for a channel (the app picks it up within a few hours, or on restart)
     const rec = await getTester(env, login);
-    if (!rec) return json({ ok: false, text: "not a tester" }, 404);
+    if (!rec) return json({ ok: false, text: "not on the list" }, 404);
     rec.premium = !!b.on; await putTester(env, rec);
     return json({ ok: true, tester: rec });
   }

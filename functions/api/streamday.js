@@ -16,7 +16,7 @@ export async function onRequestPost({ request, env }) {
   const login = String(who.login || "").toLowerCase();
   if (!login || !env.TESTERS) return json({ ok: false }, 400);
   const rec = await getTester(env, login);
-  if (!rec || rec.status !== "approved") return json({ ok: false, text: "not a tester", goals: GOALS });
+  if (!rec || rec.status !== "approved") return json({ ok: false, text: "not approved yet", goals: GOALS });
 
   // is this channel live right now? (asked with their own token, so no secret is needed)
   let live = false, stream = null;

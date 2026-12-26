@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<title>Yappi · testers</title>
+<title>Yappi · admin</title>
 <link rel="icon" href="buddy.svg" type="image/svg+xml">
 <style>
 @font-face { font-family:Outfit; src:url(outfit-700.ttf); font-weight:700; }
@@ -34,8 +34,8 @@ button.no { background:#3a1f28; }
 </head>
 <body>
 <div class="wrap">
-  <h1><img src="buddy.svg" alt="">Testers</h1>
-  <div class="dim">Approve streamers here. Approved Twitch accounts can use Yappi straight away.</div>
+  <h1><img src="buddy.svg" alt="">Yappi users</h1>
+  <div class="dim">Approve streamers here. Everyone approved gets <b>Free</b>. Press <b>Give Premium</b> for the ones who should have it (their app picks it up on restart, or within an hour).</div>
 
   <div class="card" id="login">
     <div class="row"><input id="key" type="password" placeholder="Admin key" style="flex:1"><button id="go">Open</button></div>
@@ -47,7 +47,7 @@ button.no { background:#3a1f28; }
       <input id="add" placeholder="Add a Twitch username" style="flex:1"><button id="addGo">Approve</button>
     </div>
     <div class="row tabs" style="margin-top:16px">
-      <button data-f="pending" class="on">Waiting</button><button data-f="approved">Approved</button><button data-f="denied">Denied</button>
+      <button data-f="pending" class="on">Waiting</button><button data-f="approved">Approved</button><button data-f="premium">Premium</button><button data-f="denied">Denied</button>
       <span class="dim" id="count" style="margin-left:auto"></span>
     </div>
     <div class="card" id="list"></div>
@@ -61,6 +61,12 @@ button.no { background:#3a1f28; }
       <div class="dim" style="margin:4px 0 10px">Yappi AI over the last 14 days: chat replies, looks at the stream and listening, by day and by channel. Costs are Groq's prices, worked out per call.</div>
       <button id="uLoad" class="ghost">Show usage</button>
       <div id="uOut" style="margin-top:8px"></div>
+    </div>
+    <div class="card" style="margin-top:16px">
+      <b>AI limits</b>
+      <div class="dim" style="margin:4px 0 10px">Changes count within a minute or so, no app update needed. Money is in US dollars, per day. If Yappi AI hits a limit it rests until midnight UTC; commands, alerts and everything else carry on.</div>
+      <div id="lims" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px"></div>
+      <div class="row" style="margin-top:10px;gap:10px"><button id="lSave" class="ghost">Save limits</button><span id="lMsg" class="dim"></span></div>
     </div>
     <div class="card" style="margin-top:16px">
       <b>Bot replies rated in the app</b>
@@ -102,17 +108,17 @@ async function load() {
   catch (e) { $('#main').style.display = 'none'; $('#login').style.display = ''; $('#msg').textContent = e.message === 'key' ? 'Wrong key.' : 'Could not load.'; return; }
   localStorage.setItem('yk', key);
   $('#login').style.display = 'none'; $('#main').style.display = '';
-  draw();
+  draw(); loadLims();
 }
 function draw() {
-  const rows = all.filter(t => t.status === filter);
+  const rows = all.filter(t => filter === 'premium' ? t.status === 'approved' && t.premium : t.status === filter);
   const n = s => all.filter(t => t.status === s).length;
-  $('#count').textContent = `${n('pending')} waiting · ${n('approved')} approved` + ($('#count').dataset.note ? '  ·  ' + $('#count').dataset.note : '');
+  $('#count').textContent = `${n('pending')} waiting · ${n('approved')} approved · ${all.filter(t => t.status === 'approved' && t.premium).length} Premium` + ($('#count').dataset.note ? '  ·  ' + $('#count').dataset.note : '');
   $('#list').innerHTML = rows.length ? rows.map(t => `
     <div class="tester">
       <div class="who"><a href="https://twitch.tv/${esc(t.login)}" target="_blank" rel="noopener">${esc(t.login)}</a>
-        <span class="pill ${esc(t.status)}">${esc(t.status)}</span>
-        <div class="dim" style="font-size:13px">${t.freq ? 'Streams ' + esc(t.freq) + ' · ' : ''}applied ${esc(String(t.applied || '').slice(0, 10))}${t.seen ? ' · last opened Yappi ' + esc(t.seen) : ''}${t.premium ? ' · <b style="color:#c4b5fd">Premium</b>' : ''}</div></div>
+        <span class="pill ${esc(t.status)}">${t.status === 'approved' ? (t.premium ? 'Premium' : 'Free') : esc(t.status)}</span>
+        <div class="dim" style="font-size:13px">${t.freq ? 'Streams ' + esc(t.freq) + ' · ' : ''}applied ${esc(String(t.applied || '').slice(0, 10))}${t.seen ? ' · last opened Yappi ' + esc(t.seen) : ''}</div></div>
       ${t.status === 'approved' ? `<button class="ghost" data-p="${t.premium ? 0 : 1}" data-l="${esc(t.login)}">${t.premium ? 'Remove Premium' : 'Give Premium'}</button>` : ''}
       ${t.status !== 'approved' ? `<button data-a="approve" data-l="${esc(t.login)}">Approve</button>` : ''}
       ${t.status !== 'denied' ? `<button class="no" data-a="deny" data-l="${esc(t.login)}">${t.status === 'approved' ? 'Remove access' : 'Deny'}</button>` : ''}
@@ -124,7 +130,7 @@ function draw() {
     const d = await api('POST', { login: b.dataset.l, action: b.dataset.a });
     const done = { approve: 'approved', add: 'added', deny: 'moved to the Denied tab', remove: 'deleted' }[b.dataset.a];
     $('#count').dataset.note = d && d.ok ? `✓ ${b.dataset.l} ${done}` : `✗ Couldn't do that for ${b.dataset.l}${d && d.text ? ': ' + d.text : ''}`;
-    if (d && d.ok) {                 // update the list here: yappi.uk's tester list can take up to a minute to catch up
+    if (d && d.ok) {                 // update the list here: yappi.uk's list can take up to a minute to catch up
       if (b.dataset.a === 'remove') all = all.filter(t => t.login !== b.dataset.l);
       else all = all.map(t => t.login === b.dataset.l ? { ...t, status: { approve: 'approved', add: 'approved', deny: 'denied' }[b.dataset.a] || t.status } : t);
     }
@@ -155,7 +161,14 @@ async function loadWords() {
 $('#wLoad').onclick = loadWords;
 $('#go').onclick = () => { key = $('#key').value.trim(); load(); };
 $('#key').onkeydown = e => { if (e.key === 'Enter') $('#go').click(); };
-$('#addGo').onclick = async () => { const l = $('#add').value.trim(); if (!l) return; await api('POST', { login: l, action: 'add' }); $('#add').value = ''; load(); };
+$('#addGo').onclick = async () => { const l = $('#add').value.trim(); if (!l) return;
+  $('#addGo').disabled = true; let d = null; try { d = await api('POST', { login: l, action: 'add' }); } catch (e) {} $('#addGo').disabled = false;
+  $('#count').dataset.note = d && d.ok ? `✓ ${d.tester.login} approved` : `✗ Couldn't add ${l}${d && d.text ? ': ' + d.text : ''}`;
+  if (d && d.ok) {        // show them here straight away: yappi.uk's list can take up to a minute to catch up
+    all = [d.tester, ...all.filter(t => t.login !== d.tester.login)]; $('#add').value = '';
+    filter = 'approved'; document.querySelectorAll('.tabs button').forEach(x => x.classList.toggle('on', x.dataset.f === 'approved')); }
+  draw(); };
+$('#add').addEventListener('keydown', e => { if (e.key === 'Enter') $('#addGo').click(); });
 $('#tApp').onclick = async () => { const d = await api('POST', { action: 'test_application' });
   $('#tOut').textContent = d.ok ? 'Posted in Discord (' + d.how + '). Check it has Approve and Deny buttons, then delete it.' : 'Discord said: ' + (d.why || 'no answer'); };
 $('#tSup').onclick = async () => { $('#tOut').textContent = 'Checking…'; const d = await api('POST', { action: 'support_tick' });
@@ -194,6 +207,18 @@ $('#uLoad').onclick = async () => {
     + '<div class="dim" style="margin:12px 0 4px">By channel (14 days)</div>' + t(d.channels, [['Channel', r => r.login], ['Chat', r => r.chat], ['Looks', r => r.looks],
         ['Listening', r => Math.round((r.secs || 0) / 60) + ' min'], ['Look-ups', r => r.searches], ['Today', r => usd(r.today)], ['14 days', r => usd(r.usd)]])
     + '<div class="dim" style="margin:12px 0 4px">By model</div>' + t(d.models, [['Model', r => r.model], ['Calls', r => r.calls], ['Cost', r => usd(r.usd)]]);
+};
+// ---- AI limits (v0.3.11) ----
+const LIMS = [['free_replies', 'Free: AI replies a day', 1], ['per_viewer', 'Free: replies a day per viewer', 1], ['free_usd', 'Free: most a channel can cost ($)', .01],
+  ['premium_usd', 'Premium: most a channel can cost ($)', .01], ['owner_usd', 'My own channel ($)', .1], ['site_usd', 'Everyone together ($)', .1]];
+function drawLims(l) {
+  $('#lims').innerHTML = LIMS.map(([k, label, step]) => `<label class="dim" style="font-size:13px">${label}<input type="number" min="0" step="${step}" data-lim="${k}" value="${esc(l[k])}" style="display:block;width:100%;box-sizing:border-box;margin-top:4px"></label>`).join('');
+}
+async function loadLims() { const d = await api('POST', { action: 'ai_limits' }).catch(() => null); if (d && d.ok) drawLims(d.limits); }
+$('#lSave').onclick = async () => {
+  const set = {}; document.querySelectorAll('[data-lim]').forEach(i => { if (i.value !== '') set[i.dataset.lim] = +i.value; });
+  const d = await api('POST', { action: 'ai_limits', set }).catch(() => null);
+  $('#lMsg').textContent = d && d.ok ? '✓ Saved' : "✗ Couldn't save"; if (d && d.ok) drawLims(d.limits);
 };
 // ---- bot replies rated in the app (YAPD-33) ----
 async function loadRatings(only) {

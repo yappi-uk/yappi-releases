@@ -2,6 +2,7 @@
 // Everything a member or mod sees first is private to them ("only you can see this"); posting publicly is always a button press.
 // Needs: DISCORD_BOT_TOKEN, GUILD_ID, GROQ_API_KEY. Optional: GITHUB_TOKEN + GITHUB_REPO ("yappi-uk/Yappi") for the dev list.
 import { jiraIssue } from "./_lib.js";
+import { countSite } from "./_yappiai.js";
 import { CORE, SECTIONS } from "./_knowledge.js";
 
 export const API = "https://discord.com/api/v10";
@@ -24,7 +25,7 @@ export const COMMANDS = [
   { type: 3, name: "Read this log", default_member_permissions: "8192" },
   { type: 3, name: "Catch me up", default_member_permissions: "8192" },
   { type: 3, name: "Mark solved", default_member_permissions: "8192" },
-  { type: 1, name: "history", description: "Everything about a member: tester status, notes, warnings", default_member_permissions: "8192",
+  { type: 1, name: "history", description: "Everything about a member: access, notes, warnings", default_member_permissions: "8192",
     options: [{ type: 6, name: "member", description: "Who?", required: true }] },
   { type: 1, name: "note", description: "Add a note about a member that all mods can see", default_member_permissions: "8192",
     options: [{ type: 6, name: "member", description: "Who?", required: true },
@@ -32,12 +33,12 @@ export const COMMANDS = [
   { type: 1, name: "warn", description: "Draft a polite warning for a member (you check it before it's sent)", default_member_permissions: "8192",
     options: [{ type: 6, name: "member", description: "Who?", required: true },
               { type: 3, name: "reason", description: "What did they do?", required: true, max_length: 300 }] },
-  { type: 1, name: "mystats", description: "Your tester stats: bugs reported and fixed, ideas posted (only you see it)" },
+  { type: 1, name: "mystats", description: "Your Yappi stats: bugs reported and fixed, ideas posted (only you see it)" },
   { type: 1, name: "status", description: "Is Yappi working right now? Website, updates and AI" },
   { type: 1, name: "known", description: "Add a bug to the Known issues post, or take it off", default_member_permissions: "8192",
     options: [{ type: 7, name: "post", description: "The bug post", required: true, channel_types: [11] },
               { type: 5, name: "remove", description: "Take it off the list (fixed or not a bug)", required: false }] },
-  { type: 1, name: "post", description: "Post something as Yappi, e.g. a tester's idea from a DM (you write it in a box next)", default_member_permissions: "8192",
+  { type: 1, name: "post", description: "Post something as Yappi, e.g. someone's idea from a DM (you write it in a box next)", default_member_permissions: "8192",
     options: [{ type: 7, name: "channel", description: "Where (a forum makes a new post)", required: true, channel_types: [0, 5, 15] },
               { type: 3, name: "title", description: "The post's title (needed for a forum)", required: false, max_length: 100 }] },
   { type: 3, name: "Reply as Yappi", default_member_permissions: "8" },
@@ -63,7 +64,8 @@ export async function ai(env, system, user, { json = false, max = 500 } = {}) {
       messages: [{ role: "system", content: system }, { role: "user", content: String(user).slice(0, 12000) }] }),
   });
   if (!r.ok) throw new Error("AI " + r.status + " " + (await r.text()).slice(0, 200));
-  const out = (await r.json()).choices[0].message.content || "";
+  const d = await r.json(), out = d.choices[0].message.content || "";
+  await countSite(env, "(discord bot)", MODEL, "discord", d.usage);
   return json ? JSON.parse(out || "{}") : out.replace(/\b(claude|llama|groq|language model)\b/gi, "Yappi").trim();
 }
 
@@ -414,8 +416,8 @@ export function handleCommand(env, i, isMod) {
         cursor = tester || page.list_complete ? null : page.cursor;
       } while (cursor);
       const lines = [`**History for <@${o.member}>**`,
-        tester ? `🧪 Tester: **${tester.login}** · ${tester.status}${tester.version ? ` · on v${tester.version}` : ""}${tester.seen ? ` · last seen ${String(tester.seen).slice(0, 10)}` : ""}`
-               : "🧪 Not linked to a tester application.",
+        tester ? `🧪 Yappi user: **${tester.login}** (${tester.premium ? "Premium" : "Free"}) · ${tester.status}${tester.version ? ` · on v${tester.version}` : ""}${tester.seen ? ` · last seen ${String(tester.seen).slice(0, 10)}` : ""}`
+               : "🧪 Not linked to an application.",
         warns.length ? `⚠️ Warnings (${warns.length}):\n` + warns.slice(-5).map(w => `• ${w.at.slice(0, 10)} by ${w.by}: ${w.text}`).join("\n") : "⚠️ No warnings.",
         notes.length ? `📝 Notes (${notes.length}):\n` + notes.slice(-8).map(n => `• ${n.at.slice(0, 10)} ${n.by}: ${n.text}`).join("\n") : "📝 No notes."];
       await followUp(env, i, { content: lines.join("\n") });
@@ -926,7 +928,7 @@ async function quietJob(env) {
     cursor = page.list_complete || sent >= 5 ? null : page.cursor;
   } while (cursor);
   const drafts = quiet.length && await channelByName(env, "ai-drafts");     // tell the mods; the bot never DMs testers
-  if (drafts) await say(env, drafts.id, { content: "😴 Testers who haven't opened Yappi for 2+ weeks (maybe say hi in #tester-chat):\n" + quiet.join("\n"), allowed_mentions: { parse: [] } });
+  if (drafts) await say(env, drafts.id, { content: "😴 People who haven't opened Yappi for 2+ weeks (maybe say hi in #tester-chat):\n" + quiet.join("\n"), allowed_mentions: { parse: [] } });
   return sent;
 }
 
@@ -968,8 +970,8 @@ async function myStats(env, userId) {
   const mine = bugs.threads.filter(t => t.owner_id === userId), myIdeas = ideas.threads.filter(t => t.owner_id === userId);
   const lines = [];
   if (rec) {
-    lines.push(`🧪 **${rec.login}**, Yappi tester`);
-  } else lines.push("I couldn't find your tester account. Press **Get the Tester role** in #get-yappi with the Twitch name you applied with.");
+    lines.push(`🧪 **${rec.login}**, Yappi ${rec.premium ? "Premium" : "Free"}`);
+  } else lines.push("I couldn't find your Yappi account. Press **Get my role** in #get-yappi with the Twitch name you applied with.");
   lines.push(`🐞 ${mine.length} bug${mine.length === 1 ? "" : "s"} reported · ${mine.filter(t => isDone(bugs.ch, t)).length} fixed`);
   lines.push(`💡 ${myIdeas.length} idea${myIdeas.length === 1 ? "" : "s"} posted`);
   if (rec && mine.length) lines.push("Thanks for helping make Yappi better 💜");

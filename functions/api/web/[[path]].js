@@ -73,7 +73,7 @@ async function login(env, request, url) {
   let mods = [];
   if (as === "streamer") {
     if (!(await webAllowed(env, login)))
-      return html("Yappi is in testing", "The web version is open to Yappi testers for now. Apply on the home page and you'll get in once you're approved.", btn("/#apply", "Apply to test"));
+      return html("Not approved yet", "Ask for access on the home page and you'll get in once you're approved.", btn("/#apply", "Get access"));
     await saveUserToken(env, user_id, { access: tok.access_token, refresh: tok.refresh_token, expires: now() + (tok.expires_in || 3600) * 1000, scopes: tok.scope });
     const had = await env.WEB.prepare("SELECT uid FROM channels WHERE uid=?").bind(user_id).first();
     if (!had) await env.WEB.prepare("INSERT INTO channels (uid,login,cfg,created) VALUES (?,?,?,?)").bind(user_id, login, JSON.stringify(defaults(login)), now()).run();

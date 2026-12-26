@@ -28,7 +28,7 @@ export async function onRequestPost({ request, env }) {
   });
   if (auto && rec.discord_name) await linkDiscord(env, rec, true);
   if (!old && !(await postApplication(env, rec))) {
-    await notify(env, `🧪 **New tester application:** ${login} (streams ${freq || "?"})\nhttps://twitch.tv/${login}` +
+    await notify(env, `🧪 **New application:** ${login} (streams ${freq || "?"})\nhttps://twitch.tv/${login}` +
       (note ? `\n> ${note.replace(/\n/g, " ")}` : "") + (auto ? "\n✅ Auto-approved" : "\nApprove it: https://yappi.uk/admin"));
   }
   return json({

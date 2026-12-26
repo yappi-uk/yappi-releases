@@ -2,6 +2,7 @@
 // A mod approves each draft (Post / Edit / Skip) before Yappi replies in the thread.
 // Vars: GROQ_API_KEY (secret), SUPPORT_FORUMS = "id,id,id", DRAFT_CHANNEL_ID, GUILD_ID, DISCORD_BOT_TOKEN.
 import { CORE, SECTIONS } from "./_knowledge.js";
+import { countSite } from "./_yappiai.js";
 import { staffTick, channelByName, withPing } from "./_staff.js";
 
 const API = "https://discord.com/api/v10";
@@ -42,6 +43,7 @@ export async function draftReply(env, title, body) {
   });
   if (!r.ok) throw new Error("AI " + r.status + " " + (await r.text()).slice(0, 200));
   const d = await r.json();
+  await countSite(env, "(discord bot)", MODEL, "discord", d.usage);
   const out = JSON.parse(d.choices[0].message.content || "{}");
   return { reply: String(out.reply || "").replace(/\b(claude|llama|groq|language model)\b/gi, "Yappi").slice(0, 1900),
            confident: !!out.confident, kind: out.kind || "help" };

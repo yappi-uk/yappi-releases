@@ -13,7 +13,7 @@ export function applicationEmbed(rec, decided) {
   if (rec.note) fields.push({ name: "Note", value: rec.note.slice(0, 1000) });
   if (decided) fields.push({ name: "Status", value: decided });
   return {
-    title: rec.status === "pending" ? "🧪 New tester application" : rec.status === "approved" ? "✅ Approved" : "❌ Denied",
+    title: rec.status === "pending" ? "🧪 New application" : rec.status === "approved" ? "✅ Approved" : "❌ Denied",
     color: colour, fields, timestamp: rec.applied,
   };
 }
@@ -64,7 +64,7 @@ async function staffRoles(env) {
 export async function postApplicationDebug(env, rec) {
   const ping = rec.status === "pending" && env.GUILD_ID ? await staffRoles(env) : [];
   const msg = {
-    content: ping.length ? ping.map(id => `<@&${id}>`).join(" ") + " new tester application, please check ⏳" : undefined,
+    content: ping.length ? ping.map(id => `<@&${id}>`).join(" ") + " new application, please check ⏳" : undefined,
     embeds: [applicationEmbed(rec, rec.status === "approved" ? "Auto-approved" : "")],
     components: rec.status === "pending" ? buttons(rec.login) : [],
     allowed_mentions: { parse: [], roles: ping },
@@ -99,7 +99,7 @@ export async function setTesterRole(env, userId, on) {
   if (!env.DISCORD_BOT_TOKEN || !env.GUILD_ID || !env.TESTER_ROLE_ID || !userId) return false;
   const r = await fetch(`${API}/guilds/${env.GUILD_ID}/members/${userId}/roles/${env.TESTER_ROLE_ID}`, {
     method: on ? "PUT" : "DELETE",
-    headers: { Authorization: "Bot " + env.DISCORD_BOT_TOKEN, "X-Audit-Log-Reason": on ? "Approved Yappi tester" : "Tester removed" },
+    headers: { Authorization: "Bot " + env.DISCORD_BOT_TOKEN, "X-Audit-Log-Reason": on ? "Approved for Yappi" : "Access removed" },
   }).catch(() => null);
   return !!(r && (r.ok || r.status === 204));
 }
@@ -137,9 +137,9 @@ export async function linkDiscord(env, rec, on) {
     if (on && !rec.dm_welcome) {                                            // one welcome in #tester-chat when they're approved (no DMs)
       const { say, channelByName } = await import("./_staff.js");
       const tc = await channelByName(env, "tester-chat");
-      if (tc) await say(env, tc.id, { allowed_mentions: { users: [rec.discord] }, content: `🎉 Welcome to testing <@${rec.discord}>!\n` +
+      if (tc) await say(env, tc.id, { allowed_mentions: { users: [rec.discord] }, content: `🎉 Welcome to Yappi <@${rec.discord}>!\n` +
         "1. Download it: https://yappi.uk/download\n2. Log in with Twitch, using the account you applied with\n3. Follow **Get set up** on Home\n\n" +
-        "Stuck? Ask in #help or type /ask. Stream with Yappi open on 10 days for 6 months of Premium free at launch. Thanks for testing 💜" });
+        "Stuck? Ask in #help or type /ask. Enjoy 💜" });
       rec.dm_welcome = new Date().toISOString().slice(0, 10);
       const { putTester } = await import("./_lib.js");
       await putTester(env, rec);
@@ -180,9 +180,9 @@ export async function postClaimButton(env, channelId) {
     method: "POST",
     headers: { Authorization: "Bot " + env.DISCORD_BOT_TOKEN, "content-type": "application/json" },
     body: JSON.stringify({
-      embeds: [{ title: "🧪 Approved tester? Get your role", color: 0x8b6cff,
-        description: "Press the button and type the Twitch name you applied with. If you're approved you get the **Tester** role and the tester chat opens up.\n\nNot applied yet? Do it at **https://yappi.uk**" }],
-      components: [{ type: 1, components: [{ type: 2, style: 1, label: "Get the Tester role", emoji: { name: "🧪" }, custom_id: "claim" }] }],
+      embeds: [{ title: "🧪 Approved? Get your role", color: 0x8b6cff,
+        description: "Press the button and type the Twitch name you applied with. If you're approved you get your role and the private chat opens up.\n\nNot applied yet? Do it at **https://yappi.uk**" }],
+      components: [{ type: 1, components: [{ type: 2, style: 1, label: "Get my role", emoji: { name: "🧪" }, custom_id: "claim" }] }],
     }),
   }).catch(() => null);
   return !!(r && r.ok);

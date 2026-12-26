@@ -1,9 +1,10 @@
 // POST /api/ask  (header Authorization: OAuth <twitch user token>)
-// "Ask Yappi" in the app, with no AI setup: yappi.uk asks Yappi's own AI (Groq) for approved testers.
+// "Ask Yappi" in the app, with no AI setup: yappi.uk asks Yappi's own AI (Groq) for approved channels.
 // Body: { text, settings, pages } -- the question plus the related setting names and values (never keys or logins).
 // The instructions live here, not in the app, so this can only be used for Ask Yappi.
 // Limits: DAILY questions a day per streamer, and the whole site stops at SITE_DAILY a day (a spending guard).
 import { json, getTester, owners, fromYappi } from "../_lib.js";
+import { countSite } from "../_yappiai.js";
 
 const DAILY = 30, SITE_DAILY = 3000;
 const MODELS = ["openai/gpt-oss-20b", "openai/gpt-oss-120b"];    // small and cheap first; the bigger one if it is busy
@@ -23,7 +24,10 @@ Rules:
   (like uploading a file, connecting an account or a password), set "go" to the page where they can do it and tell them what to press.
 - To make or change a chat command (like "make a !discord command"), add it to "commands". In the text you can use
   {name} (who typed it), {touser} (who they tagged), {game}, {random 1-6}, {pick a|b|c}. Leave "commands" empty otherwise.
-- If it isn't clear what they mean, change nothing and ask a short question in "reply".
+- You don't know their links. If a command needs one (discord, socials, youtube) and they didn't give it, don't make the command:
+  tell them to write it again with the link, like "make a !discord command that says join us: <link>". Never fill it with text from another setting.
+- If something isn't working, don't ask a question back. Look at the current values, say the 2 or 3 most likely fixes in short sentences, and set "go".
+- You can't see earlier messages. If it isn't clear what they mean, change nothing and tell them what to add when they ask again.
 - Plain simple words. No jargon. You are Yappi; never say you are an AI model.`;
 
 export async function onRequestPost({ request, env }) {
@@ -36,7 +40,7 @@ export async function onRequestPost({ request, env }) {
   if (!(await fromYappi(env, vd))) return json({ ok: false, why: "login", text: "Connect Twitch again from Yappi" }, 401);
   const login = String(vd.login || "").toLowerCase();
   const rec = login ? await getTester(env, login) : null;
-  if (!owners(env).includes(login) && (!rec || rec.status !== "approved")) return json({ ok: false, why: "tester", text: "not a tester" }, 403);
+  if (!owners(env).includes(login) && (!rec || rec.status !== "approved")) return json({ ok: false, why: "tester", text: "not approved yet" }, 403);
 
   const b = await request.json().catch(() => ({}));
   const text = String(b.text || "").replace(/\s+/g, " ").trim().slice(0, 400);
@@ -56,7 +60,9 @@ export async function onRequestPost({ request, env }) {
         body: JSON.stringify({ model, temperature: 0, max_tokens: 1200, reasoning_effort: "low", include_reasoning: false, response_format: { type: "json_object" },
           messages: [{ role: "system", content: SYSTEM }, { role: "user", content: user }] }) });
       if (!r.ok) { lastErr = "AI " + r.status; continue; }
-      out = ((await r.json()).choices || [{}])[0].message?.content || "";
+      const d = await r.json();
+      out = (d.choices || [{}])[0].message?.content || "";
+      await countSite(env, login, model, "ask", d.usage);
       if (out) break;
     } catch (e) { lastErr = String(e).slice(0, 80); }
   }

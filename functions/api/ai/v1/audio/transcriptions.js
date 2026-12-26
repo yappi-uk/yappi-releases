@@ -4,7 +4,7 @@
 // Groq Whisper Large v3 Turbo: $0.04 per hour of audio, at least 10 seconds billed per clip.
 // Nothing is stored: the clip goes to Groq and the text comes straight back. Usage is counted as model "whisper-…".
 import { json } from "../../../../_lib.js";
-import { caller, usedToday, siteFull, channelFull, count, err } from "../../../../_yappiai.js";
+import { caller, usedToday, full, count, err } from "../../../../_yappiai.js";
 
 const MODEL = "whisper-large-v3-turbo";
 const USD_PER_SEC = 0.04 / 3600;
@@ -15,6 +15,7 @@ export async function onRequestPost({ request, env }) {
   const c = await caller(request, env);
   if (c.fail) return c.fail;
   const { who, plan, planName } = c;
+  if (planName === "free") return err(403, "online listening is part of Yappi Premium", "premium");      // free: the app listens on their own PC
 
   const form = await request.formData().catch(() => null);
   const file = form && form.get("file");
@@ -22,8 +23,8 @@ export async function onRequestPost({ request, env }) {
   if (file.size > MAX_BYTES) return err(413, "that clip is too long", "too_long");
 
   const used = await usedToday(env, who.login);
-  if (siteFull(env, used)) return err(429, "Yappi AI is resting for today, back tomorrow", "site_limit");
-  if (channelFull(env, used, planName)) return err(429, "that's today's Yappi AI for this channel, back tomorrow", "channel_limit");
+  const stop = full(c, used);
+  if (stop) return stop;
   if (used.hear >= plan.hear) return err(429, "that's today's listening for this channel", "hear_limit");
 
   const out = new FormData();

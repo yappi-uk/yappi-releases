@@ -41,7 +41,7 @@ export async function onRequestPost({ request, env, waitUntil }) {
   }
 
   if (i.type === 3 && i.data && i.data.custom_id === "claim") {      // anyone: "Get the Tester role"
-    return reply({ type: 9, data: { custom_id: "claimform", title: "Get the Tester role", components: [{ type: 1, components: [
+    return reply({ type: 9, data: { custom_id: "claimform", title: "Get my role", components: [{ type: 1, components: [
       { type: 4, custom_id: "twitch", label: "Your Twitch name (the one you applied with)", style: 1, min_length: 3, max_length: 40, required: true }] }] } });
   }
 
@@ -57,7 +57,7 @@ export async function onRequestPost({ request, env, waitUntil }) {
     rec.discord = who.id;
     await putTester(env, rec);
     const ok = await setTesterRole(env, who.id, true);
-    return say(ok ? "You're in! 🎉 You've got the **Tester** role. Say hi in the tester chat and grab Yappi at https://yappi.uk/download"
+    return say(ok ? "You're in! 🎉 You've got your role. Say hi in the chat and grab Yappi at https://yappi.uk/download"
                   : "You're approved, but I couldn't give you the role. A mod will sort it, sorry!");
   }
 
@@ -96,7 +96,7 @@ export async function onRequestPost({ request, env, waitUntil }) {
   if (i.type === 3) {                                               // a button was clicked
     const [action, login] = String(i.data && i.data.custom_id || "").split(":");
     if (!isMod(i.member)) {
-      return reply({ type: 4, data: { flags: EPHEMERAL, content: "Only mods can approve testers." } });
+      return reply({ type: 4, data: { flags: EPHEMERAL, content: "Only mods can approve people." } });
     }
     if (!env.TESTERS || !login || !["approve", "deny"].includes(action)) {
       return reply({ type: 4, data: { flags: EPHEMERAL, content: "Something went wrong, try yappi.uk/admin." } });

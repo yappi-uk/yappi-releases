@@ -4,16 +4,11 @@
 // Only Yappi's own models and the web-search tool are allowed. Usage is counted in D1 (see ../../../../_yappiai.js).
 // Watch the stream (YAPD-38): a message may carry ONE screenshot (image_url, a jpeg/png data URL). Those calls
 // always go to the model that can see, and count as "looks" (model name + "+vision"), not as chat replies.
-// Limits per channel a day: chat calls, searches and looks (by plan). The whole site stops at SITE_USD a day.
+// Limits per channel a day by plan, plus a money limit per channel and for the whole site (see _yappiai.js).
+// The app says what a call is for in x-yappi-job (reply, retry, check, chime...): only "reply" uses up a free AI reply.
 import { json } from "../../../../_lib.js";
-import { caller, usedToday, siteFull, channelFull, count, err } from "../../../../_yappiai.js";
+import { caller, usedToday, full, count, err, PRICES as MODELS, JOBS, FREE_JOBS } from "../../../../_yappiai.js";
 
-const MODELS = {               // $ per million tokens in / out (Groq, Dec 2026)
-  "qwen/qwen3.8-27b": [0.80, 4.00],
-  "openai/gpt-oss-120b": [0.33, 0.71],
-  "openai/gpt-oss-20b": [0.17, 0.36],
-  "openai/gpt-oss-safeguard-20b": [0.17, 0.36],
-};
 const DEFAULT_MODEL = "qwen/qwen3.8-27b";
 const VISION_MODEL = "qwen/qwen3.8-27b";       // Groq: takes images (each counts as about 2,048 input tokens)
 const SEARCH_USD = 0.005;      // rough cost of one web search, so the spend guard counts it
@@ -39,7 +34,9 @@ export async function onRequestPost({ request, env }) {
   if (!env.GROQ_API_KEY) return err(503, "Yappi AI isn't switched on yet", "off");
   const c = await caller(request, env);
   if (c.fail) return c.fail;
-  const { who, plan, planName } = c;
+  const { who, plan, planName } = c, isFree = planName === "free";
+  let job = String(request.headers.get("x-yappi-job") || "");
+  if (!JOBS.includes(job)) job = "";
 
   const b = await request.json().catch(() => null);
   if (!b || !Array.isArray(b.messages) || !b.messages.length) return err(400, "no messages", "bad");
@@ -60,8 +57,10 @@ export async function onRequestPost({ request, env }) {
   } else delete body.tool_choice;
 
   const used = await usedToday(env, who.login);
-  if (siteFull(env, used)) return err(429, "Yappi AI is resting for today, back tomorrow", "site_limit");
-  if (channelFull(env, used, planName)) return err(429, "that's today's Yappi AI for this channel, back tomorrow", "channel_limit");
+  const stop = full(c, used);
+  if (stop) return stop;
+  if (isFree && (look || search || !FREE_JOBS.includes(job))) return err(403, "this is part of Yappi Premium", "premium");
+  if (isFree && job === "reply" && used.replies >= plan.replies) return err(429, `that's today's ${plan.replies} free AI replies`, "daily_limit");
   if (look && used.looks >= plan.looks) return err(429, `that's today's ${plan.looks} looks at the stream for this channel`, "look_limit");
   if (!look && used.calls >= plan.calls) return err(429, `that's today's ${plan.calls} AI replies for this channel`, "daily_limit");
   if (search && used.searches >= plan.searches) return err(429, "no more web look-ups today", "search_limit");
@@ -75,7 +74,8 @@ export async function onRequestPost({ request, env }) {
   const u = data.usage || {}, price = MODELS[body.model];
   const tin = u.prompt_tokens || 0, tout = u.completion_tokens || 0;
   const usd = (tin * price[0] + tout * price[1]) / 1e6 + (search ? SEARCH_USD : 0);
-  await count(env, who.login, body.model + (look ? "+vision" : ""), { searches: search ? 1 : 0, tin, tout, usd });
+  await count(env, who.login, body.model + (look ? "+vision" : job ? "+" + job : ""), { searches: search ? 1 : 0, tin, tout, usd });
   return new Response(text, { status: 200, headers: { "content-type": "application/json", "cache-control": "no-store",
+    ...(isFree ? { "x-yappi-replies": String(Math.max(0, plan.replies - used.replies - (job === "reply" ? 1 : 0))) + "/" + plan.replies } : {}),
     "x-yappi-left": String(look ? plan.looks - used.looks - 1 : plan.calls - used.calls - 1) } });
 }

@@ -53,6 +53,7 @@ code { font:600 14px Consolas,monospace; background:#1D1930; border:1px solid va
 .places div { border:1px solid var(--line); border-radius:12px; padding:14px; background:linear-gradient(180deg,rgba(255,255,255,.025),transparent); }
 .places b { display:block; font-family:Outfit,sans-serif; font-size:17px; margin-bottom:4px; }
 .places span { color:var(--dim); font-size:14px; }
+@media (max-width:640px) { .plans { font-size:13px !important; } .plans td, .plans th { white-space:normal !important; padding:9px 6px !important; width:33%; } }
 table { width:100%; border-collapse:collapse; margin:14px 0; font-size:15px; }
 td, th { text-align:left; padding:10px 12px; border-bottom:1px solid var(--line); vertical-align:top; }
 th { color:var(--dim); font-weight:600; font-size:13px; text-transform:uppercase; letter-spacing:.05em; }
@@ -85,6 +86,7 @@ footer { border-top:1px solid var(--line); padding:30px 24px; color:var(--dim); 
     <a href="#bot">8. The chat bot</a>
     <a href="#viewers">9. Viewers, points &amp; games</a>
     <a href="#safety">10. Keep chat safe</a>
+    <a href="#plans">Free and Premium</a>
     <a href="#deck">Stream Deck</a>
     <a href="#updates">11. Updates</a>
     <a href="#help">12. Fix a problem</a>
@@ -99,7 +101,7 @@ footer { border-top:1px solid var(--line); padding:30px 24px; color:var(--dim); 
 
     <section id="start">
       <h2>1. Get Yappi</h2>
-      <p class="sub">Yappi is free while it's in testing. It runs on Windows and works with Twitch.</p>
+      <p class="sub">Yappi is free. It runs on Windows and works with Twitch.</p>
       <ol>
         <li><b>Apply</b> with your Twitch name on <a href="/#apply">yappi.uk</a>. It takes 30 seconds.</li>
         <li><b>Download</b> Yappi and open the installer. It installs in one click, no questions.</li>
@@ -136,13 +138,13 @@ footer { border-top:1px solid var(--line); padding:30px 24px; color:var(--dim); 
       <p class="sub">One source in OBS does it all: alerts, chat, goals, music, shoutouts and the clip player.</p>
       <h3>Connect OBS (once)</h3>
       <ol>
-        <li>In OBS, open <b>Tools › WebSocket Server Settings</b> and tick <b>Enable WebSocket server</b>.</li>
-        <li>Press <b>Show Connect Info</b> and copy the password.</li>
-        <li>In Yappi, open <b>Overlay › Add to OBS</b>, paste it into step 1 and press <b>Save</b>.</li>
+        <li>In OBS, open <b>Tools › WebSocket Server Settings</b>.</li>
+        <li>Tick <b>Enable WebSocket server</b> and click <b>OK</b>.</li>
+        <li>That's it. Yappi connects by itself, with no password to copy. <span class="new">New in v0.3.11</span></li>
       </ol>
       <h3>Add Yappi to your scenes</h3>
       <ol>
-        <li>Still in <b>Add to OBS</b>, press <b>Add Yappi to OBS</b>.</li>
+        <li>In Yappi, open <b>Overlay › Add to OBS</b> and press <b>Add Yappi to OBS</b>.</li>
         <li>Yappi adds one browser source called <b>Yappi</b> to your scenes, full screen and on top. Its sound goes through OBS, so viewers hear alerts and music.</li>
       </ol>
       <div class="tip"><b>Streamlabs, another app, or two PCs?</b> Open "Using Streamlabs, another app, or two PCs?" in <b>Overlay › Add to OBS</b> and copy the link into a full-screen Browser source.</div>
@@ -169,38 +171,39 @@ footer { border-top:1px solid var(--line); padding:30px 24px; color:var(--dim); 
     <section id="editor">
       <h2>5. Overlay: place things on stream</h2>
       <p class="sub"><b>Overlay</b> is everything on your stream in one page. It shows your stream screen: drag anything to where you want it.</p>
-      <p>The tabs at the top are <b>On your stream</b>, <b>Stream look</b> (with your overlay colour and theme packs), <b>Which scenes</b> and <b>Add to OBS</b>.</p>
-      <div class="shot"><img src="previews/editor.jpg" alt="Overlay: your alerts and pieces on the left, your stream screen in the middle" loading="lazy" width="1600" height="1000"></div>
+      <p>Your pieces are on the left, each with its switch. <b>+ More pieces</b> shows the rest, like the emote wall. At the top, <b>Change the whole look</b> styles everything at once.</p>
+      <div class="shot"><img src="previews/editor.jpg" alt="Overlay: your pieces on the left, your stream screen in the middle" loading="lazy" width="1600" height="1000"></div>
       <ol>
-        <li>Pick a scene at the top, or <b>Every scene</b> to set the normal spot.</li>
-        <li>Pick a piece (Shoutouts, Clip player, Now playing, Chat and more) from the list on the left.</li>
+        <li>Click a piece on the picture, or in the list on the left.</li>
+        <li><b>Edit</b> changes how it looks and works. <b>Test it</b> shows it in OBS.</li>
         <li><b>Drag</b> it to move it. It snaps to the edges, the middle and other pieces.</li>
         <li><b>Pull a corner</b> to make it bigger or smaller (it keeps its shape), or <b>a side</b> to stretch it.</li>
         <li>Like in OBS: hold <kbd>Shift</kbd> to stretch or move it freely, and hold <kbd>Alt</kbd> while you pull a side or corner to crop it.</li>
       </ol>
       <h3>Different spots on different scenes</h3>
-      <p>Pick a scene, then move a piece: it gets its own spot on that scene only. Use the switch on the right to hide a piece on that scene. For example, keep the goal bar on your main scene only, and the clip player on "Be right back".</p>
-      <p><b>Use the normal spot</b> puts a piece back to its every-scene spot. <b>Reset everything</b> starts over.</p>
+      <p>Pick a scene under the picture, then move a piece: it gets its own spot on that scene only. Use the switch on the right to hide a piece on that scene. For example, keep the goal bar on your main scene only, and the clip player on "Be right back".</p>
+      <p>Under <b>More options</b>, <b>Use the normal spot</b> puts a piece back to its every-scene spot. <b>Reset everything</b> starts over.</p>
       <h3>Stream look</h3>
-      <p>The <b>Stream look</b> tab styles everything at once: alerts, shoutouts, the clip player, the goal bar, now playing and chat. Pick one of 8 free looks (Kawaii, Pastel Dream, Chibi Pop, Cozy Café, Clean, Esports, Street or Tactical) and change its colour. <b>Classic</b> keeps each piece's own style.</p>
-      <div class="shot"><img src="previews/looks.jpg" alt="Stream look: 12 looks for everything on your stream" loading="lazy" width="1600" height="1000"></div>
-      <div class="tip"><b>Premium:</b> 4 looks that move (Holo, Cyber, Liquid and Royal), your own second colour, font, corners and speed, saved looks and one-click theme packs. Your own alerts, pictures, sounds and overlays are always free.</div>
+      <p><b>Change the whole look</b> styles everything at once: alerts, shoutouts, the clip player, the goal bar, now playing and chat. Pick one of 4 free looks (Kawaii, Cozy Café, Clean or Esports) and change its colour. <b>Classic</b> keeps each piece's own style. You can also put <b>your own background</b>, a picture or GIF, behind chat, songs, the clip player and shoutouts: open that feature and look for Your own background.</p>
+      <div class="shot"><img src="previews/looks.jpg" alt="Stream look: 6 looks for everything on your stream" loading="lazy" width="1600" height="1000"></div>
+      <div class="tip"><b>Premium:</b> 2 looks that move (Cyber and Liquid), your own second colour, font, corners and speed, saved looks and one-click theme packs. Your own alerts, pictures, sounds and overlays are always free.</div>
     </section>
 
     <section id="alerts">
       <h2>6. Alerts</h2>
-      <p class="sub">Follows, subs, resubs, gift subs, bits, raids and donations, each with its own look. They live in <b>Overlay</b>, at the top of the list on the left.</p>
+      <p class="sub">Follows, subs, resubs, gift subs, bits, raids and donations, each with its own look. In <b>Overlay</b>, pick <b>Alerts</b> and press <b>Edit my alerts</b>, or open Alerts in Features.</p>
       <ol>
-        <li>Each alert has its own switch. The <b>Alerts</b> switch turns them all on or off.</li>
-        <li>Open <b>Look, volume and timing</b> to pick a look for all your alerts (Pop, Side card, Clean, Neon, Glass, Bold, Pill, Arcade, Aurora or Prism), or <b>Stream look</b> to match everything else.</li>
-        <li>Click an alert to make it yours: a colour, an icon (an emoji, your own picture, or <b>one of your emotes</b>), the words, a sound and how long it stays.</li>
+        <li>Each alert has its own switch. The <b>All alerts</b> switch turns them all on or off.</li>
+        <li>Under <b>For all alerts</b>, pick a look (Pop, Side card, Clean, Neon or Arcade), the volume and how long they stay, or <b>Stream look</b> to match everything else.</li>
+        <li>Press <b>Edit</b> on an alert to make it yours: a colour, an icon (an emoji, your own picture, or <b>one of your emotes</b>), the words, a sound and how long it stays.</li>
         <li>Drag the alert on the stream screen to place it. Press <b>Test it</b> to see it in OBS.</li>
+        <li>Using your own video? <span class="new">New in v0.3.11</span> In <b>Timing</b>, press <b>Time it for me</b> and your text shows while the animation is open. Or drag the ends of the purple bar.</li>
       </ol>
       <div class="shot"><img src="previews/alerts.jpg" alt="The alert editor" loading="lazy" width="1600" height="1000"></div>
       <div class="tip"><b>Big moments:</b> press <b>+ Big moment</b> on gift subs, bits or raids to give big ones a special alert, like emotes raining down for 1,000+ bits.</div>
       <p>Test alerts only show on stream. They never post in your chat.</p>
       <h3>Donations <span class="new">New in v0.3.7</span></h3>
-      <p>Get an alert and a thank-you in chat when someone donates on <b>Tiltify</b>, <b>Ko-fi</b> or <b>Fourthwall</b>. Open <b>Overlay › Donation sites</b>.</p>
+      <p>Get an alert and a thank-you in chat when someone donates on <b>Tiltify</b>, <b>Ko-fi</b> or <b>Fourthwall</b>. Open your alerts, then <b>Donation sites</b>.</p>
       <ul>
         <li><b>Tiltify:</b> paste your fundraiser link and press <b>Connect</b>.</li>
         <li><b>Ko-fi or Fourthwall:</b> switch it on, press <b>Copy</b> next to your link, and paste it into that site's webhook setting (Ko-fi: Settings › More › API › Webhooks; Fourthwall: Settings › For developers › Webhooks, tick Donation).</li>
@@ -244,15 +247,15 @@ footer { border-top:1px solid var(--line); padding:30px 24px; color:var(--dim); 
     <section id="bot">
       <h2>8. The chat bot</h2>
       <p class="sub">Yappi joins your chat and talks like a regular viewer. Change it in <b>Features › Chat bot</b>.</p>
-      <div class="tip"><b>New in v0.3.0: Yappi AI is built in.</b> No keys or sign-ups: the bot works as soon as you log in with Twitch. <b>Settings › AI</b> shows Yappi AI with a tick. Want your own AI instead? Press <b>Use my own AI</b>.</div>
+      <div class="tip"><b>New in v0.3.0: Yappi AI is built in.</b> No keys or sign-ups: the bot works as soon as you log in with Twitch. <b>Settings › AI</b> shows Yappi AI with a tick.</div>
       <ul>
-        <li><b>How chatty:</b> only when tagged, a little, normal or very chatty.</li>
+        <li><b>How chatty:</b> only when tagged, or let it join in by itself: a little, normal or very chatty <span class="prem">Premium</span>.</li>
         <li><b>Reply when tagged:</b> answers when someone writes its name or @'s it.</li>
-        <li><b>Remember viewers:</b> knows your regulars, their nicknames and running jokes.</li>
+        <li><b>Remember viewers:</b> knows your regulars, their nicknames and running jokes. Ask it "what do you know about cal?" in chat.</li>
         <li><b>Nicknames</b> <span class="new">New in v0.3.9</span>: you or a mod say "@yappibot cal is nicetrycal" (or "call @nicetrycal cal") and the bot knows who "cal" is everywhere: in chat, timeouts and shoutouts. Viewers can set their own with "@yappibot call me kev".</li>
         <li><b>Reads the room</b> <span class="new">New in v0.3.9</span>: banters back when people joke with it, stays kind with anyone new or upset, and never threatens anyone. It knows it's a mod and who made it, and won't be talked into thinking otherwise.</li>
         <li><b>Bot can swear:</b> off by default. Insults and slurs are always blocked.</li>
-        <li><b>Look things up on the web:</b> when it doesn't know something (a snack, a match result, a release date), it checks first and answers in its own words.</li>
+        <li><b>Look things up on the web</b> <span class="prem">Premium</span><b>:</b> when it doesn't know something (a snack, a match result, a release date), it checks first and answers in its own words.</li>
         <li><b>Bot words:</b> when chat explains a word ("man u as in man united"), the bot remembers it for your channel. See, fix or delete them here.</li>
         <li>Chat can say <b>yappi</b> or <b>yappibot</b> without the @ and it answers.</li>
         <li>Press <b>Mute bot</b> in the Chat box on Home, or type <code>!off</code> in chat, to quieten it. Press it again or type <code>!on</code> to bring it back. <span class="new">New in v0.3.10</span> You or a mod can also just say "@yappibot be quiet" (or <code>!yappi quiet</code>) and "@yappibot you can talk again" (or <code>!yappi talk</code>). Commands, alerts and mod tools keep working.</li>
@@ -269,7 +272,7 @@ footer { border-top:1px solid var(--line); padding:30px 24px; color:var(--dim); 
         <tr><td>Mod commands</td><td>Change the title, game, start a raid or poll from chat. Mods can type plain English, like "yappi change the game to minecraft". Timeouts: "@yappibot timeout cal 60", and <b>"@yappibot untimeout cal"</b> or "remove the timeout from cal" to undo it. Yappi never times out or bans mods or you (Twitch would take their mod badge away)</td></tr>
         <tr><td>Timers &amp; welcomes</td><td>Posts your socials every so often and greets new and returning chatters</td></tr>
         <tr><td>Thank-yous</td><td>Thanks follows, subs, bits and raids, and shouts out raiders</td></tr>
-        <tr><td>Voice control</td><td>Say "Yappi, clip that" or "Yappi, change the game to …". Or turn on <b>Push to talk</b> in <b>Features › Voice</b>: click the key button, press the key or side mouse button you want, then hold it while you talk. Voice shoutouts and bans only pick people in your stream, raids only pick channels that are live right now, and it always asks before raiding.</td></tr>
+        <tr><td>Voice control</td><td>Say "Yappi, clip that" or "Yappi, change the game to …". Or turn on <b>Push to talk</b> in <b>Features › Voice</b>: click the key button, press the key or side mouse button you want, then hold it while you talk. Voice shoutouts and bans only pick people in your stream, raids only pick channels that are live right now, and it always asks before it raids, clears chat, runs an ad or posts an announcement. Just say "yes". It waits until you've finished talking, and hears its name better since v0.3.11.</td></tr>
         <tr><td>Raid favourites</td><td>In <b>Features › Mod commands</b>, list channels you raid a lot so "Yappi, raid …" finds them</td></tr>
         <tr><td>Shoutouts</td><td><code>!so name</code> plays a clip of their stream on yours. Still using StreamElements or Nightbot too? Yappi stays quiet on <code>!so</code>, <code>!lurk</code> and <code>!followage</code> when the other bot already answered</td></tr>
         <tr><td>Switching from another bot</td><td><b>Settings › Switch from another bot</b>: pick Nightbot, StreamElements, Streamlabs or Botrix, type your channel, press <b>Load</b>, tick what you want and <b>Add</b>. Names and games in shoutouts carry over properly from v0.3.10. <b>Imported before v0.3.10? Import again</b> to fix them</td></tr>
@@ -292,7 +295,33 @@ footer { border-top:1px solid var(--line); padding:30px 24px; color:var(--dim); 
       <ul>
         <li><b>Raid &amp; bot shield</b> stops follow-bot waves, hate raids and throwaway accounts. Normal chat like "1" or "W" never sets it off, and anything it does can be undone.</li>
         <li><b>Chat filters</b> remove spam, links, caps spam, symbols and repeats. <code>!permit name</code> lets one viewer post a link.</li>
-        <li><b>AI hate check</b> removes threats, slurs and bullying the filters miss.</li>
+        <li><b>AI hate check</b> <span class="prem">Premium</span> removes threats, slurs and bullying the filters miss.</li>
+      </ul>
+    </section>
+
+    <section id="plans">
+      <h2>Free and Premium <span class="new">New in v0.3.11</span></h2>
+      <p class="sub">Everything you need to stream is free, with no limits: alerts, overlays, commands, music, clips, points and protection. Premium adds the extras that cost money to run.</p>
+      <div style="overflow-x:auto"><table class="plans">
+        <tr><th>Feature</th><th>Free</th><th>Premium</th></tr>
+        <tr><td>Chat bot replies</td><td>50 a day, 5 for each viewer</td><td>Much higher, no set number</td></tr>
+        <tr><td>Joins in chat by itself</td><td>Only answers when tagged</td><td>Yes</td></tr>
+        <tr><td>Watches your stream</td><td>No</td><td>Yes</td></tr>
+        <tr><td>Listens to you and your game</td><td>No</td><td>Yes</td></tr>
+        <tr><td>Looks up facts online</td><td>No</td><td>Yes</td></tr>
+        <tr><td>Clips big moments</td><td>When chat goes wild</td><td>Also what it sees and hears</td></tr>
+        <tr><td>Stops hate and threats</td><td>Word filters and the raid shield</td><td>Also the AI hate check</td></tr>
+        <tr><td>Commands in your own words</td><td>The common ones</td><td>Any wording</td></tr>
+        <tr><td>Bot name and personality</td><td>Yappi</td><td>Your own</td></tr>
+        <tr><td>Remembers your viewers</td><td>Last 30 days</td><td>Forever, and learns about them from chat</td></tr>
+        <tr><td>Voice control</td><td>Runs on your PC</td><td>Online, better with names and games</td></tr>
+        <tr><td>Your follower emotes</td><td>No</td><td>Yes</td></tr>
+        <tr><td>Stream looks</td><td>4 free looks and your own pictures</td><td>Moving looks, 7 theme packs, your own colours and fonts</td></tr>
+      </table></div>
+      <ul>
+        <li>See your plan and how many replies are left today in <b>Settings › Your plan</b>. They come back every day after midnight UTC.</li>
+        <li>If the replies run out, commands, alerts and everything else carry on.</li>
+        <li>You can't buy Premium yet. It's coming soon.</li>
       </ul>
     </section>
 
@@ -314,7 +343,7 @@ footer { border-top:1px solid var(--line); padding:30px 24px; color:var(--dim); 
       <p>Yappi updates itself. It downloads updates quietly and installs them when you close the app, never mid-stream. Updates are small and quick. Click <b>Updates</b> at the bottom of the menu if you want it straight away.</p>
       <p>When an update is ready, the <b>Updates</b> button says <b>Update</b> and gets a dot. Click it to update. With no dot, clicking it checks straight away.</p>
       <div class="tip"><b>New in v0.3.4: a ready-made Stream Deck.</b> One click sets up a Yappi profile with a scene switcher, quick raid, quick shoutouts, music, mod tools and more. Goals celebrate when they're hit and raise themselves, and you can shout someone out from the Viewers list.</div>
-      <div class="tip"><b>New in v0.3.2: stream looks and a calmer app.</b> 12 new stream looks, Stream extras (recent events, emote wall, hype train), instant replay, promos, now playing from Spotify and more, a Stream Deck plugin, and a cleaner Home with quick controls.</div>
+      <div class="tip"><b>New in v0.3.2: stream looks and a calmer app.</b> New stream looks, Stream extras (recent events, emote wall, hype train), instant replay, promos, now playing from Spotify and more, a Stream Deck plugin, and a cleaner Home with quick controls.</div>
       <div class="tip"><b>New in v0.3.1: simpler settings.</b> Settings that showed twice are gone, and Yappi now picks things like clip timing, chat filter limits and how the chat box looks for you. Your own changes are kept. Shoutouts now match your clip player look (Clean, Lower third or Card).</div>
     </section>
 
@@ -323,9 +352,9 @@ footer { border-top:1px solid var(--line); padding:30px 24px; color:var(--dim); 
       <p class="sub">Home shows a fix-it card when something needs attention. These are the common ones.</p>
       <details><summary>Alerts or music don't show or play in OBS</summary><p>Check Home doesn't say OBS isn't connected, and that the Yappi source is in the scene you're on (Overlay › Add to OBS). Then press <b>Test it</b> on an alert in Overlay.</p></details>
       <details><summary>Viewers can't hear alerts or music</summary><p>Re-add Yappi from <b>Overlay › Add to OBS</b>. Yappi turns on "Control audio via OBS" for its source so the sound goes into your stream.</p></details>
-      <details><summary>OBS won't connect</summary><p>In OBS, open Tools › WebSocket Server Settings, make sure the server is enabled, press Show Connect Info, and paste the password into <b>Overlay › Add to OBS</b> again.</p></details>
+      <details><summary>OBS won't connect</summary><p>In OBS, open Tools › WebSocket Server Settings, make sure the server is enabled and click OK. Still stuck? In <b>Settings › OBS</b>, open <b>Not working? Type the password yourself</b> and paste the password from Show Connect Info in OBS.</p></details>
       <details><summary>The chat bot isn't in my chat</summary><p>Check the line at the bottom left of the menu. If it isn't green, open Settings › Twitch &amp; bot account and log in again.</p></details>
-      <details><summary>A piece is in the wrong place on one scene</summary><p>In <b>Overlay</b>, pick that scene, pick the piece and press <b>Use the normal spot</b>.</p></details>
+      <details><summary>A piece is in the wrong place on one scene</summary><p>In <b>Overlay</b>, pick that scene, pick the piece, open <b>More options</b> and press <b>Use the normal spot</b>.</p></details>
       <details><summary>Windows says "Smart App Control blocked an app"</summary><p>Windows blocks new apps from small developers until they're signed, which Yappi will be soon. Windows doesn't let you allow just one app: the only way past it is turning Smart App Control off (Settings › Privacy &amp; security › Windows Security › App &amp; browser control), and Windows may not let you turn it back on without a reset. Until then you can use Yappi on the web at <a href="/dash">yappi.uk/dash</a>, no download needed.</p></details>
       <details><summary>Something else</summary><p>Press <b>Ask Yappi</b> in the app and describe it, use <b>Feedback</b> to send me a bug report, or ask in the Yappi <a href="/discord">Discord</a>.</p></details>
     </section>
