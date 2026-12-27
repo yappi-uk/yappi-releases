@@ -1,19 +1,21 @@
 {
-    "version":  "0.3.14",
-    "url":  "https://github.com/yappi-uk/yappi-releases/releases/download/v0.3.14/YappiSetup.exe",
+    "version":  "0.3.15",
+    "url":  "https://github.com/yappi-uk/yappi-releases/releases/download/v0.3.15/YappiSetup.exe",
     "notes":  [
-                  "Fixed long YouTube playlists stopping at 200 songs",
-                  "The music source in OBS is just called Yappi Music again",
-                  "Simpler Personality page: use Yappi\u0027s own style, or write your own by answering a few quick questions (Premium)",
-                  "Yappi\u0027s own style has more character and asks you things back",
-                  "The bot no longer makes up who won a game"
+                  "The bot doesn\u0027t answer messages meant for you any more",
+                  "Ask the bot what a message means and you get a proper translation",
+                  "The bot stays quiet after a raid so you can say hello, and never comments on raid messages",
+                  "The bot keeps out of religion and politics",
+                  "The bot says it missed something instead of making it up",
+                  "A shoutout that gets cancelled now tells you how to do it anyway",
+                  "The bot doesn\u0027t say it did something when it can\u0027t"
               ],
     "min_version":  "0.1.12",
     "vpk_feed":  "https://github.com/yappi-uk/yappi-releases",
-    "vpk_setup":  "https://github.com/yappi-uk/yappi-releases/releases/download/v0.3.14/Yappi-win-Setup.exe",
-    "vpk_setup_sha256":  "02a9d82a965445e4d2a1057f0a52054b67ec3e8f7397ec0057cd97b24c147fe8",
-    "vpk_setup_size":  128738759,
-    "sha256":  "8ead5adce39f57581d8879bc933cafe21768d4e53654dfefc5598ae39ed5e1b5",
-    "size":  79921844,
+    "vpk_setup":  "https://github.com/yappi-uk/yappi-releases/releases/download/v0.3.15/Yappi-win-Setup.exe",
+    "vpk_setup_sha256":  "f95bc1fcf450c7995d2095123fc326798518506e4622743b1dce2f1b43b29240",
+    "vpk_setup_size":  128745196,
+    "sha256":  "678b09bef45f87ab3111a5efa812cd83e4e183e2b62bb7b58418ac3e6dd56ecd",
+    "size":  79920798,
     "date":  "2026-12-27"
 }
