@@ -1,21 +1,19 @@
 {
-    "version":  "0.3.13",
-    "url":  "https://github.com/yappi-uk/yappi-releases/releases/download/v0.3.13/YappiSetup.exe",
+    "version":  "0.3.14",
+    "url":  "https://github.com/yappi-uk/yappi-releases/releases/download/v0.3.14/YappiSetup.exe",
     "notes":  [
-                  "Fixed an issue where an extra music source could show up in OBS",
-                  "Songs carry on from where they were when music comes back, instead of starting again",
-                  "The bot listens when you correct it, and stops saying what you told it to stop",
-                  "Mods can ask for a shoutout more naturally, like \"yappi can you so @name\"",
-                  "Fewer repeated replies from the bot",
-                  "Fixed an issue where the window could look like it restarted after a few hours",
-                  "Yappi no longer uses more and more memory the longer it\u0027s open"
+                  "Fixed long YouTube playlists stopping at 200 songs",
+                  "The music source in OBS is just called Yappi Music again",
+                  "Simpler Personality page: use Yappi\u0027s own style, or write your own by answering a few quick questions (Premium)",
+                  "Yappi\u0027s own style has more character and asks you things back",
+                  "The bot no longer makes up who won a game"
               ],
     "min_version":  "0.1.12",
     "vpk_feed":  "https://github.com/yappi-uk/yappi-releases",
-    "vpk_setup":  "https://github.com/yappi-uk/yappi-releases/releases/download/v0.3.13/Yappi-win-Setup.exe",
-    "vpk_setup_sha256":  "3be69d83ac302dd4568be85781706660dda03b584d91daea264f1853857c2557",
-    "vpk_setup_size":  128728121,
-    "sha256":  "7b375256a196d78c915d178abbcb65258b40322b9b9dbe055e6e554bc63793c2",
-    "size":  79909872,
-    "date":  "2026-12-26"
+    "vpk_setup":  "https://github.com/yappi-uk/yappi-releases/releases/download/v0.3.14/Yappi-win-Setup.exe",
+    "vpk_setup_sha256":  "02a9d82a965445e4d2a1057f0a52054b67ec3e8f7397ec0057cd97b24c147fe8",
+    "vpk_setup_size":  128738759,
+    "sha256":  "8ead5adce39f57581d8879bc933cafe21768d4e53654dfefc5598ae39ed5e1b5",
+    "size":  79921844,
+    "date":  "2026-12-27"
 }
