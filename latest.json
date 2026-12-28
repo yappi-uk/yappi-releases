@@ -1,21 +1,20 @@
 {
-    "version":  "0.3.15",
-    "url":  "https://github.com/yappi-uk/yappi-releases/releases/download/v0.3.15/YappiSetup.exe",
+    "version":  "0.4.0",
+    "url":  "https://github.com/yappi-uk/yappi-releases/releases/download/v0.4.0/YappiSetup.exe",
     "notes":  [
-                  "The bot doesn\u0027t answer messages meant for you any more",
-                  "Ask the bot what a message means and you get a proper translation",
-                  "The bot stays quiet after a raid so you can say hello, and never comments on raid messages",
-                  "The bot keeps out of religion and politics",
-                  "The bot says it missed something instead of making it up",
-                  "A shoutout that gets cancelled now tells you how to do it anyway",
-                  "The bot doesn\u0027t say it did something when it can\u0027t"
+                  "New: The Yap Show. Yappi looks after your stream while you\u0027re away, and warms chat up before you go live. Quizzes in chat, a timer, your best clips, raid welcomes, a goal for chat, and a catch-up when you\u0027re back. Use your own break screen or a ready-made room. Find it in Features",
+                  "Viewers can take back their own messages: \"yappi delete my last message\". You can turn it off in Chat filters",
+                  "Your overlays change smoothly when you switch scenes, with no jumping",
+                  "Yappi uses less memory and CPU, and your overlay is lighter in OBS",
+                  "Yappi tells you when today\u0027s AI replies are used up and when they\u0027re back",
+                  "The bot stays quiet when people talk about it, not to it"
               ],
     "min_version":  "0.1.12",
     "vpk_feed":  "https://github.com/yappi-uk/yappi-releases",
-    "vpk_setup":  "https://github.com/yappi-uk/yappi-releases/releases/download/v0.3.15/Yappi-win-Setup.exe",
-    "vpk_setup_sha256":  "f95bc1fcf450c7995d2095123fc326798518506e4622743b1dce2f1b43b29240",
-    "vpk_setup_size":  128745196,
-    "sha256":  "678b09bef45f87ab3111a5efa812cd83e4e183e2b62bb7b58418ac3e6dd56ecd",
-    "size":  79920798,
-    "date":  "2026-12-27"
+    "vpk_setup":  "https://github.com/yappi-uk/yappi-releases/releases/download/v0.4.0/Yappi-win-Setup.exe",
+    "vpk_setup_sha256":  "85414d1c538deaa6c1c579da32893a12c297760b129836bcb66d2aaa6af84cba",
+    "vpk_setup_size":  133668616,
+    "sha256":  "2caaae7bcfcab5a28b7bca36749aa381ff4f773898e038eaf11aad74dd61ca3f",
+    "size":  84894178,
+    "date":  "2026-12-28"
 }

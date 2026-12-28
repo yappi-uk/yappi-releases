@@ -82,6 +82,7 @@ footer { border-top:1px solid var(--line); padding:30px 24px; color:var(--dim); 
     <a href="#features">4. Switch features on</a>
     <a href="#editor">5. Overlay: place things on stream</a>
     <a href="#alerts">6. Alerts</a>
+    <a href="#show">The Yap Show</a>
     <a href="#music">7. Song requests &amp; VOD-safe music</a>
     <a href="#bot">8. The chat bot</a>
     <a href="#viewers">9. Viewers, points &amp; games</a>
@@ -222,6 +223,31 @@ footer { border-top:1px solid var(--line); padding:30px 24px; color:var(--dim); 
       </ul>
     </section>
 
+    <section id="show">
+      <h2>The Yap Show <span class="new">New in v0.4</span></h2>
+      <p class="sub">Yappi looks after your stream while you're away, and warms chat up before you start.</p>
+      <div class="shot"><img src="previews/show_stream.jpg" alt="The Yap Show on stream, with a trivia question, a timer and the top 3" loading="lazy" width="1600" height="900"></div>
+      <p class="cap">Chat answers by typing A, B, C or D.</p>
+      <h3>Set it up</h3>
+      <ol>
+        <li>Open <b>Features › The Yap Show</b> and turn it on.</li>
+        <li>Tick the scenes it should show on, like your break and Starting soon scenes.</li>
+        <li>Pick a look. The <b>small bar</b>, <b>panel</b> and <b>your own picture</b> can be dragged anywhere. The <b>rooms</b> <span class="prem">Premium</span> are ready made.</li>
+        <li>Switch on what you want to see, then press <b>Test it</b>. Pretend viewers play along, and nothing goes to chat.</li>
+      </ol>
+      <div class="shot"><img src="previews/show.jpg" alt="The Yap Show settings with a preview and a list of things to switch on" loading="lazy" width="1600" height="1000"></div>
+      <p class="cap">The preview shows what viewers will see.</p>
+      <h3>Use it live</h3>
+      <ul>
+        <li>Switch to one of those scenes in OBS and it starts by itself. Switch away and it ends.</li>
+        <li>Or say or type <b>yappi take over</b>, and <b>yappi I'm back</b> when you return. With OBS connected, Yappi switches the scenes for you.</li>
+        <li>Only you can start or stop it, not your mods, because it changes your scene.</li>
+        <li>Alerts and shoutouts stay on top. To keep your goal bar, chat box or song on screen too, open <b>Rest of my overlay</b>.</li>
+        <li>Running late? Say <b>yappi 2 more minutes</b>.</li>
+      </ul>
+      <div class="tip"><b>Free:</b> the small bar, a timer and trivia all through your break. <b>Premium:</b> all 6 looks, your own colours, more games, questions about your game or your own, your best clips, chat's goal, the scoreboard, raid welcomes, music and a catch-up when you're back.</div>
+    </section>
+
     <section id="music">
       <h2>7. Song requests &amp; VOD-safe music</h2>
       <p class="sub">Viewers request songs from YouTube. They play on stream with a now-playing banner.</p>
@@ -296,16 +322,17 @@ footer { border-top:1px solid var(--line); padding:30px 24px; color:var(--dim); 
       <ul>
         <li><b>Raid &amp; bot shield</b> stops follow-bot waves, hate raids and throwaway accounts. Normal chat like "1" or "W" never sets it off, and anything it does can be undone.</li>
         <li><b>Chat filters</b> remove spam, links, caps spam, symbols and repeats. <code>!permit name</code> lets one viewer post a link.</li>
+        <li><b>Viewers can take back their own messages</b> <span class="new">New in v0.4</span>: they type <b>yappi delete my last message</b> or <b>yappi delete my last 3 messages</b>. It only works on their own messages from the last 10 minutes. You and your mods can say <b>yappi delete mia's last message</b>. Turn it off in <b>Chat filters</b>. Twitch doesn't let any bot delete messages from you or your mods.</li>
         <li><b>AI hate check</b> <span class="prem">Premium</span> removes threats, slurs and bullying the filters miss.</li>
       </ul>
     </section>
 
     <section id="plans">
-      <h2>Free and Premium <span class="new">New in v0.3.11</span></h2>
+      <h2>Free and Premium</h2>
       <p class="sub">Everything you need to stream is free, with no limits: alerts, overlays, commands, music, clips, points and protection. Premium adds the extras that cost money to run.</p>
       <div style="overflow-x:auto"><table class="plans">
         <tr><th>Feature</th><th>Free</th><th>Premium</th></tr>
-        <tr><td>Chat bot replies</td><td>50 a day, 5 for each viewer</td><td>Much higher, no set number</td></tr>
+        <tr><td>Chat bot replies</td><td>50 a day, 5 for each viewer</td><td>All stream long. On a very busy day replies can get a bit simpler (fair use)</td></tr>
         <tr><td>Joins in chat by itself</td><td>Only answers when tagged</td><td>Yes</td></tr>
         <tr><td>Watches your stream</td><td>No</td><td>Yes</td></tr>
         <tr><td>Listens to you and your game</td><td>No</td><td>Yes</td></tr>
@@ -317,6 +344,7 @@ footer { border-top:1px solid var(--line); padding:30px 24px; color:var(--dim); 
         <tr><td>Remembers your viewers</td><td>Last 30 days</td><td>Forever, and learns about them from chat</td></tr>
         <tr><td>Voice control</td><td>Runs on your PC</td><td>Online, better with names and games</td></tr>
         <tr><td>Your follower emotes</td><td>No</td><td>Yes</td></tr>
+        <tr><td>The Yap Show</td><td>The small bar, a timer and trivia all through your break</td><td>All 6 looks, every game, your own questions, best clips, scoreboard, music and more</td></tr>
         <tr><td>Stream looks</td><td>4 free looks and your own pictures</td><td>Moving looks, 7 theme packs, your own colours and fonts</td></tr>
       </table></div>
       <ul>
