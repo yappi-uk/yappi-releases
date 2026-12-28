@@ -57,7 +57,7 @@ export async function onRequestPost({ request, env }) {
       WHEN model LIKE '%+discord' THEN 'discord bot' WHEN model LIKE '%+ask' THEN 'ask yappi' WHEN model LIKE '%+check' THEN 'reply checks'
       WHEN model LIKE '%+chime' THEN 'joining in' WHEN model LIKE '%+learn' THEN 'remembering people' WHEN model LIKE '%+mod' THEN 'chat check'
       WHEN model LIKE '%+order' THEN 'plain-English commands' WHEN model LIKE '%+fun' THEN 'games and redeems' ELSE 'chat' END`;
-    const [days, chans, jobs, models] = await env.DB.batch([
+    const [days, chans, jobs, models, split] = await env.DB.batch([
       env.DB.prepare("SELECT day, SUM(calls) AS calls, SUM(searches) AS searches, SUM(usd) AS usd FROM usage WHERE day >= ? GROUP BY day ORDER BY day DESC").bind(since),
       env.DB.prepare(`SELECT login, SUM(CASE WHEN day = ? THEN usd ELSE 0 END) AS today, SUM(usd) AS usd, SUM(calls) AS calls,
         SUM(CASE WHEN ${job} = 'chat' THEN calls ELSE 0 END) AS chat, SUM(CASE WHEN ${job} = 'looks' THEN calls ELSE 0 END) AS looks,
@@ -65,8 +65,9 @@ export async function onRequestPost({ request, env }) {
         FROM usage WHERE day >= ? GROUP BY login ORDER BY usd DESC LIMIT 100`).bind(day, since),
       env.DB.prepare(`SELECT ${job} AS job, SUM(calls) AS calls, SUM(usd) AS usd FROM usage WHERE day >= ? GROUP BY job ORDER BY usd DESC`).bind(since),
       env.DB.prepare("SELECT model, SUM(calls) AS calls, SUM(tok_in) AS tin, SUM(tok_out) AS tout, SUM(usd) AS usd FROM usage WHERE day >= ? GROUP BY model ORDER BY usd DESC").bind(since),
+      env.DB.prepare("SELECT day, login, SUM(calls) AS calls, SUM(searches) AS searches, SUM(usd) AS usd FROM usage WHERE day >= ? GROUP BY day, login ORDER BY day DESC, usd DESC LIMIT 500").bind(since),
     ]);
-    return json({ ok: true, cap: (await limits(env)).site_usd, days: days.results, channels: chans.results, jobs: jobs.results, models: models.results });
+    return json({ ok: true, cap: (await limits(env)).site_usd, days: days.results, channels: chans.results, jobs: jobs.results, models: models.results, split: split.results });
   }
   if (b.action === "ratings" && env.DB) {               // YAPD-33: thumbs up / down on bot replies
     await env.DB.prepare(`CREATE TABLE IF NOT EXISTS ratings (id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT, login TEXT,

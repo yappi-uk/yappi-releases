@@ -204,6 +204,7 @@ $('#uLoad').onclick = async () => {
   $('#uOut').innerHTML = `<div style="margin:4px 0 10px"><b>Today: ${usd(today)}</b> <span class="dim">of the ${usd(d.cap)} daily limit · 14 days: ${usd(d.days.reduce((a, x) => a + (x.usd || 0), 0))}</span></div>`
     + '<div class="dim" style="margin:8px 0 4px">By job</div>' + t(d.jobs, [['Job', r => r.job], ['Calls', r => r.calls], ['Cost', r => usd(r.usd)]])
     + '<div class="dim" style="margin:12px 0 4px">By day</div>' + t(d.days, [['Day', r => r.day], ['Calls', r => r.calls], ['Look-ups', r => r.searches], ['Cost', r => usd(r.usd)]])
+    + '<div class="dim" style="margin:12px 0 4px">Who used it each day</div>' + t((d.split || []).map((r, i, a) => ({ ...r, first: !i || a[i - 1].day !== r.day })), [['Day', r => r.first ? r.day : ''], ['Channel', r => r.login], ['Calls', r => r.calls], ['Look-ups', r => r.searches], ['Cost', r => usd(r.usd)]])
     + '<div class="dim" style="margin:12px 0 4px">By channel (14 days)</div>' + t(d.channels, [['Channel', r => r.login], ['Chat', r => r.chat], ['Looks', r => r.looks],
         ['Listening', r => Math.round((r.secs || 0) / 60) + ' min'], ['Look-ups', r => r.searches], ['Today', r => usd(r.today)], ['14 days', r => usd(r.usd)]])
     + '<div class="dim" style="margin:12px 0 4px">By model</div>' + t(d.models, [['Model', r => r.model], ['Calls', r => r.calls], ['Cost', r => usd(r.usd)]]);
