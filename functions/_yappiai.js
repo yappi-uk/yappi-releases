@@ -7,7 +7,8 @@ import { json, getTester, owners, fromYappi } from "./_lib.js";
 
 // Free = a set number of AI replies a day (tagged only). Everything else that costs money per use is Premium (v0.3.11).
 // The numbers can be changed on the admin page (KV "cfg:ai"), no app update needed. usd = the most a channel can cost a day.
-export const LIMITS = { free_replies: 50, per_viewer: 5, free_usd: 0.15, premium_usd: 0.25, owner_usd: 1, site_usd: 2 };
+// Premium never just goes quiet: past premium_usd it carries on with a smaller, cheaper model and fewer looks (easy()), and only stops at premium_max.
+export const LIMITS = { free_replies: 50, per_viewer: 5, free_usd: 0.15, premium_usd: 0.75, premium_max: 1.5, owner_usd: 1, site_usd: 2 };
 export async function limits(env) {
   const saved = JSON.parse((await env.TESTERS.get("cfg:ai", { cacheTtl: 60 })) || "{}"), out = { ...LIMITS };
   for (const k of Object.keys(LIMITS)) if (Number.isFinite(saved[k]) && saved[k] >= 0) out[k] = saved[k];
@@ -15,7 +16,7 @@ export async function limits(env) {
 }
 export const plans = l => ({
   free:    { replies: l.free_replies, calls: l.free_replies * 4, searches: 0, looks: 0, hear: 0, usd: l.free_usd },
-  premium: { calls: 3000,  searches: 300,  looks: 2000,  hear: 6000,  usd: l.premium_usd },
+  premium: { calls: 3000,  searches: 300,  looks: 2000,  hear: 6000,  usd: l.premium_usd, max: Math.max(l.premium_usd, l.premium_max) },
   owner:   { calls: 20000, searches: 2000, looks: 10000, hear: 20000, usd: l.owner_usd },
 });
 // what the app says a call is for. Free channels get replies (with their retries and checks); "" = an app from before v0.3.11
@@ -87,9 +88,13 @@ export async function usedToday(env, login) {
 // why this channel can't use AI right now, or null
 export function full(c, used) {
   if (c.planName !== "owner" && used.site >= c.lim.site_usd) return err(429, "Yappi AI is resting for today, back tomorrow", "site_limit");
-  if ((used.usd || 0) >= c.plan.usd) return err(429, "that's today's Yappi AI for this channel, back tomorrow", "channel_limit");
+  if ((used.usd || 0) >= (c.plan.max ?? c.plan.usd)) return err(429, "that's today's Yappi AI for this channel, back tomorrow", "channel_limit");
   return null;
 }
+
+// Premium past its normal amount for the day: still answering, on a model that costs under half (hard chat cases, 28 Dec: 98/100; the 20b got 91)
+export const EASY_MODEL = "openai/gpt-oss-120b";
+export const easy = (c, used) => c.plan.max !== undefined && (used.usd || 0) >= c.plan.usd;
 
 // $ per million tokens in / out (Groq, Dec 2026)
 export const PRICES = {

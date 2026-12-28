@@ -7,13 +7,14 @@
 // Limits per channel a day by plan, plus a money limit per channel and for the whole site (see _yappiai.js).
 // The app says what a call is for in x-yappi-job (reply, retry, check, chime...): only "reply" uses up a free AI reply.
 import { json } from "../../../../_lib.js";
-import { caller, usedToday, full, count, err, PRICES as MODELS, JOBS, FREE_JOBS } from "../../../../_yappiai.js";
+import { caller, usedToday, full, easy, EASY_MODEL, count, err, PRICES as MODELS, JOBS, FREE_JOBS } from "../../../../_yappiai.js";
 
 const DEFAULT_MODEL = "qwen/qwen3.8-27b";
 const VISION_MODEL = "qwen/qwen3.8-27b";       // Groq: takes images (each counts as about 2,048 input tokens)
 const SEARCH_USD = 0.005;      // rough cost of one web search, so the spend guard counts it
 const KEEP = ["messages", "temperature", "max_tokens", "max_completion_tokens", "reasoning_effort", "reasoning_format",
               "include_reasoning", "tool_choice", "response_format", "top_p", "stop"];
+const EASY_LOOK = 480;         // seconds between looks once a Premium channel is past its normal amount
 const IMG = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/;
 
 // a message's content: plain text, or text + at most one screenshot. Returns [content, images]
@@ -65,6 +66,15 @@ export async function onRequestPost({ request, env }) {
   if (!look && used.calls >= plan.calls) return err(429, `that's today's ${plan.calls} AI replies for this channel`, "daily_limit");
   if (search && used.searches >= plan.searches) return err(429, "no more web look-ups today", "search_limit");
 
+  const saver = easy(c, used);
+  if (saver && look) {                                  // looks need the big model, so there are just fewer of them
+    const k = new Request("https://yappi.uk/_cache/look/" + who.login);
+    if (await caches.default.match(k)) return err(503, "checking the stream less often for the rest of today", "saver");
+    await caches.default.put(k, new Response("1", { headers: { "cache-control": "max-age=" + EASY_LOOK } }));
+  } else if (saver && body.model.startsWith("qwen/")) {
+    body.model = EASY_MODEL; body.reasoning_effort = "low"; delete body.reasoning_format;
+  }
+
   const r = await fetch("https://api.groq.com/openai/v1/chat/completions", { method: "POST",
     headers: { Authorization: "Bearer " + env.GROQ_API_KEY, "content-type": "application/json" }, body: JSON.stringify(body) });
   const text = await r.text();
@@ -75,7 +85,7 @@ export async function onRequestPost({ request, env }) {
   const tin = u.prompt_tokens || 0, tout = u.completion_tokens || 0;
   const usd = (tin * price[0] + tout * price[1]) / 1e6 + (search ? SEARCH_USD : 0);
   await count(env, who.login, body.model + (look ? "+vision" : job ? "+" + job : ""), { searches: search ? 1 : 0, tin, tout, usd });
-  return new Response(text, { status: 200, headers: { "content-type": "application/json", "cache-control": "no-store",
+  return new Response(text, { status: 200, headers: { "content-type": "application/json", "cache-control": "no-store", ...(saver ? { "x-yappi-saver": "1" } : {}),
     ...(isFree ? { "x-yappi-replies": String(Math.max(0, plan.replies - used.replies - (job === "reply" ? 1 : 0))) + "/" + plan.replies } : {}),
     "x-yappi-left": String(look ? plan.looks - used.looks - 1 : plan.calls - used.calls - 1) } });
 }

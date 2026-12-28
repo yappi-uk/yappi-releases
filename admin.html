@@ -211,7 +211,7 @@ $('#uLoad').onclick = async () => {
 };
 // ---- AI limits (v0.3.11) ----
 const LIMS = [['free_replies', 'Free: AI replies a day', 1], ['per_viewer', 'Free: replies a day per viewer', 1], ['free_usd', 'Free: most a channel can cost ($)', .01],
-  ['premium_usd', 'Premium: most a channel can cost ($)', .01], ['owner_usd', 'My own channel ($)', .1], ['site_usd', 'Everyone together ($)', .1]];
+  ['premium_usd', 'Premium: normal AI up to ($)', .01], ['premium_max', 'Premium: smaller AI up to, then stops ($)', .01], ['owner_usd', 'My own channel ($)', .1], ['site_usd', 'Everyone together ($)', .1]];
 function drawLims(l) {
   $('#lims').innerHTML = LIMS.map(([k, label, step]) => `<label class="dim" style="font-size:13px">${label}<input type="number" min="0" step="${step}" data-lim="${k}" value="${esc(l[k])}" style="display:block;width:100%;box-sizing:border-box;margin-top:4px"></label>`).join('');
 }

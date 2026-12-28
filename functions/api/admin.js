@@ -44,7 +44,7 @@ export async function onRequestPost({ request, env }) {
   }
   if (b.action === "ai_limits") {                       // the free / Premium numbers, changeable here without an app update
     if (b.set) {
-      const cur = await limits(env), top = { free_replies: 1000, per_viewer: 100, free_usd: 5, premium_usd: 10, owner_usd: 20, site_usd: 50 };
+      const cur = await limits(env), top = { free_replies: 1000, per_viewer: 100, free_usd: 5, premium_usd: 10, premium_max: 10, owner_usd: 20, site_usd: 50 };
       for (const k of Object.keys(LIMITS)) { const v = parseFloat(b.set[k]); if (Number.isFinite(v) && v >= 0) cur[k] = Math.min(top[k], k === "free_replies" || k === "per_viewer" ? Math.round(v) : v); }
       await env.TESTERS.put("cfg:ai", JSON.stringify(cur));
       return json({ ok: true, limits: cur });
