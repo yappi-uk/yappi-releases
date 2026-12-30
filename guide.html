@@ -107,7 +107,7 @@ footer { border-top:1px solid var(--line); padding:30px 24px; color:var(--dim); 
         <li><b>Apply</b> with your Twitch name on <a href="/#apply">yappi.uk</a>. It takes 30 seconds.</li>
         <li><b>Download</b> Yappi and open the installer. It installs in one click, no questions.</li>
         <li><b>Log in with Twitch</b> when Yappi opens. It unlocks by itself as soon as you're approved.</li>
-        <li>Follow the quick start. Pick a starter pack and you're set in about a minute. Yappi AI is built in, so there's nothing else to set up. No strong PC needed.</li>
+        <li>Follow the quick start. Tick what you want Yappi to do and you're set in about a minute. Yappi AI is built in, so there's nothing else to set up. No strong PC needed.</li>
       </ol>
       <div class="tip"><b>Your settings are safe.</b> They're kept on your PC, separate from the app, so updates and reinstalls never wipe them.</div>
     </section>
@@ -156,8 +156,8 @@ footer { border-top:1px solid var(--line); padding:30px 24px; color:var(--dim); 
       <p class="sub">Open <b>Features</b>. Each tile has a switch. Green means it's on and working.</p>
       <div class="shot"><img src="previews/features.jpg" alt="The Features page" loading="lazy" width="1600" height="1000"></div>
       <p class="cap">Features are in groups: In chat, On stream and Viewers.</p>
-      <h3>Starter packs</h3>
-      <p>All your features are on one page. New to Yappi? Pick a <b>starter pack</b> (Just starting, Growing or Everything) and it switches on what you need in one click. You can change anything after.</p>
+      <h3>Pick what Yappi does</h3>
+      <p>All your features are on one page. New to Yappi? The quick start has a <b>tick list</b>: AI co-host, alerts, song requests and more. Only what you tick is switched on. You can change anything after.</p>
       <h3>Change how a feature works</h3>
       <p>Click a tile and its settings slide in from the right:</p>
       <ul>
@@ -183,6 +183,7 @@ footer { border-top:1px solid var(--line); padding:30px 24px; color:var(--dim); 
       </ol>
       <h3>Different spots on different scenes</h3>
       <p>Pick a scene under the picture, then move a piece: it gets its own spot on that scene only. Use the switch on the right to hide a piece on that scene. For example, keep the goal bar on your main scene only, and the clip player on "Be right back".</p>
+      <p>The <b>clip player</b> stays off until you pick its scenes. <b>Pause Yappi</b> stops it too.</p>
       <p>The <b>clip player</b> fills the screen to begin with. Pull a corner to make it smaller, then drag it where you want.</p>
       <p>Under <b>More options</b>, <b>Use the normal spot</b> puts a piece back to its every-scene spot. <b>Reset everything</b> starts over.</p>
       <h3>Stream look</h3>
@@ -219,6 +220,7 @@ footer { border-top:1px solid var(--line); padding:30px 24px; color:var(--dim); 
         <li><b>All donations</b> adds up Tiltify, Ko-fi and Fourthwall, in your currency (like £15.50 / £100). Or count one site, or use your <b>Tiltify fundraiser</b>'s own goal.</li>
         <li>Followers, subs and bits count by themselves. <b>My own goal</b> is anything you like: you type the numbers.</li>
         <li>Run up to <b>3 bars</b> at once under <b>More goal bars</b>, each with its own look and place on screen.</li>
+        <li>Drag <b>Background</b> down to make a goal bar see-through <span class="new">New in v0.4.2</span>. Music and recent events have it too. For chat, it's in Chat on screen › Look.</li>
         <li>Mods can move a goal from chat: <code>!goal +1</code>, <code>!goal set 40</code>, <code>!goal target 100</code> (<code>!goal2</code> and <code>!goal3</code> for the other bars).</li>
       </ul>
     </section>
@@ -260,7 +262,7 @@ footer { border-top:1px solid var(--line); padding:30px 24px; color:var(--dim); 
         <tr><td><code>!voteskip</code></td><td>Vote to skip</td></tr>
         <tr><td><code>!skip</code> <code>!pause</code> <code>!play</code></td><td>For mods</td></tr>
       </table>
-      <p>When nobody has requested anything, your own playlist plays. Add songs in <b>Features › Music › Playlists</b>.</p>
+      <p>When nobody has requested anything, your own playlist plays. Add songs in <b>Features › Music › Playlists</b>. A YouTube playlist must be <b>Public</b> or <b>Unlisted</b>: open it on YouTube and press the pencil (Edit) to change that.</p>
       <h3>Keep music out of VODs</h3>
       <div class="shot"><img src="previews/music.jpg" alt="The Song requests panel with the Keep music out of VODs switch" loading="lazy" width="1600" height="1000"></div>
       <p>This switch is on by default. Yappi sets up OBS for you: the music gets its own source, and it's left out of Twitch's VOD track. Viewers hear the music live, but your VODs and clips don't get muted for it.</p>
@@ -269,6 +271,9 @@ footer { border-top:1px solid var(--line); padding:30px 24px; color:var(--dim); 
         <li>Turn it off and everything in OBS goes back the way it was.</li>
         <li>It covers music played through Yappi. Music from other apps still needs its own source in OBS.</li>
       </ul>
+      <h3>Hear it yourself <span class="new">New in v0.4.2</span></h3>
+      <p>Viewers hear the music but you don't? Turn on <b>Hear it yourself</b> in the Music panel. Still quiet? In OBS, go to Settings › Audio › Advanced and pick your headphones as the <b>Monitoring Device</b>.</p>
+      <p>Change the volume or save a song from the <b>Music</b> box on Home.</p>
     </section>
 
     <section id="bot">

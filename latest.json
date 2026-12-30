@@ -1,23 +1,22 @@
 {
-    "version":  "0.4.1",
-    "url":  "https://github.com/yappi-uk/yappi-releases/releases/download/v0.4.1/YappiSetup.exe",
+    "version":  "0.4.2",
+    "url":  "https://github.com/yappi-uk/yappi-releases/releases/download/v0.4.2/YappiSetup.exe",
     "notes":  [
-                  "\"How cheeky\" setting: Friendly, Cheeky or Savage. Yappi now has his own opinions, sticks to them and argues back",
-                  "Give Yappi your own opinions in Chat bot, Yappi\u0027s opinions, or just say \"yappi, new opinion: pizza is overrated\". You can turn off any of his too",
-                  "Yappi tells better jokes, in his own style. Ask for a dad joke if you want the groaners",
-                  "Say or type \"yappi set a timer for 5 minutes\" and a real timer starts on screen. \"Stop the timer\" and \"add 5 minutes to the timer\" work too",
-                  "Deleting messages understands more ways of asking, like \"delete all his messages\", and checks with you first if it isn\u0027t sure who you mean",
-                  "Quiz questions about your game are now based on facts looked up online",
-                  "Yappi no longer says he\u0027s done something when he hasn\u0027t",
-                  "Shoutouts by voice understand more names",
-                  "Yappi stays out of it when you type !raid on its own"
+                  "Adding Yappi to OBS no longer starts the clip player by itself. You pick its scenes",
+                  "Pause Yappi stops the clip player too",
+                  "Simpler setup: tick what you want Yappi to do, and only that is switched on",
+                  "Clearer on and off switches in every feature, and a feature\u0027s extras come back on with it",
+                  "Private YouTube playlists now say what\u0027s wrong, and big ones start playing while they load",
+                  "Volume and Save on the Home music box, and Who to raid in Quick controls",
+                  "See-through backgrounds for music, goal bars and recent events",
+                  "Hear it yourself: play the music in your headphones too, from the Music panel"
               ],
     "min_version":  "0.1.12",
     "vpk_feed":  "https://github.com/yappi-uk/yappi-releases",
-    "vpk_setup":  "https://github.com/yappi-uk/yappi-releases/releases/download/v0.4.1/Yappi-win-Setup.exe",
-    "vpk_setup_sha256":  "adb4741dedca501a8f556c59e2bc4d07a1dd350233be158861ea6418222704d5",
-    "vpk_setup_size":  133718909,
-    "sha256":  "11a91803a11f5e24fb18487a9aa19d9214143a40052df79615903d628be29150",
-    "size":  84945019,
+    "vpk_setup":  "https://github.com/yappi-uk/yappi-releases/releases/download/v0.4.2/Yappi-win-Setup.exe",
+    "vpk_setup_sha256":  "e33c76e2421977e61d90b428dea181af223d00512be0fae3e93889c0302c6b48",
+    "vpk_setup_size":  133726211,
+    "sha256":  "f1cdd4b43a69b1e96d4c2ed1dae05373547e20f0a4e29eeb2b2429c58e439ee6",
+    "size":  84945759,
     "date":  "2026-12-30"
 }
