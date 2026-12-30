@@ -277,6 +277,9 @@ footer { border-top:1px solid var(--line); padding:30px 24px; color:var(--dim); 
       <div class="tip"><b>New in v0.3.0: Yappi AI is built in.</b> No keys or sign-ups: the bot works as soon as you log in with Twitch. <b>Settings › AI</b> shows Yappi AI with a tick.</div>
       <ul>
         <li><b>How chatty:</b> only when tagged, or let it join in by itself: a little, normal or very chatty <span class="prem">Premium</span>.</li>
+        <li><b>How cheeky</b> <span class="new">New in v0.4.1</span>: <b>Friendly</b> never argues, <b>Cheeky</b> sticks to his opinions, argues back and teases people who joke with him, and <b>Savage</b> <span class="prem">Premium</span> can roast you too. Everyone starts on Cheeky.</li>
+        <li><b>Yappi's opinions</b> <span class="new">New in v0.4.1</span>: he has his own on food, games and other silly things, and he sticks to the new ones he picks up in chat. Add yours on this page, or say "yappi, new opinion: pizza is overrated" (only you can). Yours always win, and you can turn off any of his. You can give him a religion too, like "yappi, you are Muslim": he'll say so if someone asks, but he won't debate it or joke about it.</li>
+        <li><b>Jokes</b> <span class="new">New in v0.4.1</span>: ask "yappi tell me a joke", or a dad joke if you want the groaners.</li>
         <li><b>Reply when tagged:</b> answers when someone writes its name or @'s it.</li>
         <li><b>Remember viewers:</b> knows your regulars, their nicknames and running jokes. Ask it "what do you know about cal?" in chat.</li>
         <li><b>Nicknames</b> <span class="new">New in v0.3.9</span>: you or a mod say "@yappibot cal is nicetrycal" (or "call @nicetrycal cal") and the bot knows who "cal" is everywhere: in chat, timeouts and shoutouts. Viewers can set their own with "@yappibot call me kev".</li>
@@ -295,6 +298,8 @@ footer { border-top:1px solid var(--line); padding:30px 24px; color:var(--dim); 
       <table>
         <tr><td>Chat commands</td><td>Your own <code>!commands</code> (<b>Features › Commands › + Add a command</b>), plus <code>!uptime</code>, <code>!followage</code> and more. Open <b>Built-in commands</b> to write your own reply for each one or switch it off</td></tr>
         <tr><td>Counters &amp; queue</td><td><code>!deaths</code> and <code>!wins</code> (you and your mods add one with <code>!deaths +</code>), <code>!lurk</code>, and a viewer queue: viewers type <code>!join</code>, you pick the next one with <b>Next</b> in Commands or <code>!next</code> in chat</td></tr>
+        <tr><td>Timer on screen <span class="new">New in v0.4.1</span></td><td>You or a mod say or type "yappi set a timer for 5 minutes". Then "yappi add 5 minutes to the timer" or "yappi stop the timer"</td></tr>
+        <tr><td>Delete messages</td><td>"yappi delete mia's last 3 messages", "yappi delete all his messages" or "yappi delete everything mia said" (the last 10 minutes, up to 10 messages). If it isn't sure who you mean, it asks first. Viewers can take back their own with "yappi delete my last message"</td></tr>
         <tr><td>Hydrate reminder</td><td>In <b>Features › Timers &amp; welcomes</b>. Viewers can also make you drink with the <b>Make me drink</b> redeem</td></tr>
         <tr><td>Mod commands</td><td>Change the title, game, start a raid or poll from chat. Mods can type plain English, like "yappi change the game to minecraft". Timeouts: "@yappibot timeout cal 60", and <b>"@yappibot untimeout cal"</b> or "remove the timeout from cal" to undo it. Yappi never times out or bans mods or you (Twitch would take their mod badge away)</td></tr>
         <tr><td>Timers &amp; welcomes</td><td>Posts your socials every so often and greets new and returning chatters</td></tr>

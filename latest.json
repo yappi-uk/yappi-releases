@@ -1,20 +1,23 @@
 {
-    "version":  "0.4.0",
-    "url":  "https://github.com/yappi-uk/yappi-releases/releases/download/v0.4.0/YappiSetup.exe",
+    "version":  "0.4.1",
+    "url":  "https://github.com/yappi-uk/yappi-releases/releases/download/v0.4.1/YappiSetup.exe",
     "notes":  [
-                  "New: The Yap Show. Yappi looks after your stream while you\u0027re away, and warms chat up before you go live. Quizzes in chat, a timer, your best clips, raid welcomes, a goal for chat, and a catch-up when you\u0027re back. Use your own break screen or a ready-made room. Find it in Features",
-                  "Viewers can take back their own messages: \"yappi delete my last message\". You can turn it off in Chat filters",
-                  "Your overlays change smoothly when you switch scenes, with no jumping",
-                  "Yappi uses less memory and CPU, and your overlay is lighter in OBS",
-                  "Yappi tells you when today\u0027s AI replies are used up and when they\u0027re back",
-                  "The bot stays quiet when people talk about it, not to it"
+                  "\"How cheeky\" setting: Friendly, Cheeky or Savage. Yappi now has his own opinions, sticks to them and argues back",
+                  "Give Yappi your own opinions in Chat bot, Yappi\u0027s opinions, or just say \"yappi, new opinion: pizza is overrated\". You can turn off any of his too",
+                  "Yappi tells better jokes, in his own style. Ask for a dad joke if you want the groaners",
+                  "Say or type \"yappi set a timer for 5 minutes\" and a real timer starts on screen. \"Stop the timer\" and \"add 5 minutes to the timer\" work too",
+                  "Deleting messages understands more ways of asking, like \"delete all his messages\", and checks with you first if it isn\u0027t sure who you mean",
+                  "Quiz questions about your game are now based on facts looked up online",
+                  "Yappi no longer says he\u0027s done something when he hasn\u0027t",
+                  "Shoutouts by voice understand more names",
+                  "Yappi stays out of it when you type !raid on its own"
               ],
     "min_version":  "0.1.12",
     "vpk_feed":  "https://github.com/yappi-uk/yappi-releases",
-    "vpk_setup":  "https://github.com/yappi-uk/yappi-releases/releases/download/v0.4.0/Yappi-win-Setup.exe",
-    "vpk_setup_sha256":  "85414d1c538deaa6c1c579da32893a12c297760b129836bcb66d2aaa6af84cba",
-    "vpk_setup_size":  133668616,
-    "sha256":  "2caaae7bcfcab5a28b7bca36749aa381ff4f773898e038eaf11aad74dd61ca3f",
-    "size":  84894178,
-    "date":  "2026-12-28"
+    "vpk_setup":  "https://github.com/yappi-uk/yappi-releases/releases/download/v0.4.1/Yappi-win-Setup.exe",
+    "vpk_setup_sha256":  "adb4741dedca501a8f556c59e2bc4d07a1dd350233be158861ea6418222704d5",
+    "vpk_setup_size":  133718909,
+    "sha256":  "11a91803a11f5e24fb18487a9aa19d9214143a40052df79615903d628be29150",
+    "size":  84945019,
+    "date":  "2026-12-30"
 }
