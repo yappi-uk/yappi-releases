@@ -25,11 +25,12 @@ const IC = {
   settings: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/>',
   wave: '<path d="M7 11V6a1.5 1.5 0 0 1 3 0v5M10 10V4.5a1.5 1.5 0 0 1 3 0V10M13 10V5.5a1.5 1.5 0 0 1 3 0V12M16 9.5a1.5 1.5 0 0 1 3 0V14c0 4-3 7-7 7-3 0-5-1.5-6.5-4L3.7 13.6a1.5 1.5 0 0 1 2.6-1.5L7 13"/>',
   rocket: '<path d="M5 15c-1.5 1.5-2 4-2 6 2 0 4.5-.5 6-2M9 13l2 2M14.5 4.5C17 2 21 3 21 3s1 4-1.5 6.5L13 16l-5-5z"/><circle cx="15.5" cy="8.5" r="1.5"/>',
+  overlay: '<rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8M12 17v4M7 9h5M7 12h3"/>',
   points: '<circle cx="12" cy="12" r="8"/><path d="M9 12l2 2 4-4"/>',
 };
 const icon = k => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${IC[k] || ''}</svg>`;
 const PAGES = [      // [key, name, colour, in the menu, in the phone's bottom menu]
-  ['home', 'Home', '#A78BFA', 1, 1], ['features', 'Features', '#A78BFA', 1, 1], ['mod', 'Mod tools', '#FF5CAA', 1, 1], ['logs', 'Chat logs', '#22D3EE', 1],
+  ['home', 'Home', '#A78BFA', 1, 1], ['features', 'Features', '#A78BFA', 1, 1], ['overlay', 'Overlay', '#22D3EE', 1, 1], ['mod', 'Mod tools', '#FF5CAA', 1, 1], ['logs', 'Chat logs', '#22D3EE', 1],
   ['viewers', 'Viewers', '#22D3EE', 1, 1], ['settings', 'Settings', '#B8B2CC', 1, 1],
   ['commands', 'Commands', '#A78BFA'], ['fun', 'Fun', '#FBBF24'], ['auto', 'Auto messages', '#34D399'], ['songs', 'Song requests', '#F472B6'], ['page', 'Your page', '#B8B2CC'],
 ];
@@ -77,7 +78,7 @@ function signIn() {
     <p class="muted" style="line-height:1.55;margin:0">Commands, timers and spam filters that run 24/7. Mods can control the stream from their phone.</p>
     <a class="choice" href="/api/web/login?as=streamer"><b>I'm the streamer</b><span>Sign in with Twitch and Yappibot joins your chat.</span></a>
     <a class="choice" href="/api/web/login?as=mod"><b>I'm a mod</b><span>Sign in with Twitch and pick the channel you mod for.</span></a>
-    <p class="tiny">Want AI chat, alerts and overlays? <a href="/download">Get the Windows app</a></p>
+    <p class="tiny">Alerts and a goal bar in OBS work on Mac too. Want AI chat and more overlays? <a href="/download">Get the Windows app</a></p>
     <p class="tiny">By signing in you agree to the <a href="/terms">Terms</a> and <a href="/privacy">Privacy policy</a>.</p></div></div>`;
 }
 
@@ -120,16 +121,25 @@ function route() {
   if (S.page === 'viewers') loadViewers();
   if (S.page === 'settings' && !S.mods) loadMods();
   if (S.page === 'songs' && !S.songs) loadSongs();
+  if (S.page === 'overlay') loadOv();
   draw();
   scrollTo(0, 0);
 }
 async function loadFun() { S.fun = await api('fun'); draw(); }
 async function loadLogs() { const d = await api('logs?q=' + encodeURIComponent(S.logQ) + '&f=' + S.logF); S.logs = d.logs || []; draw(); }
+async function loadOv(post) {      // the Overlay page: the link, is OBS showing it, the goal now
+  if (!owner()) return;
+  const d = await api('overlayinfo', post).catch(() => null); if (!d || !d.ok) return;
+  const was = S.ov && S.ov.on; S.ov = d;
+  if (d.on) { S.cfg.overlay.on = true; S.base.overlay.on = true; }
+  if (S.page !== 'overlay') return;
+  if (was !== d.on || !$('#ovTop')) draw(); else { ovTop(); ovSend(); }
+}
 async function loadSongs() { S.songs = await api('songs'); draw(); }
 async function loadViewers() { const d = await api('viewers?s=' + (S.vSort || '') + '&q=' + encodeURIComponent(S.vQ || '')).catch(() => null); S.viewers = d && d.ok ? d : { viewers: [], total: 0, week: 0 }; if (S.page === 'viewers') draw(); }
 async function loadMods() { const d = await api('mods').catch(() => null); S.mods = d && d.ok ? d.mods : []; if (S.page === 'settings') draw(); }
 async function loadBotLog() { const d = await api('logs?f=flagged&n=8').catch(() => null); S.botlog = (d && d.logs) || []; if (S.page === 'home') draw(); }
-setInterval(() => { if (document.hidden) return; if (S.page === 'fun') loadFun(); if (S.page === 'songs') loadSongs(); }, 5000);
+setInterval(() => { if (document.hidden) return; if (S.page === 'fun') loadFun(); if (S.page === 'songs') loadSongs(); if (S.page === 'overlay' && S.ov && S.ov.on) loadOv(); }, 5000);
 // keep Home's status fresh (live, app open or closed) without losing what someone is typing
 async function refreshInfo() {
   if (document.hidden || !S.info || S.page !== 'home' || saveT && document.activeElement && document.activeElement.matches('input,textarea')) return;
@@ -169,6 +179,8 @@ const FEATS = [      // [section, name, what it does, page, switch, icon, colour
   ['Auto messages', 'Raid shoutout', 'Raiders get a shoutout by themselves', 'auto', 'raidSo', 'rocket', '#34D399'],
   ['Auto messages', 'Channel point rewards', 'The bot answers when one is redeemed', 'auto', '', 'points', '#34D399'],
   ['Auto messages', 'Ads', 'Runs ads and warns chat first', 'auto', '', 'ad', '#34D399'],
+  ['On stream', 'Alerts in OBS', 'Follows, subs, bits, raids and donations pop up', 'overlay', '', 'overlay', '#22D3EE'],
+  ['On stream', 'Goal bar', 'Followers, subs, bits or donations', 'overlay', '', 'poll', '#22D3EE'],
   ['Music', 'Song requests', '!sr with a backup playlist', 'songs', 'songs.on', 'songs', '#F472B6'],
   ['Music', 'Your page', 'yappi.uk/c/you for viewers', 'page', 'page.on', 'page', '#B8B2CC'],
 ];
@@ -412,7 +424,7 @@ function auto() {
     <section class="card"><h2>Thank-yous in chat</h2>
       ${[['follow', 'Follow'], ['sub', 'Sub'], ['gift', 'Gift subs'], ['raid', 'Raid'], ['bits', 'Bits'], ['donation', 'Donation']].map(([k, n]) => `<div class="item" style="background:none;padding:8px 0;border-top:1px solid #241f33;border-radius:0">
         <b style="flex:none;width:70px;font-size:13px">${n}</b><input class="in" style="flex:1;min-height:36px" data-th="${k}" value="${esc(th[k].msg)}" aria-label="${n} message">${sw(th[k].on, 'thanks.' + k + '.on', 'Turn the ' + n + ' thank-you on or off')}</div>`).join('')}
-      <span class="tiny">Lots of follows at once? The bot groups them into one message. Donations come from Ko-fi and Fourthwall (connect them in the Yappi app under Alerts → Donations), and say thanks even when your PC is off.</span>
+      <span class="tiny">Lots of follows at once? The bot groups them into one message. Donations come from Ko-fi and Fourthwall (connect them on the <a href="#overlay">Overlay</a> page), and say thanks even when your PC is off.</span>
       <div class="item" style="background:none;padding:8px 0;border-top:1px solid #241f33;border-radius:0"><div class="t"><b>Raid shoutout</b><span>Also gives raiders a shoutout, like !so</span></div>${sw(c.raidSo !== false, 'raidSo', 'Raid shoutout on or off')}</div>
       ${owner() ? '<button class="btn ghost" data-do="donation_test" style="align-self:flex-start">Test a donation</button>' : ''}</section>
 
@@ -455,6 +467,68 @@ function songs() {
   </div></div>`;
 }
 
+// ---------------------------------------------------------------- Overlay: alerts and a goal bar in OBS, on any computer
+const OVK = [['follow', 'Follow', 'PixelPanda', ''], ['sub', 'New sub', 'StarlitSam', ''], ['resub', 'Resub', 'kaizo_kev', 7], ['gift', 'Gift subs', 'pixelmia', 5], ['bits', 'Bits', 'moonbyte', 100], ['raid', 'Raid', 'NiceTryCal', 42], ['donation', 'Donation', 'PixelPanda', '£5']];
+const rng = (key, v, min, max, step, unit, label) => `<div class="rng"><input type="range" min="${min}" max="${max}" step="${step}" value="${v}" data-rng="${key}" data-unit="${unit}" aria-label="${esc(label)}"><b>${v}${unit}</b></div>`;
+const SWATCH = ['', '#8B5CF6', '#FF5CAA', '#22D3EE', '#22C55E', '#F59E0B', '#EF4444'];
+const swatches = (key, v) => `<div class="sws" role="radiogroup" aria-label="Colour">${SWATCH.map(x => `<button type="button" role="radio" data-seg="${key}" data-v="${x}" aria-checked="${(v || '') === x}" aria-label="${x ? 'Colour ' + x : 'The look\'s own colours'}" style="--s:${x || 'conic-gradient(#8B5CF6,#FF5CAA,#FFB020,#22D3EE,#8B5CF6)'}"></button>`).join('')}
+  <label class="cust${v && !SWATCH.includes(v) ? ' on' : ''}" title="Your own colour"><input type="color" data-col="${key}" value="${v || '#8B5CF6'}" aria-label="Your own colour"></label></div>`;
+function overlay() {
+  if (!owner()) return head('Overlay', 'Alerts and a goal bar in OBS.') + '<section class="card"><p class="muted" style="margin:0">Only the streamer can set up the overlay.</p></section>';
+  const o = S.ov;
+  if (!o) return head('Overlay') + '<p class="muted">Loading…</p>';
+  if (!o.on) return head('Overlay', 'Alerts and a goal bar on your stream. Works in OBS on Mac, Windows and Linux.') + `<section class="card hi" style="max-width:720px"><h2>Put Yappi on your stream</h2>
+    <p class="muted" style="margin:0;line-height:1.55">Follows, subs, bits, raids and donations pop up on screen with a sound, and a goal bar fills up as you grow. There's nothing to download: you get one link and paste it into OBS.</p>
+    <button class="btn big" data-ovstart style="align-self:flex-start">Get my overlay link</button></section>`;
+  return head('Overlay', 'Alerts and a goal bar in OBS. Changes show on your stream within a few seconds.') + `<div id="ovTop"></div>
+  <div class="ovgrid"><div id="ovSide" class="ovside"></div>
+    <div class="ovprev"><div class="ovscreen"><iframe id="ovFrame" src="/overlay/?preview=1" title="Preview of your overlay" tabindex="-1"></iframe></div>
+      <span class="tiny">Press <b>Show</b> next to an alert to see it here. <b>Test in OBS</b> sends it to your real stream.</span></div></div>`;
+}
+function ovTop() {
+  const o = S.ov, el = $('#ovTop'); if (!el || !o) return;
+  const st = o.app ? ['amber', 'The Yappi app is open, so it shows your alerts. This one hides until the app closes.'] : o.inObs ? ['', 'Showing in OBS'] : ['grey', 'Not in OBS yet'];
+  const h = `<section class="card hi" style="margin-bottom:16px"><div class="head"><h2>Add it to OBS</h2><span class="r ovst"><span class="dot ${st[0]}"></span>${st[1]}</span></div>
+    <div class="row" style="gap:8px"><input class="in" id="ovLink" type="password" readonly value="${esc(o.link)}" style="flex:1 1 260px;width:auto" aria-label="Your overlay link"><button class="btn" data-copy="${esc(o.link)}">Copy link</button><button class="btn ghost" data-ovnew>New link</button></div>
+    ${o.inObs ? '' : `<ol class="steps"><li>In OBS, press <b>+</b> under <b>Sources</b> and pick <b>Browser</b>.</li><li>Paste the link into <b>URL</b>. Set <b>Width</b> to 1920 and <b>Height</b> to 1080.</li><li>Tick <b>Control audio via OBS</b>, so viewers hear the alert sounds, and press <b>OK</b>.</li><li>Drag it above your game in the list, then send a test from below.</li></ol>`}
+    <span class="tiny">Keep this link private: anyone who has it can see your alerts. If it was on stream, press New link and paste the new one into OBS.</span></section>`;
+  if (el._h !== h) { el._h = h; el.innerHTML = h; }
+}
+function ovSide() {
+  const el = $('#ovSide'); if (!el) return;
+  const c = S.cfg.overlay, a = c.alerts, g = c.goal, now = S.ov.goal || {};
+  el.innerHTML = `<section class="card"><div class="head"><h2>Alerts</h2><span class="r">${sw(a.on, 'overlay.alerts.on', 'Alerts on or off')}</span></div>
+    <div class="${a.on ? '' : 'offed'}"><div class="field"><span class="lb">Look</span>${seg('overlay.alerts.look', a.look, [['pop', 'Pop'], ['slide', 'Slide'], ['minimal', 'Words only'], ['neon', 'Neon'], ['arcade', 'Arcade']], 'Look')}</div>
+    <div class="field"><span class="lb">Where</span>${seg('overlay.alerts.pos', a.pos, [['top', 'Top'], ['middle', 'Middle'], ['bottom', 'Bottom']], 'Where')}</div>
+    <div class="field"><span class="lb">Colour</span>${swatches('overlay.alerts.color', a.color)}</div>
+    <div class="two"><div class="field"><span class="lb">Sound</span>${rng('overlay.alerts.vol', a.vol, 0, 100, 5, '%', 'Sound volume')}</div><div class="field"><span class="lb">On screen for</span>${rng('overlay.alerts.secs', a.secs, 3, 15, 1, 's', 'Seconds on screen')}</div></div>
+    <div class="field"><span class="lb">Background (0% is see-through)</span>${rng('overlay.alerts.solid', a.solid, 0, 100, 5, '%', 'Alert background')}</div>
+    <label class="chk"><input type="checkbox" data-chk="overlay.alerts.texts" ${a.texts ? 'checked' : ''}>Show what viewers wrote with resubs, bits and donations</label>
+    <div class="ovk">${OVK.map(([k, n]) => `<div class="k"><b>${n}</b>${sw(a.kinds[k].on, `overlay.alerts.kinds.${k}.on`, n + ' alert on or off')}<input class="in" data-ovm="${k}" maxlength="120" value="${esc(a.kinds[k].msg)}" aria-label="${n} alert words">
+      <button class="btn soft sm" data-ovshow="${k}">Show</button><button class="btn ghost sm" data-ovtest="${k}">Test in OBS</button></div>`).join('')}</div>
+    <span class="tiny">You can use <code>{name}</code>, <code>{amount}</code>, <code>{viewers}</code> and <code>{months}</code>.</span></div></section>
+  <section class="card"><div class="head"><h2>Goal bar</h2><span class="r">${sw(g.on, 'overlay.goal.on', 'Goal bar on or off')}</span></div>
+    <div class="${g.on ? '' : 'offed'}"><div class="field"><span class="lb">What it counts</span>${seg('overlay.goal.type', g.type, [['followers', 'Followers'], ['subs', 'Subs'], ['bits', 'Bits'], ['donations', 'Donations'], ['custom', 'My own']], 'What it counts')}</div>
+    <div class="two"><div class="field"><label class="lb" for="ovTarget">Goal</label><input class="in" id="ovTarget" type="number" min="1" data-ovg="target" value="${g.target}"></div>
+      ${g.type === 'custom' ? `<div class="field"><label class="lb" for="ovHave">So far</label><input class="in" id="ovHave" type="number" min="0" data-ovg="have" value="${g.have}"></div>` : `<div class="field"><span class="lb">So far</span><div class="row" style="gap:8px;align-items:center"><b style="font-size:17px">${esc(now.haveText || '0')}</b>${['bits', 'donations'].includes(g.type) ? '<button class="btn ghost sm" data-ovzero>Start from 0</button>' : ''}</div></div>`}</div>
+    <div class="field"><label class="lb" for="ovTitle">Title</label><input class="in" id="ovTitle" maxlength="40" data-ovg="title" value="${esc(g.title)}" placeholder="${esc(now.name || 'Goal')}"></div>
+    <div class="field"><span class="lb">Look</span>${seg('overlay.goal.look', g.look, [['classic', 'Classic'], ['slim', 'Slim'], ['chunky', 'Chunky'], ['neon', 'Neon']], 'Look')}</div>
+    <div class="field"><span class="lb">Where</span><div class="posg" role="radiogroup" aria-label="Where">${[['tl', 'Top left'], ['tc', 'Top middle'], ['tr', 'Top right'], ['bl', 'Bottom left'], ['bc', 'Bottom middle'], ['br', 'Bottom right']].map(([v, t]) => `<button type="button" role="radio" data-seg="overlay.goal.pos" data-v="${v}" aria-checked="${g.pos === v}">${t}</button>`).join('')}</div></div>
+    <div class="field"><span class="lb">Colour</span>${swatches('overlay.goal.color', g.color)}</div>
+    <div class="field"><span class="lb">Background (0% is see-through)</span>${rng('overlay.goal.solid', g.solid, 0, 100, 5, '%', 'Goal background')}</div></div></section>
+  <section class="card"><h2>Donations</h2><p class="muted" style="margin:0;font-size:13px;line-height:1.5">Paste your link into the site you use. New donations then show as an alert, fill the goal bar and get a thank-you in chat.</p>
+    ${[['Ko-fi', o => o.kofi, 'Ko-fi: Settings › More › API › Webhooks'], ['Fourthwall', o => o.fourthwall, 'Fourthwall: Settings › For developers › Webhooks, tick Donation']].map(([n, f, w]) => `<div class="field"><span class="lb">${w}</span><div class="row" style="gap:8px"><input class="in" type="password" readonly value="${esc(f(S.ov))}" style="flex:1 1 200px;width:auto" aria-label="${n} link"><button class="btn soft" data-copy="${esc(f(S.ov))}">Copy ${n} link</button></div></div>`).join('')}
+    <span class="tiny">Using the Yappi app too? It's the same link, so you don't need to change anything.</span></section>`;
+}
+function ovSend(test) {      // tell the preview what to show
+  const f = $('#ovFrame'); if (!f || !f.contentWindow || !S.ov) return;
+  const c = S.cfg.overlay, g = c.goal, n = S.ov.goal || {}, same = n.type === undefined || n.type === g.type;
+  const have = g.type === 'custom' ? +g.have || 0 : n.have || 0, t = x => (g.type === 'donations' ? (String(n.targetText || '').match(/^[^\d]*/) || [''])[0] : '') + Number(x).toLocaleString('en-GB', g.type === 'donations' && x % 1 ? { minimumFractionDigits: 2 } : {});
+  f.contentWindow.postMessage({ cfg: c, goal: { have, target: +g.target || 1, name: { followers: 'Followers', subs: 'Subs', bits: 'Bits', donations: 'Donations', custom: 'Goal' }[g.type], haveText: t(have), targetText: t(+g.target || 1) }, test, sound: !!test }, location.origin);
+}
+addEventListener('message', e => { if (e.origin === location.origin && e.data && e.data.ready) ovSend(); });
+function ovChanged(redraw) { changed(false); if (redraw) ovSide(); ovSend(); }
+
 function pageView() {
   const link = location.origin + '/c/' + S.info.login;
   return head('Your page', 'One link for viewers: your commands, the song queue and your most active chatters.') + `<section class="card hi" style="max-width:640px">
@@ -468,7 +542,8 @@ function draw() {
   if (!S.info) return;
   const m = $('#main');
   const keep = document.activeElement && document.activeElement.id;
-  m.innerHTML = ({ home, features, logs, viewers, settings, commands, mod, fun, auto, songs, page: pageView })[S.page]();
+  m.innerHTML = ({ home, features, logs, viewers, settings, commands, mod, fun, auto, songs, page: pageView, overlay })[S.page]();
+  if (S.page === 'overlay' && S.ov && S.ov.on) { ovTop(); ovSide(); }
   if (S.flash) { const want = S.flash; S.flash = ''; const h = [...m.querySelectorAll('h2,.tile b,.item b')].find(x => x.textContent.trim().toLowerCase().startsWith(want.toLowerCase()));
     const box = h && (h.closest('.card,.tile,.item') || h); if (box) { box.scrollIntoView({ block: 'center' }); box.classList.add('flash'); } }
   if (keep && document.getElementById(keep)) { const el = document.getElementById(keep); el.focus(); if (el.setSelectionRange && el.value !== undefined) { const n = el.value.length; try { el.setSelectionRange(n, n); } catch (e) {} } }
@@ -484,6 +559,7 @@ const FIND = [      // [what, page, part to light up, more words]
   ['Quick mod actions', 'mod', 'Quick mod actions', 'ban time out clear'], ['Chat logs', 'logs', '', 'history search deleted messages'],
   ['Giveaway', 'fun', 'Giveaway', '!join prize winner raffle'], ['Counters', 'fun', 'Counters', 'deaths wins !death'], ['Viewer queue', 'fun', 'Play with viewers', 'queue play !queue'],
   ['Polls & predictions', 'fun', 'Polls', 'poll prediction vote'], ['Quotes', 'fun', 'Quotes', '!quote'],
+  ['Alerts in OBS', 'overlay', 'Alerts', 'overlay obs mac browser source follow sub raid donation sound look'], ['Goal bar', 'overlay', 'Goal bar', 'overlay obs followers subs bits donations target'], ['Ko-fi and Fourthwall', 'overlay', 'Donations', 'kofi donate link webhook'],
   ['Timers', 'auto', 'Timers', 'follow reminder discord link every'], ['Thank-yous in chat', 'auto', 'Thank-yous', 'follow sub gift raid bits donation thanks'],
   ['Ads', 'auto', 'Ads', 'commercial ad break warn'], ['Go-live post', 'auto', 'Going live', 'discord webhook announce live'],
   ['Song requests', 'songs', '', '!sr music youtube queue skip'], ['Backup playlist', 'songs', 'Backup playlist', 'youtube playlist'], ['Song rules', 'songs', 'Rules', 'length per person'],
@@ -549,6 +625,12 @@ document.addEventListener('click', async e => {
   }
   if (d.hidesetup !== undefined) { try { localStorage.setItem('yd_setup_' + S.info.uid, '1'); } catch (x) {} return draw(); }
   if (d.logsBot !== undefined) { S.logF = 'flagged'; S.logs = []; return; }
+  if (d.ovstart !== undefined) { t.disabled = true; await save(); return loadOv({}); }
+  if (d.ovnew !== undefined) { if (!confirm('Make a new link? The old one stops working, so paste the new one into OBS.')) return; const r = await act({ do: 'overlay_newkey' }, 'New link made. Paste it into OBS'); if (r.ok) loadOv(); return; }
+  if (d.ovzero !== undefined) { if (!confirm('Start the goal from 0?')) return; const r = await act({ do: 'goal_zero' }, 'Starting from 0'); if (r.ok) { await loadOv(); ovSide(); } return; }
+  if (d.ovshow) { const k = OVK.find(x => x[0] === d.ovshow); return ovSend({ kind: k[0], name: k[2], amount: k[3], msg: c.overlay.alerts.texts && ['resub', 'bits', 'donation'].includes(k[0]) ? 'Love the streams!' : '' }); }
+  if (d.ovtest) { await save(); const r = await act({ do: 'overlay_test', kind: d.ovtest }); if (r.ok) toast(r.inObs ? (r.quick ? 'Sent: it shows in OBS in a few seconds' : 'Sent: it shows in OBS in about 10 seconds') : 'Sent, but OBS isn\'t showing your overlay yet'); return; }
+  if (S.page === 'overlay' && (d.sw || d.seg)) { set(d.sw || d.seg, d.sw ? t.getAttribute('aria-pressed') !== 'true' : d.v); ovChanged(true); if (d.seg === 'overlay.goal.type') { await save(); loadOv().then(ovSide); } return; }
   if (d.sw) {
     if (d.sw === 'cmd.on') { c.commands[S.sel].on = t.getAttribute('aria-pressed') !== 'true'; return changed(); }
     set(d.sw, t.getAttribute('aria-pressed') !== 'true'); return changed();
@@ -604,6 +686,10 @@ document.addEventListener('input', e => {
   if (d.cmd) { c.commands[S.sel][d.cmd] = t.value; changed(false); const p = document.querySelector('.preview p'); if (p && d.cmd === 'reply') p.lastChild.textContent = ' ' + preview(t.value); return; }
   if (d.tm !== undefined) { c.timers[+d.tm][d.f] = t.value; return changed(false); }
   if (d.ctr !== undefined) { c.counters[+d.ctr][d.f] = t.value; return changed(false); }
+  if (d.rng) { set(d.rng, +t.value); t.nextElementSibling.textContent = t.value + d.unit; return ovChanged(); }
+  if (d.col) { set(d.col, t.value); t.parentElement.classList.add('on'); t.closest('.sws').querySelectorAll('[role=radio]').forEach(b => b.setAttribute('aria-checked', 'false')); return ovChanged(); }
+  if (d.ovm) { c.overlay.alerts.kinds[d.ovm].msg = t.value; return ovChanged(); }
+  if (d.ovg) { const n = d.ovg === 'title' ? t.value : Math.max(d.ovg === 'target' ? 1 : 0, +t.value || 0); c.overlay.goal[d.ovg] = n; return ovChanged(); }
   if (d.th) { c.thanks[d.th].msg = t.value; return changed(false); }
   if (d.rw !== undefined) { c.rewards[+d.rw][d.f] = t.value; return changed(false); }
   if (d.welcome !== undefined) { c.welcome = { ...(c.welcome || {}), msg: t.value }; return changed(false); }
@@ -615,6 +701,7 @@ document.addEventListener('change', e => {
   const t = e.target, c = S.cfg, d = t.dataset;
   if (!c || !d.chk) return;
   if (d.chk === 'autoRegOn') c.autoReg = t.checked ? 200 : 0; else set(d.chk, t.checked);
+  if (S.page === 'overlay') return ovChanged();
   changed();
 });
 document.addEventListener('submit', async e => {

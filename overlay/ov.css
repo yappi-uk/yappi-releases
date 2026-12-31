@@ -1,0 +1,77 @@
+/* Yappi web overlay (yappi.uk/overlay): alerts and the goal bar, for OBS on any computer. The looks are the app's own. */
+@font-face{font-family:Outfit;src:url(/outfit-700.ttf);font-weight:600 700}
+@font-face{font-family:Inter;src:url(/inter-500.ttf);font-weight:400 500}
+@font-face{font-family:Inter;src:url(/inter-600.ttf);font-weight:600 700}
+  :root{--c:#8B5CF6;--c2:#FF5CAA;--dur:6s}
+  html,body{margin:0;height:100%;background:transparent;overflow:hidden;font-family:Inter,"Segoe UI",system-ui,sans-serif;color:#fff}
+  #stage{position:absolute;inset:0;display:flex;justify-content:center;pointer-events:none}
+  #stage.top{align-items:flex-start;padding-top:7vh} #stage.middle{align-items:center} #stage.bottom{align-items:flex-end;padding-bottom:9vh}
+  #fx{position:absolute;inset:0;width:100%;height:100%}
+  .al{position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;opacity:0;max-width:72vw}
+  .card{position:relative;display:flex;align-items:center;gap:2.6vh;padding:2.4vh 4vh 2.4vh 2.4vh;border-radius:3.2vh;
+        background:linear-gradient(150deg,rgba(26,22,40,.96),rgba(14,12,22,.96));overflow:hidden;
+        box-shadow:0 0 0 .25vh color-mix(in srgb,var(--c) 55%,transparent),0 2.5vh 7vh rgba(0,0,0,.55),0 0 9vh color-mix(in srgb,var(--c) 35%,transparent)}
+  .card:before{content:"";position:absolute;inset:0;background:radial-gradient(60% 120% at 0% 0%,color-mix(in srgb,var(--c) 28%,transparent),transparent 70%)}
+  .card:after{content:"";position:absolute;top:0;bottom:0;width:30%;left:-40%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.16),transparent);transform:skewX(-18deg)}
+  .on .card:after{animation:shine 1.2s .45s ease-out}
+  @keyframes shine{to{left:130%}}
+  .av{position:relative;width:12vh;height:12vh;flex:none;border-radius:50%;padding:.55vh;background:conic-gradient(from 200deg,var(--c),var(--c2),var(--c))}
+  .av img,.av .ic{width:100%;height:100%;border-radius:50%;object-fit:cover;display:grid;place-items:center;background:#1b1730;font-size:5.4vh}
+  .tx{position:relative;text-align:left;min-width:0}
+  .chip{display:inline-flex;align-items:center;gap:.8vh;font:600 2.1vh Inter;letter-spacing:.09em;text-transform:uppercase;color:#fff;
+        background:color-mix(in srgb,var(--c) 30%,transparent);border:.15vh solid color-mix(in srgb,var(--c) 70%,transparent);padding:.55vh 1.4vh;border-radius:99vh;margin-bottom:1vh}
+  .hl{font:700 4.6vh/1.12 Outfit;letter-spacing:-.02em;text-shadow:0 .4vh 2vh rgba(0,0,0,.4)}
+  .hl .nm{background:linear-gradient(90deg,var(--c),var(--c2));-webkit-background-clip:text;background-clip:text;color:transparent;filter:brightness(1.25)}
+  .msg{font:500 2.8vh/1.35 Inter;color:rgba(255,255,255,.88);margin-top:1vh;max-width:52vw;overflow-wrap:anywhere;white-space:pre-line}
+  .bar{position:absolute;left:0;bottom:0;height:.55vh;width:100%;background:linear-gradient(90deg,var(--c),var(--c2));transform-origin:left;opacity:.9}
+  .on .bar{animation:bar var(--dur) linear forwards} @keyframes bar{from{transform:scaleX(1)}to{transform:scaleX(0)}}
+  /* pop */
+  .pop.on{animation:popIn .7s cubic-bezier(.2,1.4,.4,1) forwards} .pop.out{animation:popOut .45s ease-in forwards}
+  @keyframes popIn{0%{opacity:0;transform:translateY(-3vh) scale(.6)}100%{opacity:1;transform:none}}
+  @keyframes popOut{to{opacity:0;transform:scale(.85) translateY(-2vh)}}
+  .pop.on .av{animation:bob 2.4s .8s ease-in-out infinite}
+  @keyframes bob{50%{transform:translateY(-.8vh) rotate(-3deg)}}
+  /* slide: lower-third */
+  #stage.slide{justify-content:flex-start;padding-left:4vw}
+  .slide .card{border-radius:1.6vh;padding:2vh 4vh 2vh 2vh} .slide .av{width:9.5vh;height:9.5vh}
+  .slide.on{animation:slideIn .6s cubic-bezier(.2,.9,.2,1) forwards} .slide.out{animation:slideOut .45s ease-in forwards}
+  @keyframes slideIn{from{opacity:0;transform:translateX(-12vw)}to{opacity:1;transform:none}}
+  @keyframes slideOut{to{opacity:0;transform:translateX(-8vw)}}
+  /* minimal: text only */
+  .minimal .card{background:none;box-shadow:none;padding:0} .minimal .card:before,.minimal .card:after,.minimal .bar,.minimal .av{display:none}
+  .minimal .tx{text-align:center} .minimal .hl{font-size:5.6vh;text-shadow:0 0 3vh color-mix(in srgb,var(--c) 70%,transparent),0 .4vh 1.4vh rgba(0,0,0,.7)}
+  .minimal .msg{text-shadow:0 .3vh 1vh rgba(0,0,0,.8)}
+  .minimal.on{animation:fadeUp .6s ease-out forwards} .minimal.out{animation:popOut .45s ease-in forwards}
+  @keyframes fadeUp{from{opacity:0;transform:translateY(2vh)}to{opacity:1;transform:none}}
+  .neon .card{background:rgba(8,8,16,.6);box-shadow:0 0 0 .3vh var(--c),0 0 3.2vh var(--c),inset 0 0 2.6vh color-mix(in srgb,var(--c) 45%,transparent)}
+  .neon .card:before,.neon .card:after{display:none} .neon .hl{text-shadow:0 0 1.8vh var(--c)} .neon .hl .nm{color:#fff;background:none;filter:none}
+  .neon .av{background:var(--c);box-shadow:0 0 2.4vh var(--c)} .neon .bar{box-shadow:0 0 1.2vh var(--c)}
+  .neon.on{animation:fadeUp .6s ease-out forwards} .neon.out{animation:popOut .45s ease-in forwards}
+  /* arcade: pixel game style */
+  .arcade .card{background:#0b0b1a;border-radius:0;box-shadow:0 0 0 .6vh #fff,0 0 0 1.2vh var(--c),1.6vh 1.6vh 0 1.2vh rgba(0,0,0,.6)}
+  .arcade .card:before,.arcade .card:after{display:none} .arcade .av{border-radius:0;background:var(--c)} .arcade .av img,.arcade .av .ic{border-radius:0}
+  .arcade .hl,.arcade .chip,.arcade .msg{font-family:Consolas,"Courier New",monospace;letter-spacing:.04em}
+  .arcade .hl{text-shadow:.4vh .4vh 0 var(--c2)} .arcade .hl .nm{color:#FFE14D;background:none;filter:none} .arcade .chip{border-radius:0}
+  .arcade .bar{height:1vh;background:repeating-linear-gradient(90deg,var(--c) 0 2vh,transparent 2vh 2.6vh)}
+  .arcade.on{animation:blink .6s steps(2) forwards} .arcade.out{animation:popOut .3s steps(3) forwards}
+  @keyframes blink{0%,40%{opacity:0}20%,60%,100%{opacity:1}}
+  #goal{position:absolute;display:none;width:44vw;box-sizing:border-box;padding:1.2vh 2vh;background:rgba(12,11,18,.82);border-radius:1.6vh;--acc:#A78BFA}
+  #goal.on{display:block}
+  #goal.p-tl{left:2vw;top:2.5vh}#goal.p-tc{left:28vw;top:2.5vh}#goal.p-tr{right:2vw;top:2.5vh}
+  #goal.p-bl{left:2vw;bottom:2.5vh}#goal.p-bc{left:28vw;bottom:2.5vh}#goal.p-br{right:2vw;bottom:2.5vh}
+  #goal.p-tl,#goal.p-tr,#goal.p-bl,#goal.p-br{width:32vw}
+  #goal .h b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0} #goal .h span{white-space:nowrap}
+  #goal .h{display:flex;justify-content:space-between;font-size:2.6vh;font-weight:700}
+  #goal .h span{color:var(--acc)}
+  #goal .bar{position:relative;opacity:1;animation:none;height:2.2vh;border-radius:2vh;background:rgba(255,255,255,.12);margin-top:.8vh;overflow:hidden}
+  #goal .bar i{display:block;height:100%;width:0;background:var(--gc,var(--acc));border-radius:2vh;transition:width 1s;background-size:auto 100%;background-repeat:repeat-x}
+  #goal .h{align-items:center;gap:1.2vh;color:var(--gt,#fff)} #goal .h b{flex:1} #goal .h span{color:var(--gc,var(--acc))}
+  #goal.hit{animation:gHit 1.4s ease-in-out infinite} @keyframes gHit{0%,100%{box-shadow:0 0 0 0 transparent}50%{box-shadow:0 0 3vh .6vh var(--gc,var(--acc))}}
+  #goal.slim{background:none;padding:0 0 .4vh} #goal.slim .h{text-shadow:0 .3vh 1.2vh rgba(0,0,0,.85)} #goal.slim .bar{height:.9vh;box-shadow:0 .2vh .8vh rgba(0,0,0,.5)}
+  #goal.chunky{padding:0;background:none} #goal.chunky .bar{height:6vh;margin:0;border-radius:3vh;background:rgba(12,11,18,.85);box-shadow:0 .6vh 2vh rgba(0,0,0,.4)}
+  #goal.chunky .bar i{border-radius:3vh} #goal.chunky .h{position:absolute;inset:0;padding:0 2.6vh;z-index:2;text-shadow:0 .2vh .8vh rgba(0,0,0,.6)} #goal.chunky .h span{color:#fff}
+  #goal.neon{background:rgba(8,8,16,.6);box-shadow:0 0 0 .25vh var(--gc,var(--acc)),0 0 2.6vh var(--gc,var(--acc))} #goal.neon .h b{text-shadow:0 0 1.4vh var(--gc,var(--acc))}
+  #goal.neon .bar{background:rgba(255,255,255,.06);height:1.6vh} #goal.neon .bar i{background:#fff;box-shadow:0 0 .6vh #fff,0 0 1.8vh var(--gc,var(--acc)),0 0 4vh var(--gc,var(--acc))}
+  #goal.neon .h span{color:#fff;text-shadow:0 0 1.2vh var(--gc,var(--acc))}
+  #bad{display:none;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);max-width:60vw;padding:3vh 4vh;border-radius:2vh;background:#15121F;border:.2vh solid #3A2F5C;font:600 3vh/1.4 Inter;text-align:center}
+  #stage.top.room{padding-top:15vh} #stage.bottom.room{padding-bottom:15vh}

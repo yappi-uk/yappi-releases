@@ -3,6 +3,7 @@
 // Storage: the D1 database bound as WEB. Secrets used: TWITCH_BOT_CLIENT_ID, TWITCH_BOT_CLIENT_SECRET (already set
 // for /api/chat). Optional: WEB_DRYRUN="1" logs Twitch calls instead of making them (local testing only).
 import { getTester, owners } from "./_lib.js";
+import { overlayDefaults, cleanOverlay, pushAlert, goalAdd } from "./_overlay.js";
 
 export const HELIX = "https://api.twitch.tv/helix";
 const now = () => Date.now();
@@ -27,6 +28,8 @@ export async function db(env) {
       env.WEB.prepare("CREATE TABLE IF NOT EXISTS seen (id TEXT PRIMARY KEY, at INTEGER)"),
       env.WEB.prepare("CREATE TABLE IF NOT EXISTS actions (id INTEGER PRIMARY KEY AUTOINCREMENT, uid TEXT, what TEXT, at INTEGER)"),
       env.WEB.prepare("CREATE TABLE IF NOT EXISTS donations (id INTEGER PRIMARY KEY AUTOINCREMENT, uid TEXT, src TEXT, ext TEXT, name TEXT, amount REAL, currency TEXT, message TEXT, at INTEGER, seen INTEGER DEFAULT 0, UNIQUE (src, ext))"),
+      env.WEB.prepare("CREATE TABLE IF NOT EXISTS alerts (id INTEGER PRIMARY KEY AUTOINCREMENT, uid TEXT, kind TEXT, name TEXT, amount TEXT, msg TEXT, at INTEGER)"),      // for the overlay in OBS
+      env.WEB.prepare("CREATE INDEX IF NOT EXISTS alerts_uid ON alerts (uid, id)"),
       env.WEB.prepare("CREATE INDEX IF NOT EXISTS donations_uid ON donations (uid, seen, id)"),
     ]);
     ready = true;
@@ -82,6 +85,7 @@ export function defaults(login) {
     queue: { on: true, subSkip: true },
     counters: [{ key: "death", name: "Deaths", val: 0 }],
     page: { on: true },
+    overlay: overlayDefaults(),
     playerKey: crypto.randomUUID().slice(0, 12),
     login,
   };
@@ -93,6 +97,7 @@ export async function channel(env, uid) {
   const base = defaults(r.login);
   const cfg = { ...base, ...JSON.parse(r.cfg || "{}") };
   for (const k of ["builtins", "filters", "thanks", "ads", "golive", "welcome", "songs", "giveaway", "queue", "page"]) cfg[k] = { ...base[k], ...(cfg[k] || {}) };
+  cfg.overlay = cleanOverlay(cfg.overlay);
   return { uid: r.uid, login: r.login, cfg, app_seen: r.app_seen || 0 };
 }
 export const saveCfg = (env, uid, cfg) => run(env, "UPDATE channels SET cfg=? WHERE uid=?", JSON.stringify(cfg), uid);
@@ -703,6 +708,22 @@ async function timersAndAds(env, ch) {
 }
 
 // ------------------------------------------------------------------ other Twitch events
+// what viewers wrote with a sub, bits or a donation, safe to show on stream: no links, nothing with a slur
+const onScreen = t => { const s = String(t || "").replace(/(https?:\/\/|www\.)\S*/gi, "").replace(/\s+/g, " ").trim(); return SLURS.test(s) ? "" : s; };
+const onScreenName = n => (SLURS.test(String(n || "")) ? "Someone" : n);
+async function toOverlay(env, ch, type, ev) {
+  const anon = ev.is_anonymous ? "Someone" : ev.user_name;
+  if (type === "channel.follow") return pushAlert(env, ch, "follow", ev.user_name);
+  if (type === "channel.subscribe") return ev.is_gift ? null : pushAlert(env, ch, "sub", ev.user_name);
+  if (type === "channel.subscription.message") return pushAlert(env, ch, "resub", ev.user_name, ev.cumulative_months, onScreen(ev.message && ev.message.text));
+  if (type === "channel.subscription.gift") return pushAlert(env, ch, "gift", anon, ev.total);
+  if (type === "channel.raid") return pushAlert(env, ch, "raid", ev.from_broadcaster_user_name, ev.viewers);
+  if (type === "channel.cheer") {
+    await goalAdd(env, ch, "bits", ev.bits);
+    return pushAlert(env, ch, "bits", anon, ev.bits, onScreen(String(ev.message || "").replace(/(^|\s)[a-z]+\d+(?=\s|$)/gi, " ")));      // without the "Cheer100" words
+  }
+}
+
 export async function onEvent(env, type, ev) {
   if (type === "channel.chat.message") return onChat(env, ev);
   const uid = ev.broadcaster_user_id || ev.to_broadcaster_user_id;
@@ -741,6 +762,7 @@ export async function onEvent(env, type, ev) {
     const text = t && t();
     if (text) { const list = await getState(env, uid, "events", []); list.unshift({ at: now(), text, kind: type.split(".").pop() }); await setState(env, uid, "events", list.slice(0, 25)); }
   }
+  try { await toOverlay(env, ch, type, ev); } catch (e) { console.log("overlay alert failed", e && e.stack || e); }      // also when the chat bot is switched off
   if (!cfg.on || cfg.paused || now() - ch.app_seen < 150000) return;
   const th = cfg.thanks;
   const send = async (k, ctx) => { if (cfg.thanksOn !== false && th[k] && th[k].on) await say(env, uid, await fill(env, ch, th[k].msg, ctx)); };
@@ -784,7 +806,7 @@ export async function deleteChannel(env, uid) {
     }
   } catch (e) {}
   try { if (b) await helix(env, uid, "DELETE", `/moderation/moderators?broadcaster_id=${uid}&user_id=${b.user_id}`); } catch (e) {}      // Yappibot stops being a mod
-  await env.WEB.batch(["channels", "tokens", "state", "logs", "users", "entries", "quotes", "songs", "actions", "donations"]
+  await env.WEB.batch(["channels", "tokens", "state", "logs", "users", "entries", "quotes", "songs", "actions", "donations", "alerts"]
     .map(t => env.WEB.prepare(`DELETE FROM ${t} WHERE uid=?`).bind(uid)).concat([env.WEB.prepare("DELETE FROM sessions WHERE user_id=?").bind(uid)]));
   return { ok: true };
 }
@@ -832,6 +854,11 @@ export async function received(env, uid, src, ext, name, amount, currency, messa
   if (Math.random() < 0.05) await env.WEB.prepare("DELETE FROM donations WHERE at<?").bind(Date.now() - 30 * 86400000).run();
   try {
     const ch = await channel(env, uid);
+    if (ch && src !== "test" && await stillAllowed(env, ch)) {
+      await goalAdd(env, ch, "don", amount);
+      if (ch.cfg.overlay.on && currency) await setState(env, uid, "g:cur", String(currency).toUpperCase().slice(0, 8));
+      await pushAlert(env, ch, "donation", onScreenName(name || "Someone"), money(amount, currency), onScreen(message));
+    }
     if (!ch || !ch.cfg.on || ch.cfg.paused || Date.now() - ch.app_seen < 150000 || !(await stillAllowed(env, ch))) return;     // the app is open: it does the alert and the thanks
     const t = (ch.cfg.thanks || {}).donation || { on: true, msg: "{name} donated {amount}! Thank you so much 💜" };
     if (ch.cfg.thanksOn === false || !t.on) return;

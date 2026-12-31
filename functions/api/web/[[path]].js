@@ -5,6 +5,7 @@ import {
   userByLogin, saveUserToken, botAccount, allowed, subscribeAll, STREAMER_SCOPES, eventsubSecret, hmacHex, onEvent,
   giveaway, pickWinner, songQueue, nowSong, skipSong, ytPlaylist, received, mergeObj, mergeList, mergeWords, stillAllowed, webAllowed, deleteChannel
 } from "../../_web.js";
+import { cleanOverlay, overlayPoll, overlayKey, overlayLink, overlayHot, addAlert, goalNow } from "../../_overlay.js";
 
 const now = () => Date.now();
 const COOKIE = "yweb";
@@ -127,7 +128,9 @@ async function eventsub(env, request) {
 }
 
 // ------------------------------------------------------------------ the dashboard's data
-const OWNER_ONLY = ["on", "paused", "ads", "golive", "page", "playerKey"];
+const TESTS = { follow: ["PixelPanda", "", ""], sub: ["StarlitSam", "", ""], resub: ["kaizo_kev", 7, "Love the streams!"], gift: ["pixelmia", 5, ""], bits: ["moonbyte", 100, "Let's go!"],
+  raid: ["NiceTryCal", 42, ""], donation: ["PixelPanda", "£5", "This is just a test 💜"] };
+const OWNER_ONLY = ["overlay", "on", "paused", "ads", "golive", "page", "playerKey"];
 async function channelInfo(env, ch, role) {
   const uid = ch.uid;
   const live = await getState(env, uid, "live", null);
@@ -136,7 +139,7 @@ async function channelInfo(env, ch, role) {
   const st = await env.WEB.prepare("SELECT COUNT(*) msgs, COUNT(DISTINCT user) chatters, SUM(CASE WHEN tag<>'' THEN 1 ELSE 0 END) stopped FROM logs WHERE uid=? AND at>?").bind(uid, since).first();
   const b = await botAccount(env);
   const cfg = { ...ch.cfg };
-  if (role !== "owner") { delete cfg.golive; delete cfg.playerKey; }
+  if (role !== "owner") { delete cfg.golive; delete cfg.playerKey; delete cfg.overlay; }
   let stream = null;      // live now: how long, viewers, title and game for Home
   if (live) {
     const r = await helix(env, "app", "GET", "/streams?user_id=" + uid).catch(() => null);
@@ -148,6 +151,13 @@ async function channelInfo(env, ch, role) {
   { const r = await helix(env, "app", "GET", "/channels?broadcaster_id=" + uid).catch(() => null); const x = r && r.ok && r.data.data && r.data.data[0]; if (x) info = { title: x.title || "", game: x.game_name || "" }; }
   return { uid, login: ch.login, role, cfg, live: !!live, stream, events, info, app: now() - ch.app_seen < 150000, bot: b ? b.login : "",
     stats: { msgs: st.msgs || 0, chatters: st.chatters || 0, stopped: st.stopped || 0 }, subsOk: subs ? subs.ok : null, rewardsOk: subs ? subs.rewardsOk !== false : null, me: role };
+}
+
+async function donateKey(env, uid, login) {      // the same key the app uses (/api/donate/register)
+  await env.WEB.prepare("CREATE TABLE IF NOT EXISTS donate_keys (key TEXT PRIMARY KEY, uid TEXT UNIQUE, login TEXT, created INTEGER)").run();
+  await env.WEB.prepare("INSERT OR IGNORE INTO donate_keys (key,uid,login,created) VALUES (?,?,?,?)")
+    .bind((crypto.randomUUID() + crypto.randomUUID()).replace(/-/g, "").slice(0, 32), uid, login, now()).run();
+  return (await env.WEB.prepare("SELECT key FROM donate_keys WHERE uid=?").bind(uid).first()).key;
 }
 
 async function action(env, ch, role, s, d, origin) {
@@ -228,6 +238,23 @@ async function action(env, ch, role, s, d, origin) {
       await received(env, uid, "test", crypto.randomUUID(), "Test donation", 5, "GBP", "This is just a test 💜");
       return { ok: true, app: now() - ch.app_seen < 150000 };
     }
+    case "overlay_test": {      // shows in OBS within a few seconds, with a made-up name
+      if (role !== "owner") return { ok: false, error: "Only the streamer can test alerts" };
+      if (!TESTS[d.kind]) return { ok: false };
+      if (now() - ch.app_seen < 150000) return { ok: false, error: "The Yappi app is open, so it's showing your alerts. Close it to use this one." };
+      const seen = await getState(env, uid, "seen_ov", 0), quick = now() - await getState(env, uid, "hot", 0) < 600000;
+      await overlayHot(env, uid);
+      await addAlert(env, uid, d.kind, ...TESTS[d.kind]);
+      return { ok: true, inObs: now() - seen < 150000, quick };
+    }
+    case "overlay_newkey":
+      if (role !== "owner") return { ok: false, error: "Only the streamer can do that" };
+      await overlayKey(env, uid, true); await delState(env, uid, "seen_ov");
+      return { ok: true };
+    case "goal_zero":
+      if (role !== "owner") return { ok: false, error: "Only the streamer can do that" };
+      await setState(env, uid, "g:bits", 0); await setState(env, uid, "g:don", 0);
+      return { ok: true };
     case "deleteme": {      // Settings › Delete my data (the streamer only, typed confirmation)
       if (role !== "owner") return { ok: false, error: "Only the streamer can delete the channel's data" };
       if (String(d.confirm || "").toLowerCase() !== String(ch.login).toLowerCase()) return { ok: false, error: "Type your channel name to confirm" };
@@ -335,6 +362,11 @@ export async function onRequest(context) {
     return json({ ok: true, now: cur, backup, paused: await getState(env, ch.uid, "song_paused", false), app: now() - ch.app_seen < 150000 });
   }
 
+  if (path === "overlay") {      // the overlay in OBS asks for new alerts and the goal (its link has a secret key)
+    const r = await overlayPoll(env, url);
+    return json(r.body || { ok: false }, r.status || 200);
+  }
+
   // everything below needs a sign in
   const s = await session(env, request);
   if (!s) return json({ ok: false, error: "signin" }, 401);
@@ -357,6 +389,8 @@ export async function onRequest(context) {
     const next = nextCfg(ch.cfg, d);
     if (role !== "owner") for (const k of OWNER_ONLY) next[k] = ch.cfg[k];
     next.playerKey = ch.cfg.playerKey;
+    next.overlay = cleanOverlay(next.overlay);
+    if (role === "owner" && JSON.stringify(next.overlay) !== JSON.stringify(ch.cfg.overlay)) await overlayHot(env, uid);
     next.commands = cleanCommands(next.commands);
     next.timers = (next.timers || []).slice(0, 30).map(t => ({ name: String(t.name || "Timer").slice(0, 40), msg: String(t.msg || "").slice(0, 450), every: Math.max(5, Math.min(240, +t.every || 20)), on: t.on !== false }));
     next.counters = cleanCounters(next.counters);
@@ -398,6 +432,19 @@ export async function onRequest(context) {
   if (path === "mods") {          // Settings: who can help on the dashboard (every Twitch mod of the channel)
     const r = await helix(env, uid, "GET", "/moderation/moderators?first=100&broadcaster_id=" + uid).catch(() => null);
     return json({ ok: !!(r && r.ok), mods: r && r.ok ? (r.data.data || []).map(m => m.user_login) : [] });
+  }
+  if (path === "overlayinfo") {      // the Overlay page: the link for OBS, is it showing, the goal now, and the donation links
+    if (role !== "owner") return json({ ok: false, error: "Only the streamer can change the overlay" }, 403);
+    if (request.method === "POST") {      // made the first time they open the page and press the button: nothing is kept for channels that don't use it
+      const cfg = { ...ch.cfg, overlay: { ...ch.cfg.overlay, on: true } };
+      await saveCfg(env, uid, cfg); await overlayHot(env, uid); ch.cfg = cfg;
+    }
+    if (!ch.cfg.overlay.on) return json({ ok: true, on: false });
+    const st = {}; for (const k of ["gv", "g:bits", "g:don", "g:cur"]) st[k] = await getState(env, uid, k, null);
+    const dk = await donateKey(env, uid, ch.login);
+    return json({ ok: true, on: true, link: overlayLink(url.origin, uid, await overlayKey(env, uid)), inObs: now() - await getState(env, uid, "seen_ov", 0) < 150000,
+      app: now() - ch.app_seen < 150000, goal: await goalNow(env, uid, ch.cfg.overlay.goal, st),
+      kofi: `${url.origin}/api/donate/kofi/${dk}`, fourthwall: `${url.origin}/api/donate/fourthwall/${dk}` });
   }
   if (path === "songs") return json({ ok: true, queue: await songQueue(env, uid), paused: await getState(env, uid, "song_paused", false),
     player: role === "owner" ? `${url.origin}/c/${ch.login}/player?k=${ch.cfg.playerKey}` : "" });
