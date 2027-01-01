@@ -29,7 +29,7 @@ window.YPFade=(function(){
 })();
 
 (() => {
-const V = 2;                                   // the server says when there's a newer page, and the overlay reloads itself (OBS keeps old ones)
+const V = 3;                                   // the server says when there's a newer page, and the overlay reloads itself (OBS keeps old ones)
 const Q = new URLSearchParams(location.search), C = Q.get('c') || '', K = Q.get('k') || '', PREVIEW = Q.has('preview');
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -37,6 +37,7 @@ const COLORS = { follow: ['#8B5CF6', '#C084FC'], sub: ['#FF5CAA', '#A855F7'], re
   bits: ['#22D3EE', '#8B5CF6'], raid: ['#FF7A45', '#FF5CAA'], donation: ['#FF5CAA', '#FFB020'] };
 const ICON = { follow: '💜', sub: '⭐', resub: '⭐', gift: '🎁', bits: '💎', raid: '🚀', donation: '💝' };
 const LABEL = { follow: 'New follower', sub: 'New sub', resub: 'Resub', gift: 'Gift subs', bits: 'Cheer', raid: 'Raid', donation: 'Donation' };
+const GK = ['goal', 'goal2', 'goal3'];
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 let cfg = null, after = -1, busy = false, hidden = false, quietUntil = 0;
 const q = [];
@@ -64,32 +65,61 @@ async function next() {
   const [c1, c2] = own ? [own, own] : COLORS[a.kind] || COLORS.follow;
   document.documentElement.style.setProperty('--c', c1); document.documentElement.style.setProperty('--c2', c2);
   const secs = Math.max(3, Math.min(15, +A.secs || 6)); document.documentElement.style.setProperty('--dur', secs + 's');
-  const gc = cfg.goal, under = gc.on && lastGoal && (gc.pos[0] === 't' && A.pos === 'top' || gc.pos[0] === 'b' && A.pos === 'bottom');      // make room for the goal bar
-  st.className = A.pos + (A.look === 'slide' ? ' slide' : '') + (under ? ' room' : '');
+  stageAt();
   st.innerHTML = `<div class="al ${esc(A.look)}"><div class="card"><div class="av"><div class="ic">${ICON[a.kind] || '💜'}</div></div><div class="tx"><span class="chip">${LABEL[a.kind] || ''}</span>
     <div class="hl">${words((A.kinds[a.kind] || {}).msg || '{name}', a)}</div>${a.msg ? `<div class="msg">${esc(a.msg)}</div>` : ''}</div><div class="bar"></div></div></div>`;
   const el = st.firstElementChild;
-  fade();
+  fade(); mark();
   void el.offsetWidth; el.classList.add('on');
   if (!a.quiet && +A.vol > 0) chime(a.kind, +A.vol);
   await sleep(secs * 1000);
   el.classList.remove('on'); el.style.opacity = 1; void el.offsetWidth; el.style.opacity = ''; el.classList.add('out');
   await sleep(480);
-  st.innerHTML = ''; busy = false; await sleep(250); next();
+  st.innerHTML = ''; busy = false; await sleep(250); if (q.length) next(); else rest();
+}
+function stageAt() {       // where alerts pop up
+  const st = $('#stage'), A = cfg.alerts;
+  const under = !A.at && GK.some(k => { const c = cfg[k]; return c.on && lastGoals[k] && !c.at && (c.pos[0] === 't' && A.pos === 'top' || c.pos[0] === 'b' && A.pos === 'bottom'); });      // make room for the goal bar
+  st.className = A.pos + (A.look === 'slide' ? ' slide' : '') + (under ? ' room' : '') + (A.at ? ' free' : '');
+  if (A.at) return free(st, A.at);
+  st.removeAttribute('style');
+  if (under) st.style.setProperty('--room', Math.max(0, ...GK.map(k => { const c = cfg[k], r = $('#' + k).getBoundingClientRect(); return !r.height || c.at || c.pos[0] !== A.pos[0] ? 0 : (A.pos === 'top' ? r.bottom : innerHeight - r.top) / innerHeight * 100; })) + 4 + 'vh');
+}
+function rest() {          // the dashboard's preview: an alert that stands still, so there's something to drag
+  if (!PREVIEW || busy || !cfg) return;
+  const A = cfg.alerts, st = $('#stage'), [c1, c2] = A.color ? [A.color, A.color] : COLORS.follow;
+  if (!A.on) { st.innerHTML = ''; return mark(); }
+  document.documentElement.style.setProperty('--c', c1); document.documentElement.style.setProperty('--c2', c2);
+  st.innerHTML = `<div class="al ${esc(A.look)} still"><div class="card"><div class="av"><div class="ic">💜</div></div><div class="tx"><span class="chip">New follower</span><div class="hl">${words(A.kinds.follow.msg || '{name}', { name: 'PixelPanda' })}</div></div></div></div>`;
+  stageAt(); fade(); mark();
 }
 function fade() {
-  try { YPFade(['#stage .card'], cfg.alerts.solid); YPFade(['#goal', '#goal.chunky .bar'], cfg.goal.solid); YPFade(['#ev', '#ev.compact .e'], cfg.events.solid); } catch (e) {}
+  try { YPFade(['#stage .card'], cfg.alerts.solid); for (const k of GK) YPFade(['#' + k, `#${k}.chunky .bar`], cfg[k].solid); YPFade(['#song'], cfg.song.solid); YPFade(['#ev', '#ev.compact .e'], cfg.events.solid); } catch (e) {}
 }
-function goal(g) {
-  const G = $('#goal'), c = cfg.goal;
+function goals(d) { lastGoals = d || {}; for (const k of GK) goal(k, lastGoals[k]); }
+function goal(k, g) {
+  const G = $('#' + k), c = cfg[k];
   if (!c.on || !g || hidden) { G.className = ''; return; }
   const pct = Math.max(0, Math.min(100, g.have / Math.max(1, g.target) * 100));
   G.className = `on ${c.look} p-${c.pos}${pct >= 100 ? ' hit' : ''}`;
   if (c.color) G.style.setProperty('--gc', c.color); else G.style.removeProperty('--gc');
-  $('#gt').textContent = c.title || g.name; $('#gn').textContent = `${g.haveText} / ${g.targetText}`;
-  $('#gb').style.width = pct + '%'; fade();
+  G.querySelector('.gt').textContent = c.title || g.name; G.querySelector('.gn').textContent = `${g.haveText} / ${g.targetText}`;
+  G.querySelector('.gb').style.width = pct + '%';
 }
-let lastGoal = null;
+let lastGoals = {};
+
+// ---- now playing
+let songKey = '';
+function song(s) {
+  const E = $('#song'), c = cfg.song;
+  if (PREVIEW) s = { vid: '', title: 'Midnight Drive', by: 'pixelmia' };
+  if (!c.on || hidden || !s) { E.className = ''; songKey = ''; return; }
+  const k = s.vid + s.title, fresh = k !== songKey && !PREVIEW;
+  E.className = `on so-${c.look}${c.cover ? '' : ' nocover'}${fresh ? ' new' : E.classList.contains('new') ? ' new' : ''}`;
+  if (c.color) E.style.setProperty('--acc', c.color); else E.style.removeProperty('--acc');
+  $('#st').textContent = s.title; $('#sb').textContent = c.by && s.by ? 'asked by ' + s.by : ''; $('#sb').hidden = !(c.by && s.by);
+  if (k !== songKey) { songKey = k; if (/^[\w-]{11}$/.test(s.vid)) $('#sc').src = `https://i.ytimg.com/vi/${s.vid}/mqdefault.jpg`; else $('#sc').src = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=='; }
+}
 
 // ---- the last follows, subs, bits, raids and donations
 let evKey = '', evTop = 0;
@@ -98,7 +128,7 @@ function events(list) {
   const E = $('#ev'), c = cfg.events;
   if (PREVIEW) list = EVS.slice(0, c.max).map(([name, text], i) => ({ at: 100 - i, name, text }));
   if (!c.on || hidden || !list || !list.length) { E.className = ''; return; }
-  E.className = `on ${c.look}${c.pos[1] === 'r' ? ' r' : ''}`;
+  E.className = `on ${c.look}${side(c)[1] === 'r' ? ' r' : ''}`;
   if (c.color) E.style.setProperty('--acc', c.color); else E.style.removeProperty('--acc');
   const k = JSON.stringify(list);
   if (k !== evKey) { evKey = k; $('#evl').innerHTML = list.map(e => `<div class="e${e.at > evTop ? ' new' : ''}"><i></i><b>${esc(e.name)}</b><span>${esc(e.text)}</span></div>`).join(''); evTop = list[0].at; }
@@ -110,7 +140,7 @@ let ws = null, chan = '', heard = 0, tries = 0, emotes = {}, emoteAt = 0, again 
 const waiting = new Map();       // a moment's wait before a message shows, so what a filter removes never gets on stream
 const okColor = c => (/^#[0-9a-f]{6}$/i.test(c || '') ? c : '');
 function nameColor(l) {
-  if (cfg.chat.names === 'one') return '#A78BFA';
+  if (cfg.chat.names === 'one') return cfg.chat.color || '#A78BFA';
   const c = okColor(l.color);
   if (c) { const [r, g, b] = [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)); return .3 * r + .59 * g + .11 * b < 90 ? `color-mix(in srgb,${c} 40%,#fff)` : c; }       // dark names are hard to read on a game
   let h = 0; for (const x of l.login) h = (h * 31 + x.charCodeAt(0)) % 360; return `hsl(${h},75%,68%)`;
@@ -188,29 +218,95 @@ function chat(login) {
   const B = $('#chat'), c = cfg.chat, on = c.on && !hidden, want = on && !PREVIEW && /^\w+$/.test(login || '') ? login.toLowerCase() : '';
   if (want !== chan) { chan = want; clearTimeout(again); const w = ws; ws = null; if (w) w.close(); waiting.clear(); emoteAt = 0; if (chan) connect(); }
   if (!on) { B.className = ''; B.innerHTML = ''; chatKey = ''; return; }
-  B.className = `on ${c.look}${c.pos[0] === 'b' ? ' b' : ''}${c.pos[1] === 'r' ? ' r' : ''}`;
+  B.className = `on ${c.look}${side(c)[0] === 'b' ? ' b' : ''}${side(c)[1] === 'r' ? ' r' : ''}`;
   B.style.width = c.width + 'vw'; B.style.setProperty('--sz', c.size / 100); B.style.setProperty('--bgo', c.solid / 100);
-  const k = JSON.stringify(c);
+  const k = JSON.stringify({ ...c, at: 0 });
   if (PREVIEW && k !== chatKey) { B.innerHTML = ''; [['pixelmia', 'hey everyone!', '#FF7AB8', ['subscriber']], ['NiceTryCal', 'that was so close', '#5AD1FF', []], ['kaizo_kev', 'one more game?', '#8BE28B', ['moderator']], ['moonbyte', 'yes please!', '#FFC857', ['vip']]]
     .forEach(([name, text, color, badges], i) => line({ id: 'p' + i, login: name, name, text, color, badges, emotes: '' })); }
   chatKey = k;
 }
+const side = c => (c.at ? c.at.a : c.pos);
+const PIECES = [...GK, 'song', 'events', 'chat'], EL = { events: '#ev', alerts: '#stage .al' }, elOf = k => $(EL[k] || '#' + k);
+function free(e, at) {       // a piece they dragged: one point of it stays where they put it, and it grows away from there
+  const tx = { l: 0, c: -50, r: -100 }[at.a[1]], ty = { t: 0, m: -50, b: -100 }[at.a[0]];
+  Object.assign(e.style, { left: at.x + '%', top: at.y + '%', right: 'auto', bottom: 'auto', transformOrigin: `${-tx}% ${-ty}%`, transform: `translate(${tx}%,${ty}%) scale(${at.s / 100})` });
+}
 function place() {      // pieces in the same corner stack up instead of covering each other
-  const used = {}, g = cfg.goal, gOn = $('#goal').classList.contains('on');
-  if (gOn) used[g.pos] = $('#goal').offsetHeight / innerHeight * 100 + 1.6;
-  for (const [id, c] of [['#ev', cfg.events], ['#chat', cfg.chat]]) {
-    const e = $(id); if (!e.classList.contains('on')) continue;
-    const wide = e.offsetWidth > innerWidth * .25, mid = c.pos[0] + 'c', off = 2.5 + (used[c.pos] || (wide && used[mid]) || 0);
-    for (const s of ['left', 'right', 'top', 'bottom']) e.style[s] = 'auto';
-    e.style[c.pos[1] === 'l' ? 'left' : 'right'] = '2vw'; e.style[c.pos[0] === 't' ? 'top' : 'bottom'] = off + 'vh';
+  const used = {};
+  for (const k of PIECES) {
+    const e = elOf(k), c = cfg[k]; if (!e.classList.contains('on')) continue;
+    e.classList.toggle('free', !!c.at);
+    if (c.at) { free(e, c.at); continue; }
+    const wide = e.offsetWidth > innerWidth * .25, mid = c.pos[0] + 'c', off = 2.5 + (used[c.pos] || (wide && used[mid]) || 0), h = c.pos[1];
+    Object.assign(e.style, { left: h === 'l' ? '2vw' : h === 'c' ? '50%' : 'auto', right: h === 'r' ? '2vw' : 'auto', top: 'auto', bottom: 'auto', transformOrigin: '', transform: h === 'c' ? 'translateX(-50%)' : '' });
+    e.style[c.pos[0] === 't' ? 'top' : 'bottom'] = off + 'vh';
     used[c.pos] = off - 2.5 + e.offsetHeight / innerHeight * 100 + 1.6;
   }
 }
-function pieces(d) { events(d.events); chat(d.login); place(); fade(); }
+function font() { const R = document.documentElement.style; if (cfg.font) R.setProperty('--font', `'${cfg.font}'`); else R.removeProperty('--font'); }
+function pieces(d) { font(); goals(d); song(d.song); events(d.events); chat(d.login); place(); fade(); mark(); }
+
+// ---- the preview on the dashboard: drag a piece to move it, pull its dot to resize it
+let sel = '', drag = null;
+function mark() {      // the frame around the chosen piece
+  const S = $('#sel'); if (!S) return;
+  const e = sel && elOf(sel), on = e && (sel === 'alerts' || e.classList.contains('on'));
+  S.className = on ? 'on' : ''; if (!on) return;
+  const r = e.getBoundingClientRect(), a = (cfg[sel].at || { a: 'tl' }).a, d = S.firstElementChild;
+  Object.assign(S.style, { left: r.left - 4 + 'px', top: r.top - 4 + 'px', width: r.width + 4 + 'px', height: r.height + 4 + 'px' });
+  Object.assign(d.style, { left: a[1] === 'r' ? '-9px' : 'auto', right: a[1] === 'r' ? 'auto' : '-9px', top: a[0] === 'b' ? '-9px' : 'auto', bottom: a[0] === 'b' ? 'auto' : '-9px' });
+}
+function atFrom(k, l, t, w, h, s, W = innerWidth, H = innerHeight) {      // the nearest side stays put, so a piece at the right edge grows to the left
+  const cx = l + w / 2, cy = t + h / 2, grows = k === 'chat' || k === 'events';
+  const x = cx < W * .36 ? 'l' : cx > W * .64 ? 'r' : 'c', y = grows ? (cy < H / 2 ? 't' : 'b') : cy < H * .36 ? 't' : cy > H * .64 ? 'b' : 'm';
+  const r2 = n => Math.round(n * 100) / 100, in100 = n => r2(Math.max(0, Math.min(100, n)));
+  return { x: in100((x === 'l' ? l : x === 'r' ? l + w : cx) / W * 100), y: in100((y === 't' ? t : y === 'b' ? t + h : cy) / H * 100), s: Math.round(s), a: y + x };
+}
+function show(k) { if (k === 'alerts') stageAt(); else { events(); chat(); place(); } mark(); }
+const tell = m => parent.postMessage({ ov: 1, ...m }, location.origin);
+function editor() {
+  document.documentElement.classList.add('edit');
+  document.body.insertAdjacentHTML('beforeend', '<div class="gl x"></div><div class="gl y"></div><div id="sel"><i></i></div>');
+  const gx = $('.gl.x'), gy = $('.gl.y');
+  addEventListener('pointerdown', e => {
+    if (!cfg || e.button) return;
+    const dot = e.target.closest('#sel i'), k = dot ? sel : ['alerts', ...PIECES].find(n => { const el = elOf(n); return el && el.contains(e.target); });
+    if (!k) { sel = ''; return mark(); }
+    e.preventDefault(); if (sel !== k) { sel = k; tell({ pick: k }); } mark();
+    const r = elOf(k).getBoundingClientRect(), s = cfg[k].at ? cfg[k].at.s : 100;
+    drag = { k, r, s, x: e.clientX, y: e.clientY, size: !!dot, moved: false, at: cfg[k].at || atFrom(k, r.left, r.top, r.width, r.height, 100) };
+    try { document.documentElement.setPointerCapture(e.pointerId); } catch (x) {}
+  });
+  addEventListener('pointermove', e => {
+    if (!drag) return;
+    const { k, r, s } = drag, dx = e.clientX - drag.x, dy = e.clientY - drag.y, W = innerWidth, H = innerHeight;
+    if (!drag.moved && Math.hypot(dx, dy) < 3) return;
+    drag.moved = true; document.documentElement.classList.add('moving');
+    if (drag.size) {
+      const a = drag.at, ax = a.x / 100 * W, ay = a.y / 100 * H, D = (x, y) => Math.hypot(x - ax, y - ay);
+      cfg[k].at = { ...a, s: Math.round(Math.max(40, Math.min(300, s * D(e.clientX, e.clientY) / Math.max(8, D(drag.x, drag.y))))) };
+    } else {
+      let l = r.left + dx, t = r.top + dy, sx = -1, sy = -1; const mx = W * .02, my = H * .025, near = Math.max(5, W * .012);
+      const X = [[mx, mx], [(W - r.width) / 2, W / 2], [W - mx - r.width, W - mx]], Y = [[my, my], [(H - r.height) / 2, H / 2], [H - my - r.height, H - my]];
+      for (const [p, g] of X) if (Math.abs(l - p) < near) { l = p; sx = g; break; }
+      for (const [p, g] of Y) if (Math.abs(t - p) < near) { t = p; sy = g; break; }
+      l = Math.max(Math.min(0, W - r.width), Math.min(Math.max(0, W - r.width), l)); t = Math.max(Math.min(0, H - r.height), Math.min(Math.max(0, H - r.height), t));
+      gx.classList.toggle('on', sx >= 0); gx.style.left = sx + 'px'; gy.classList.toggle('on', sy >= 0); gy.style.top = sy + 'px';
+      cfg[k].at = atFrom(k, l, t, r.width, r.height, s);
+    }
+    show(k);
+  });
+  const end = () => {
+    if (!drag) return; const d = drag; drag = null;
+    document.documentElement.classList.remove('moving'); gx.classList.remove('on'); gy.classList.remove('on');
+    if (d.moved) tell({ moved: d.k, at: cfg[d.k].at });
+  };
+  addEventListener('pointerup', end); addEventListener('pointercancel', end); addEventListener('resize', () => { if (cfg) { place(); mark(); } });
+}
 function apply(d) {
-  cfg = d.cfg; hidden = !!d.app; lastGoal = d.goal;
+  cfg = d.cfg; hidden = !!d.app;
   if (hidden) { q.length = 0; }
-  goal(d.goal); pieces(d);
+  pieces(d);
   for (const a of d.alerts || []) q.push(a);
   if (q.length > 12) q.splice(0, q.length - 12);
   next();
@@ -221,7 +317,7 @@ async function poll() {
   try {
     const r = await fetch(`/api/web/overlay?c=${encodeURIComponent(C)}&k=${encodeURIComponent(K)}&after=${after}`, { cache: 'no-store' });
     const d = await r.json();
-    if (r.status === 403) { $('#bad').style.display = 'block'; if (cfg) { hidden = true; goal(null); pieces({}); } return setTimeout(poll, 60000); }
+    if (r.status === 403) { $('#bad').style.display = 'block'; if (cfg) { hidden = true; pieces({}); } return setTimeout(poll, 60000); }
     if (!d.ok) throw new Error('busy');
     $('#bad').style.display = 'none'; fails = 0;
     if (d.v !== V && !busy) {      // a newer overlay page is out. Only once every 10 minutes, in case the old one is still cached
@@ -236,9 +332,12 @@ if (PREVIEW) {        // the small preview in the dashboard: it's told what to s
   document.documentElement.style.background = 'linear-gradient(135deg,#243041,#33264a 50%,#1a2a33)';
   addEventListener('message', e => {
     if (e.origin !== location.origin || !e.data || !e.data.cfg) return;
-    cfg = e.data.cfg; lastGoal = e.data.goal; goal(e.data.goal); pieces({});
+    if (drag) return;
+    cfg = e.data.cfg; if ('sel' in e.data) sel = e.data.sel; pieces(e.data.goals || {});
     if (e.data.test) { q.length = 0; q.push({ ...e.data.test, quiet: !e.data.sound }); next(); }
+    rest();
   });
+  editor();
   parent.postMessage({ ready: 1 }, location.origin);
 } else poll();
 })();

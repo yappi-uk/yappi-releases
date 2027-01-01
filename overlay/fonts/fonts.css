@@ -1,0 +1,20 @@
+/* Fonts for the web overlay. All under the SIL Open Font License 1.1. Each one only downloads when it is used. */
+@font-face{font-family:'Fredoka';src:url(/overlay/fonts/fredoka-600.woff2) format('woff2');font-weight:400 600;font-display:swap}
+@font-face{font-family:'Fredoka';src:url(/overlay/fonts/fredoka-700.woff2) format('woff2');font-weight:700 900;font-display:swap}
+@font-face{font-family:'Quicksand';src:url(/overlay/fonts/quicksand-600.woff2) format('woff2');font-weight:400 600;font-display:swap}
+@font-face{font-family:'Quicksand';src:url(/overlay/fonts/quicksand-700.woff2) format('woff2');font-weight:700 900;font-display:swap}
+@font-face{font-family:'Nunito';src:url(/overlay/fonts/nunito-600.woff2) format('woff2');font-weight:400 600;font-display:swap}
+@font-face{font-family:'Nunito';src:url(/overlay/fonts/nunito-700.woff2) format('woff2');font-weight:700 900;font-display:swap}
+@font-face{font-family:'Baloo 2';src:url(/overlay/fonts/baloo-2-600.woff2) format('woff2');font-weight:400 600;font-display:swap}
+@font-face{font-family:'Baloo 2';src:url(/overlay/fonts/baloo-2-700.woff2) format('woff2');font-weight:700 900;font-display:swap}
+@font-face{font-family:'Rajdhani';src:url(/overlay/fonts/rajdhani-600.woff2) format('woff2');font-weight:400 600;font-display:swap}
+@font-face{font-family:'Rajdhani';src:url(/overlay/fonts/rajdhani-700.woff2) format('woff2');font-weight:700 900;font-display:swap}
+@font-face{font-family:'Orbitron';src:url(/overlay/fonts/orbitron-600.woff2) format('woff2');font-weight:400 600;font-display:swap}
+@font-face{font-family:'Orbitron';src:url(/overlay/fonts/orbitron-700.woff2) format('woff2');font-weight:700 900;font-display:swap}
+@font-face{font-family:'Space Grotesk';src:url(/overlay/fonts/space-grotesk-600.woff2) format('woff2');font-weight:400 600;font-display:swap}
+@font-face{font-family:'Space Grotesk';src:url(/overlay/fonts/space-grotesk-700.woff2) format('woff2');font-weight:700 900;font-display:swap}
+@font-face{font-family:'Bebas Neue';src:url(/overlay/fonts/bebas-neue-400.woff2) format('woff2');font-weight:400 900;font-display:swap}
+@font-face{font-family:'Share Tech Mono';src:url(/overlay/fonts/share-tech-mono-400.woff2) format('woff2');font-weight:400 900;font-display:swap}
+@font-face{font-family:'Outfit';src:url(/outfit-700.ttf);font-weight:400 900;font-display:swap}
+@font-face{font-family:'Inter';src:url(/inter-500.ttf);font-weight:400 500;font-display:swap}
+@font-face{font-family:'Inter';src:url(/inter-600.ttf);font-weight:600 900;font-display:swap}

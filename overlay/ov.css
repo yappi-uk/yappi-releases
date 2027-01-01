@@ -3,7 +3,7 @@
 @font-face{font-family:Inter;src:url(/inter-500.ttf);font-weight:400 500}
 @font-face{font-family:Inter;src:url(/inter-600.ttf);font-weight:600 700}
   :root{--c:#8B5CF6;--c2:#FF5CAA;--dur:6s}
-  html,body{margin:0;height:100%;background:transparent;overflow:hidden;font-family:Inter,"Segoe UI",system-ui,sans-serif;color:#fff}
+  html,body{margin:0;height:100%;background:transparent;overflow:hidden;font-family:var(--font,Inter),Inter,"Segoe UI",system-ui,sans-serif;color:#fff}
   #stage{position:absolute;inset:0;display:flex;justify-content:center;pointer-events:none}
   #stage.top{align-items:flex-start;padding-top:7vh} #stage.middle{align-items:center} #stage.bottom{align-items:flex-end;padding-bottom:9vh}
   #fx{position:absolute;inset:0;width:100%;height:100%}
@@ -18,18 +18,18 @@
   .av{position:relative;width:12vh;height:12vh;flex:none;border-radius:50%;padding:.55vh;background:conic-gradient(from 200deg,var(--c),var(--c2),var(--c))}
   .av img,.av .ic{width:100%;height:100%;border-radius:50%;object-fit:cover;display:grid;place-items:center;background:#1b1730;font-size:5.4vh}
   .tx{position:relative;text-align:left;min-width:0}
-  .chip{display:inline-flex;align-items:center;gap:.8vh;font:600 2.1vh Inter;letter-spacing:.09em;text-transform:uppercase;color:#fff;
+  .chip{display:inline-flex;align-items:center;gap:.8vh;font:600 2.1vh var(--font,Inter),Inter;letter-spacing:.09em;text-transform:uppercase;color:#fff;
         background:color-mix(in srgb,var(--c) 30%,transparent);border:.15vh solid color-mix(in srgb,var(--c) 70%,transparent);padding:.55vh 1.4vh;border-radius:99vh;margin-bottom:1vh}
-  .hl{font:700 4.6vh/1.12 Outfit;letter-spacing:-.02em;text-shadow:0 .4vh 2vh rgba(0,0,0,.4)}
+  .hl{font:700 4.6vh/1.12 var(--font,Outfit),Inter;letter-spacing:-.02em;text-shadow:0 .4vh 2vh rgba(0,0,0,.4)}
   .hl .nm{background:linear-gradient(90deg,var(--c),var(--c2));-webkit-background-clip:text;background-clip:text;color:transparent;filter:brightness(1.25)}
-  .msg{font:500 2.8vh/1.35 Inter;color:rgba(255,255,255,.88);margin-top:1vh;max-width:52vw;overflow-wrap:anywhere;white-space:pre-line}
+  .msg{font:500 2.8vh/1.35 var(--font,Inter),Inter;color:rgba(255,255,255,.88);margin-top:1vh;max-width:52vw;overflow-wrap:anywhere;white-space:pre-line}
   .bar{position:absolute;left:0;bottom:0;height:.55vh;width:100%;background:linear-gradient(90deg,var(--c),var(--c2));transform-origin:left;opacity:.9}
   .on .bar{animation:bar var(--dur) linear forwards} @keyframes bar{from{transform:scaleX(1)}to{transform:scaleX(0)}}
   /* pop */
   .pop.on{animation:popIn .7s cubic-bezier(.2,1.4,.4,1) forwards} .pop.out{animation:popOut .45s ease-in forwards}
   @keyframes popIn{0%{opacity:0;transform:translateY(-3vh) scale(.6)}100%{opacity:1;transform:none}}
   @keyframes popOut{to{opacity:0;transform:scale(.85) translateY(-2vh)}}
-  .pop.on .av{animation:bob 2.4s .8s ease-in-out infinite}
+  .al.pop.on .av{animation:bob 2.4s .8s ease-in-out infinite}
   @keyframes bob{50%{transform:translateY(-.8vh) rotate(-3deg)}}
   /* slide: lower-third */
   #stage.slide{justify-content:flex-start;padding-left:4vw}
@@ -38,43 +38,41 @@
   @keyframes slideIn{from{opacity:0;transform:translateX(-12vw)}to{opacity:1;transform:none}}
   @keyframes slideOut{to{opacity:0;transform:translateX(-8vw)}}
   /* minimal: text only */
-  .minimal .card{background:none;box-shadow:none;padding:0} .minimal .card:before,.minimal .card:after,.minimal .bar,.minimal .av{display:none}
-  .minimal .tx{text-align:center} .minimal .hl{font-size:5.6vh;text-shadow:0 0 3vh color-mix(in srgb,var(--c) 70%,transparent),0 .4vh 1.4vh rgba(0,0,0,.7)}
-  .minimal .msg{text-shadow:0 .3vh 1vh rgba(0,0,0,.8)}
-  .minimal.on{animation:fadeUp .6s ease-out forwards} .minimal.out{animation:popOut .45s ease-in forwards}
+  .al.minimal .card{background:none;box-shadow:none;padding:0} .al.minimal .card:before,.al.minimal .card:after,.al.minimal .bar,.al.minimal .av{display:none}
+  .al.minimal .tx{text-align:center} .al.minimal .hl{font-size:5.6vh;text-shadow:0 0 3vh color-mix(in srgb,var(--c) 70%,transparent),0 .4vh 1.4vh rgba(0,0,0,.7)}
+  .al.minimal .msg{text-shadow:0 .3vh 1vh rgba(0,0,0,.8)}
+  .al.minimal.on{animation:fadeUp .6s ease-out forwards} .al.minimal.out{animation:popOut .45s ease-in forwards}
   @keyframes fadeUp{from{opacity:0;transform:translateY(2vh)}to{opacity:1;transform:none}}
-  .neon .card{background:rgba(8,8,16,.6);box-shadow:0 0 0 .3vh var(--c),0 0 3.2vh var(--c),inset 0 0 2.6vh color-mix(in srgb,var(--c) 45%,transparent)}
-  .neon .card:before,.neon .card:after{display:none} .neon .hl{text-shadow:0 0 1.8vh var(--c)} .neon .hl .nm{color:#fff;background:none;filter:none}
-  .neon .av{background:var(--c);box-shadow:0 0 2.4vh var(--c)} .neon .bar{box-shadow:0 0 1.2vh var(--c)}
-  .neon.on{animation:fadeUp .6s ease-out forwards} .neon.out{animation:popOut .45s ease-in forwards}
+  .al.neon .card{background:rgba(8,8,16,.6);box-shadow:0 0 0 .3vh var(--c),0 0 3.2vh var(--c),inset 0 0 2.6vh color-mix(in srgb,var(--c) 45%,transparent)}
+  .al.neon .card:before,.al.neon .card:after{display:none} .al.neon .hl{text-shadow:0 0 1.8vh var(--c)} .al.neon .hl .nm{color:#fff;background:none;filter:none}
+  .al.neon .av{background:var(--c);box-shadow:0 0 2.4vh var(--c)} .al.neon .bar{box-shadow:0 0 1.2vh var(--c)}
+  .al.neon.on{animation:fadeUp .6s ease-out forwards} .al.neon.out{animation:popOut .45s ease-in forwards}
   /* arcade: pixel game style */
-  .arcade .card{background:#0b0b1a;border-radius:0;box-shadow:0 0 0 .6vh #fff,0 0 0 1.2vh var(--c),1.6vh 1.6vh 0 1.2vh rgba(0,0,0,.6)}
-  .arcade .card:before,.arcade .card:after{display:none} .arcade .av{border-radius:0;background:var(--c)} .arcade .av img,.arcade .av .ic{border-radius:0}
-  .arcade .hl,.arcade .chip,.arcade .msg{font-family:Consolas,"Courier New",monospace;letter-spacing:.04em}
-  .arcade .hl{text-shadow:.4vh .4vh 0 var(--c2)} .arcade .hl .nm{color:#FFE14D;background:none;filter:none} .arcade .chip{border-radius:0}
-  .arcade .bar{height:1vh;background:repeating-linear-gradient(90deg,var(--c) 0 2vh,transparent 2vh 2.6vh)}
-  .arcade.on{animation:blink .6s steps(2) forwards} .arcade.out{animation:popOut .3s steps(3) forwards}
+  .al.arcade .card{background:#0b0b1a;border-radius:0;box-shadow:0 0 0 .6vh #fff,0 0 0 1.2vh var(--c),1.6vh 1.6vh 0 1.2vh rgba(0,0,0,.6)}
+  .al.arcade .card:before,.al.arcade .card:after{display:none} .al.arcade .av{border-radius:0;background:var(--c)} .al.arcade .av img,.al.arcade .av .ic{border-radius:0}
+  .al.arcade .hl,.al.arcade .chip,.al.arcade .msg{font-family:var(--font,Consolas),"Courier New",monospace;letter-spacing:.04em}
+  .al.arcade .hl{text-shadow:.4vh .4vh 0 var(--c2)} .al.arcade .hl .nm{color:#FFE14D;background:none;filter:none} .al.arcade .chip{border-radius:0}
+  .al.arcade .bar{height:1vh;background:repeating-linear-gradient(90deg,var(--c) 0 2vh,transparent 2vh 2.6vh)}
+  .al.arcade.on{animation:blink .6s steps(2) forwards} .al.arcade.out{animation:popOut .3s steps(3) forwards}
   @keyframes blink{0%,40%{opacity:0}20%,60%,100%{opacity:1}}
-  #goal{position:absolute;display:none;width:44vw;box-sizing:border-box;padding:1.2vh 2vh;background:rgba(12,11,18,.82);border-radius:1.6vh;--acc:#A78BFA}
-  #goal.on{display:block}
-  #goal.p-tl{left:2vw;top:2.5vh}#goal.p-tc{left:28vw;top:2.5vh}#goal.p-tr{right:2vw;top:2.5vh}
-  #goal.p-bl{left:2vw;bottom:2.5vh}#goal.p-bc{left:28vw;bottom:2.5vh}#goal.p-br{right:2vw;bottom:2.5vh}
-  #goal.p-tl,#goal.p-tr,#goal.p-bl,#goal.p-br{width:32vw}
-  #goal .h b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0} #goal .h span{white-space:nowrap}
-  #goal .h{display:flex;justify-content:space-between;font-size:2.6vh;font-weight:700}
-  #goal .h span{color:var(--acc)}
-  #goal .bar{position:relative;opacity:1;animation:none;height:2.2vh;border-radius:2vh;background:rgba(255,255,255,.12);margin-top:.8vh;overflow:hidden}
-  #goal .bar i{display:block;height:100%;width:0;background:var(--gc,var(--acc));border-radius:2vh;transition:width 1s;background-size:auto 100%;background-repeat:repeat-x}
-  #goal .h{align-items:center;gap:1.2vh;color:var(--gt,#fff)} #goal .h b{flex:1} #goal .h span{color:var(--gc,var(--acc))}
-  #goal.hit{animation:gHit 1.4s ease-in-out infinite} @keyframes gHit{0%,100%{box-shadow:0 0 0 0 transparent}50%{box-shadow:0 0 3vh .6vh var(--gc,var(--acc))}}
-  #goal.slim{background:none;padding:0 0 .4vh} #goal.slim .h{text-shadow:0 .3vh 1.2vh rgba(0,0,0,.85)} #goal.slim .bar{height:.9vh;box-shadow:0 .2vh .8vh rgba(0,0,0,.5)}
-  #goal.chunky{padding:0;background:none} #goal.chunky .bar{height:6vh;margin:0;border-radius:3vh;background:rgba(12,11,18,.85);box-shadow:0 .6vh 2vh rgba(0,0,0,.4)}
-  #goal.chunky .bar i{border-radius:3vh} #goal.chunky .h{position:absolute;inset:0;padding:0 2.6vh;z-index:2;text-shadow:0 .2vh .8vh rgba(0,0,0,.6)} #goal.chunky .h span{color:#fff}
-  #goal.neon{background:rgba(8,8,16,.6);box-shadow:0 0 0 .25vh var(--gc,var(--acc)),0 0 2.6vh var(--gc,var(--acc))} #goal.neon .h b{text-shadow:0 0 1.4vh var(--gc,var(--acc))}
-  #goal.neon .bar{background:rgba(255,255,255,.06);height:1.6vh} #goal.neon .bar i{background:#fff;box-shadow:0 0 .6vh #fff,0 0 1.8vh var(--gc,var(--acc)),0 0 4vh var(--gc,var(--acc))}
-  #goal.neon .h span{color:#fff;text-shadow:0 0 1.2vh var(--gc,var(--acc))}
+  :is(#goal,#goal2,#goal3){position:absolute;display:none;width:44vw;box-sizing:border-box;padding:1.2vh 2vh;background:rgba(12,11,18,.82);border-radius:1.6vh;--acc:#A78BFA}
+  :is(#goal,#goal2,#goal3).on{display:block}
+  :is(#goal,#goal2,#goal3).p-tl,:is(#goal,#goal2,#goal3).p-tr,:is(#goal,#goal2,#goal3).p-bl,:is(#goal,#goal2,#goal3).p-br{width:32vw}
+  :is(#goal,#goal2,#goal3) .h b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0} :is(#goal,#goal2,#goal3) .h span{white-space:nowrap}
+  :is(#goal,#goal2,#goal3) .h{display:flex;justify-content:space-between;font-size:2.6vh;font-weight:700}
+  :is(#goal,#goal2,#goal3) .h span{color:var(--acc)}
+  :is(#goal,#goal2,#goal3) .bar{position:relative;opacity:1;animation:none;height:2.2vh;border-radius:2vh;background:rgba(255,255,255,.12);margin-top:.8vh;overflow:hidden}
+  :is(#goal,#goal2,#goal3) .bar i{display:block;height:100%;width:0;background:var(--gc,var(--acc));border-radius:2vh;transition:width 1s;background-size:auto 100%;background-repeat:repeat-x}
+  :is(#goal,#goal2,#goal3) .h{align-items:center;gap:1.2vh;color:var(--gt,#fff)} :is(#goal,#goal2,#goal3) .h b{flex:1} :is(#goal,#goal2,#goal3) .h span{color:var(--gc,var(--acc))}
+  :is(#goal,#goal2,#goal3).hit{animation:gHit 1.4s ease-in-out infinite} @keyframes gHit{0%,100%{box-shadow:0 0 0 0 transparent}50%{box-shadow:0 0 3vh .6vh var(--gc,var(--acc))}}
+  :is(#goal,#goal2,#goal3).slim{background:none;padding:0 0 .4vh} :is(#goal,#goal2,#goal3).slim .h{text-shadow:0 .3vh 1.2vh rgba(0,0,0,.85)} :is(#goal,#goal2,#goal3).slim .bar{height:.9vh;box-shadow:0 .2vh .8vh rgba(0,0,0,.5)}
+  :is(#goal,#goal2,#goal3).chunky{padding:0;background:none} :is(#goal,#goal2,#goal3).chunky .bar{height:6vh;margin:0;border-radius:3vh;background:rgba(12,11,18,.85);box-shadow:0 .6vh 2vh rgba(0,0,0,.4)}
+  :is(#goal,#goal2,#goal3).chunky .bar i{border-radius:3vh} :is(#goal,#goal2,#goal3).chunky .h{position:absolute;inset:0;padding:0 2.6vh;z-index:2;text-shadow:0 .2vh .8vh rgba(0,0,0,.6)} :is(#goal,#goal2,#goal3).chunky .h span{color:#fff}
+  :is(#goal,#goal2,#goal3).neon{background:rgba(8,8,16,.6);box-shadow:0 0 0 .25vh var(--gc,var(--acc)),0 0 2.6vh var(--gc,var(--acc))} :is(#goal,#goal2,#goal3).neon .h b{text-shadow:0 0 1.4vh var(--gc,var(--acc))}
+  :is(#goal,#goal2,#goal3).neon .bar{background:rgba(255,255,255,.06);height:1.6vh} :is(#goal,#goal2,#goal3).neon .bar i{background:#fff;box-shadow:0 0 .6vh #fff,0 0 1.8vh var(--gc,var(--acc)),0 0 4vh var(--gc,var(--acc))}
+  :is(#goal,#goal2,#goal3).neon .h span{color:#fff;text-shadow:0 0 1.2vh var(--gc,var(--acc))}
   #bad{display:none;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);max-width:60vw;padding:3vh 4vh;border-radius:2vh;background:#15121F;border:.2vh solid #3A2F5C;font:600 3vh/1.4 Inter;text-align:center}
-  #stage.top.room{padding-top:15vh} #stage.bottom.room{padding-bottom:15vh}
+  #stage.top.room{padding-top:var(--room)} #stage.bottom.room{padding-bottom:var(--room)}
   /* recent events */
   #ev{--acc:#A78BFA;position:absolute;display:none;box-sizing:border-box;width:44vh;padding:1.2vh 1.4vh;flex-direction:column;gap:.6vh;background:rgba(12,11,18,.82);border-radius:1.6vh}
   #ev.on{display:flex} #ev h4{margin:0 0 .2vh;font-size:1.9vh;text-transform:uppercase;letter-spacing:.08em;color:var(--acc)} #evl{display:contents}
@@ -97,3 +95,20 @@
   #chat.neon{padding:.8em} #chat.neon .m{padding:.45em .85em;border-radius:.8em;border:.14em solid var(--nc);background:rgba(5,5,12,calc(var(--bgo) * .7));box-shadow:0 0 .7em var(--nc),inset 0 0 .5em color-mix(in srgb,var(--nc) 30%,transparent);align-self:flex-start}
   #chat.r.bubbles .m,#chat.r.neon .m{align-self:flex-end}
   #chat.panel{background:rgba(14,14,18,var(--bgo));padding:.9em 1.1em;border-radius:.8em} #chat.panel:not(:has(.m:not(.gone))){background:none}
+  /* a piece they dragged somewhere */
+  #stage.free{inset:auto;padding:0!important;width:max-content} #ev.compact.free,#ev.ticker.free,#song.free{width:max-content}
+  #chat{--acc:#A78BFA}
+  /* now playing */
+  #song{--acc:#A78BFA;position:absolute;display:none;box-sizing:border-box;align-items:center;gap:1.6vh;max-width:60vh;padding:1.1vh 2vh 1.1vh 1.1vh;background:rgba(12,11,18,.82);border-radius:1.8vh}
+  #song.on{display:flex} #song.on.new{animation:soIn .6s both} @keyframes soIn{from{opacity:0}} #song img{width:9vh;height:9vh;object-fit:cover;border-radius:1.2vh;flex:none;background:linear-gradient(135deg,var(--acc),#FF5CAA)} #song.nocover img{display:none} #song.nocover{padding-left:2vh}
+  #song .w{min-width:0;display:flex;flex-direction:column;gap:.3vh} #song em{font-style:normal;font-size:1.6vh;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--acc)}
+  #song b{font-size:2.5vh;line-height:1.2;font-weight:700;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere} #song small{font-size:1.9vh;opacity:.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #song.so-pill{border-radius:99vh;padding:.7vh 2.4vh .7vh .7vh} #song.so-pill.nocover{padding-left:2.4vh} #song.so-pill img{width:4.6vh;height:4.6vh;border-radius:50%} #song.so-pill em{display:none} #song.so-pill .w{flex-direction:row;align-items:baseline;gap:1.2vh} #song.so-pill b{display:block;white-space:nowrap;text-overflow:ellipsis;font-size:2.3vh}#song.so-pill small{flex:none}
+  #song.so-neon{background:rgba(8,8,16,.6);box-shadow:0 0 0 .25vh var(--acc),0 0 2.6vh var(--acc)} #song.so-neon b{text-shadow:0 0 1.4vh var(--acc)}
+  /* the preview on the dashboard: drag and resize */
+  .edit :is(#goal,#goal2,#goal3,#ev,#chat,#song),.edit #stage .al{cursor:grab;touch-action:none;pointer-events:auto;user-select:none}
+  .edit.moving *{cursor:grabbing!important}
+  .still{opacity:1!important} .still,.still *,.still :before,.still :after{animation:none!important} .still .bar{display:none}
+  #sel{position:absolute;display:none;border:2px solid #A78BFA;border-radius:6px;pointer-events:none;z-index:9;box-shadow:0 0 0 1px rgba(0,0,0,.5)} #sel.on{display:block}
+  #sel i{position:absolute;width:16px;height:16px;border-radius:50%;background:#fff;border:3px solid #8B5CF6;box-sizing:border-box;pointer-events:auto;touch-action:none} #sel i:before{content:"";position:absolute;inset:-12px}
+  .gl{position:absolute;display:none;background:#FF5CAA;z-index:8;pointer-events:none} .gl.on{display:block} .gl.x{top:0;bottom:0;width:1px} .gl.y{left:0;right:0;height:1px}

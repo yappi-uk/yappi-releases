@@ -75,8 +75,12 @@ function onYouTubeIframeAPIReady() {
   p = new YT.Player('yt', { width: 2, height: 2, playerVars: { autoplay: 1, controls: 0, playsinline: 1 },
     events: { onReady: () => { ready = true; tick(); }, onStateChange: e => { if (e.data === YT.PlayerState.ENDED) ended(); }, onError: () => ended() } });
 }
+function doing() {       // what's playing, for "Now playing" on the overlay
+  let t = '', s = 0; try { t = (p.getVideoData() || {}).title || ''; s = p.getPlayerState(); } catch (x) {}
+  return '&v=' + encodeURIComponent(curVid) + '&t=' + encodeURIComponent(t.slice(0, 120)) + '&s=' + (curVid && (s === 1 || s === 3) ? 1 : 0);
+}
 async function call(body) {
-  const r = await fetch('/api/web/player?c=' + C + '&k=' + encodeURIComponent(K), body ? { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) } : {});
+  const r = await fetch('/api/web/player?c=' + C + '&k=' + encodeURIComponent(K) + doing(), body ? { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) } : {});
   return r.ok ? r.json() : null;
 }
 async function ended() { const id = cur && cur.id; cur = null; curVid = ''; await tick(id ? { ended: id } : null); }

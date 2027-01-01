@@ -709,7 +709,7 @@ async function timersAndAds(env, ch) {
 
 // ------------------------------------------------------------------ other Twitch events
 // what viewers wrote with a sub, bits or a donation, safe to show on stream: no links, nothing with a slur
-const onScreen = t => { const s = String(t || "").replace(/(https?:\/\/|www\.)\S*/gi, "").replace(/\s+/g, " ").trim(); return SLURS.test(s) ? "" : s; };
+export const onScreen = t => { const s = String(t || "").replace(/(https?:\/\/|www\.)\S*/gi, "").replace(/\s+/g, " ").trim(); return SLURS.test(s) ? "" : s; };
 export const onScreenName = n => (SLURS.test(String(n || "")) ? "Someone" : n);
 async function toOverlay(env, ch, type, ev) {
   const anon = ev.is_anonymous ? "Someone" : ev.user_name;

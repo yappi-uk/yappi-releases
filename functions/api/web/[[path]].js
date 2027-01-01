@@ -3,9 +3,9 @@ import { json, limited, fromYappi } from "../../_lib.js";
 import {
   db, channel, channelByLogin, saveCfg, defaults, getState, setState, delState, helix, say, timeout, clearChat, shoutout,
   userByLogin, saveUserToken, botAccount, allowed, subscribeAll, STREAMER_SCOPES, eventsubSecret, hmacHex, onEvent,
-  giveaway, pickWinner, songQueue, nowSong, skipSong, ytPlaylist, received, mergeObj, mergeList, mergeWords, stillAllowed, webAllowed, deleteChannel
+  giveaway, pickWinner, songQueue, nowSong, skipSong, ytPlaylist, received, mergeObj, mergeList, mergeWords, stillAllowed, webAllowed, deleteChannel, money
 } from "../../_web.js";
-import { cleanOverlay, overlayPoll, overlayKey, overlayLink, overlayHot, addAlert, goalNow } from "../../_overlay.js";
+import { cleanOverlay, overlayPoll, overlayKey, overlayLink, overlayHot, addAlert, goalsNow, tiltCheck, playing } from "../../_overlay.js";
 
 const now = () => Date.now();
 const COOKIE = "yweb";
@@ -253,7 +253,7 @@ async function action(env, ch, role, s, d, origin) {
       return { ok: true };
     case "goal_zero":
       if (role !== "owner") return { ok: false, error: "Only the streamer can do that" };
-      await setState(env, uid, "g:bits", 0); await setState(env, uid, "g:don", 0);
+      await setState(env, uid, d.kind === "bits" ? "g:bits" : "g:don", 0);
       return { ok: true };
     case "deleteme": {      // Settings › Delete my data (the streamer only, typed confirmation)
       if (role !== "owner") return { ok: false, error: "Only the streamer can delete the channel's data" };
@@ -354,6 +354,7 @@ export async function onRequest(context) {
       if (d.ended) await env.WEB.prepare("UPDATE songs SET done=1 WHERE uid=? AND id=?").bind(ch.uid, +d.ended).run();
     }
     const cur = await nowSong(env, ch.uid);
+    if (url.searchParams.has("v")) await playing(env, ch.uid, cur, url.searchParams.get("v"), url.searchParams.get("t") || "", url.searchParams.get("s") === "1").catch(() => {});       // for "Now playing" on the overlay
     let backup = null;
     if (!cur && (ch.cfg.songs.backupIds || []).length) {
       const ids = ch.cfg.songs.backupIds;
@@ -440,10 +441,13 @@ export async function onRequest(context) {
       await saveCfg(env, uid, cfg); await overlayHot(env, uid); ch.cfg = cfg;
     }
     if (!ch.cfg.overlay.on) return json({ ok: true, on: false });
-    const st = {}; for (const k of ["gv", "g:bits", "g:don", "g:cur"]) st[k] = await getState(env, uid, k, null);
+    const st = {}; for (const k of ["gv:followers", "gv:subs", "g:bits", "g:don", "g:cur", "tilt"]) st[k] = await getState(env, uid, k, null);
+    if (now() - ch.app_seen > 150000) await tiltCheck(env, uid, ch.cfg.overlay, st).catch(() => {});
+    const f = ch.cfg.overlay.tiltify && st.tilt && st.tilt.link === ch.cfg.overlay.tiltify ? st.tilt : null;
     const dk = await donateKey(env, uid, ch.login);
     return json({ ok: true, on: true, link: overlayLink(url.origin, uid, await overlayKey(env, uid)), inObs: now() - await getState(env, uid, "seen_ov", 0) < 150000,
-      app: now() - ch.app_seen < 150000, goal: await goalNow(env, uid, ch.cfg.overlay.goal, st),
+      app: now() - ch.app_seen < 150000, goals: await goalsNow(env, uid, ch.cfg.overlay, st),
+      tiltify: f ? { name: f.name || "", error: f.error || "", raised: f.name ? money(f.raised, f.cur) : "", goal: f.goal ? money(f.goal, f.cur) : "" } : null,
       kofi: `${url.origin}/api/donate/kofi/${dk}`, fourthwall: `${url.origin}/api/donate/fourthwall/${dk}` });
   }
   if (path === "songs") return json({ ok: true, queue: await songQueue(env, uid), paused: await getState(env, uid, "song_paused", false),
