@@ -78,7 +78,7 @@ function signIn() {
     <p class="muted" style="line-height:1.55;margin:0">Commands, timers and spam filters that run 24/7. Mods can control the stream from their phone.</p>
     <a class="choice" href="/api/web/login?as=streamer"><b>I'm the streamer</b><span>Sign in with Twitch and Yappibot joins your chat.</span></a>
     <a class="choice" href="/api/web/login?as=mod"><b>I'm a mod</b><span>Sign in with Twitch and pick the channel you mod for.</span></a>
-    <p class="tiny">Alerts and a goal bar in OBS work on Mac too. Want AI chat and more overlays? <a href="/download">Get the Windows app</a></p>
+    <p class="tiny">Works on Mac too. <a href="/webguide">See how to set it up</a>. Want AI chat and voice? <a href="/download">Get the Windows app</a></p>
     <p class="tiny">By signing in you agree to the <a href="/terms">Terms</a> and <a href="/privacy">Privacy policy</a>.</p></div></div>`;
 }
 
@@ -209,7 +209,7 @@ function home() {
   const EV = { follow: '💜', subscribe: '⭐', message: '⭐', gift: '🎁', cheer: '💎', raid: '🚀' };
   const evs = (i.events || []).slice(0, 7), bl = (S.botlog || []).slice(0, 7);
   return head(`Hey ${esc(S.me.login)}`, `twitch.tv/${esc(i.login)}${i.role === 'mod' ? ' · you\'re a mod here' : ''}`) +
-  (done < 3 && owner() && !hide ? `<section class="card hi"><div class="head"><h2>Get set up in 1 minute</h2><span style="color:#C4B5FD;font-size:13px">${done} of 3 done</span>
+  (done < 3 && owner() && !hide ? `<section class="card hi"><div class="head"><h2>Get set up in 1 minute</h2><a class="tiny" href="/webguide" target="_blank" rel="noopener">Step-by-step guide</a><span style="color:#C4B5FD;font-size:13px">${done} of 3 done</span>
       <button class="btn link r" data-hidesetup style="min-height:30px">Hide</button></div>
     <div class="bar"><i style="width:${done / 3 * 100}%"></i></div>
     <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px">
@@ -253,7 +253,7 @@ function features() {
   return head('Features', `${on} of ${all} on. Flip a switch, or click a feature to change how it works.`) + secs.map(sec => `<div class="sect">${sec}</div>
     <div class="tiles">${FEATS.filter(f => f[0] === sec).map(([, n, t, pg, key, ic, col]) => { const isOn = !key || get(key) !== false;
       return `<a class="tile${isOn ? '' : ' off'}" href="#${pg}" data-go="${n}"${pg === 'overlay' ? ` data-ovgo="${{ 'Goal bar': 'goal', 'Chat on screen': 'chat', 'Recent events': 'events', 'Now playing': 'song' }[n] || 'alerts'}"` : ''} style="--c:${col}"><i class="ic">${icon(ic)}</i><span class="t"><b>${n}</b><span>${t}</span></span>${key ? sw(isOn, key, 'Turn ' + n + ' on or off') : ''}</a>`; }).join('')}</div>`).join('') +
-    `<p class="tiny">Chat logs are always on and kept for 7 days. AI chat, alerts and overlays are in the <a href="/download">Windows app</a>.</p>`;
+    `<p class="tiny">Chat logs are always on and kept for 7 days. AI chat, voice and the clip player are in the <a href="/download">Windows app</a>. New here? <a href="/webguide" target="_blank" rel="noopener">Read the web guide</a>.</p>`;
 }
 
 function viewers() {
@@ -286,7 +286,7 @@ function settings() {
   ${owner() && i.rewardsOk === false ? `<section class="card hi"><h2>Channel point rewards</h2><p class="muted" style="margin:0;font-size:13px;line-height:1.5">To let the bot answer channel point rewards, sign in once more so Twitch can give it permission.</p>
     <a class="btn" style="display:inline-flex;align-items:center;justify-content:center;text-decoration:none;align-self:flex-start" href="/api/web/login?as=streamer">Sign in again</a></section>` : ''}
   <section class="card"><h2>Your page</h2><p class="muted" style="margin:0;font-size:13px">One link for viewers: commands, the song queue and top chatters.</p><a class="tiny" href="#page">Open Your page settings</a></section>
-  <section class="card"><h2>Account</h2><span class="muted" style="font-size:13px">Signed in as <b style="color:var(--text)">${esc(S.me.login)}</b>${i.role === 'mod' ? ` · mod for ${esc(i.login)}` : ''}</span>
+  <section class="card"><h2>Account</h2><a class="tiny" href="/webguide" target="_blank" rel="noopener">Web guide: how everything works</a><span class="muted" style="font-size:13px">Signed in as <b style="color:var(--text)">${esc(S.me.login)}</b>${i.role === 'mod' ? ` · mod for ${esc(i.login)}` : ''}</span>
     <div class="row" style="gap:8px"><a class="btn ghost sm" style="display:inline-flex;align-items:center;text-decoration:none" href="/api/web/logout">Sign out</a><a class="btn ghost sm" style="display:inline-flex;align-items:center;text-decoration:none" href="/download">Get the Windows app</a></div>
     <span class="tiny"><a href="/privacy">Privacy policy</a> · <a href="/terms">Terms</a> · <a href="mailto:support@yappi.uk">support@yappi.uk</a></span></section>
   ${owner() ? `<section class="card" style="border-color:#4A1F2C"><h2>Delete my data</h2><p class="muted" style="margin:0;font-size:13px;line-height:1.5">Stops the web bot in your chat, takes mod away from Yappibot and deletes everything kept for <b style="color:var(--text)">${esc(i.login)}</b>: settings, commands, chat logs, viewers, quotes, songs and donations. This can't be undone. The Yappi app on your PC isn't touched.</p>
@@ -533,7 +533,7 @@ function overlay() {
   const o = S.ov;
   if (!o) return head('Overlay') + '<p class="muted">Loading…</p>';
   if (!o.on) return head('Overlay', 'Alerts, a goal bar and chat on your stream. Works in OBS on Mac, Windows and Linux.') + `<section class="card hi" style="max-width:720px"><h2>Put Yappi on your stream</h2>
-    <p class="muted" style="margin:0;line-height:1.55">Follows, subs, bits, raids and donations pop up on screen with a sound, a goal bar fills up as you grow, and your chat can show over the game. There's nothing to download: you get one link and paste it into OBS.</p>
+    <p class="muted" style="margin:0;line-height:1.55">Follows, subs, bits, raids and donations pop up on screen with a sound, a goal bar fills up as you grow, and your chat can show over the game. There's nothing to download: you get one link and paste it into OBS. <a href="/webguide#obs" target="_blank" rel="noopener">See the steps</a>.</p>
     <button class="btn big" data-ovstart style="align-self:flex-start">Get my overlay link</button></section>`;
   return head('Overlay', 'Everything Yappi shows in OBS. Changes show on your stream within a few seconds.') + `<div id="ovTop"></div>
   <div class="ovgrid"><div id="ovSide" class="ovside"></div>

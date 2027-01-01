@@ -3,7 +3,7 @@
 // Needs: DISCORD_BOT_TOKEN, GUILD_ID, GROQ_API_KEY. Optional: GITHUB_TOKEN + GITHUB_REPO ("yappi-uk/Yappi") for the dev list.
 import { jiraIssue } from "./_lib.js";
 import { countSite } from "./_yappiai.js";
-import { CORE, SECTIONS } from "./_knowledge.js";
+import { CORE, SECTIONS, webAsked } from "./_knowledge.js";
 
 export const API = "https://discord.com/api/v10";
 const MODEL = "openai/gpt-oss-120b";   // Groq shut down llama-3.3-70b-versatile in Aug 2026
@@ -70,8 +70,8 @@ export async function ai(env, system, user, { json = false, max = 500 } = {}) {
 }
 
 function facts(text) {
-  const words = new Set((String(text).toLowerCase().match(/[a-z0-9]{4,}/g) || []));
-  const extra = SECTIONS.map(s => { const hay = (s.title + " " + s.text).toLowerCase(); let n = 0; for (const w of words) if (hay.includes(w)) n++; return [n, s]; })
+  const WEB = webAsked(text); const words = new Set((String(text).toLowerCase().match(/[a-z0-9]{4,}/g) || []));
+  const extra = SECTIONS.map(s => { const hay = (s.title + " " + s.text).toLowerCase(); let n = 0; for (const w of words) if (hay.includes(w)) n++; if (WEB && s.title === "Yappi on the web") n += 1000; return [n, s]; })
     .sort((a, b) => b[0] - a[0]).slice(0, 3).filter(x => x[0] > 0).map(x => `## ${x[1].title}\n${x[1].text}`).join("\n\n");
   return CORE + "\n\n" + extra;
 }
@@ -83,7 +83,7 @@ const GUIDE = "Guide pages (link the one that fits at the end, as a plain link):
   + "alerts, goals and donations https://yappi.uk/guide#alerts, music and song requests https://yappi.uk/guide#music, "
   + "the chat bot and commands https://yappi.uk/guide#bot, viewers https://yappi.uk/guide#viewers, safety and filters "
   + "https://yappi.uk/guide#safety, Stream Deck https://yappi.uk/guide#deck, updates https://yappi.uk/guide#updates, "
-  + "problems https://yappi.uk/guide#help. Also say they can ask Ask Yappi in the app (bottom right) to set it up for them when it's a setting.";
+  + "problems https://yappi.uk/guide#help. Those are all for the Windows app. For ANY question about the web version, a browser, the dashboard (yappi.uk/dash) or a Mac, link only the web guide instead: setting up https://yappi.uk/webguide, adding it to OBS https://yappi.uk/webguide#obs, alerts https://yappi.uk/webguide#alerts, moving and styling https://yappi.uk/webguide#place, music https://yappi.uk/webguide#music, commands https://yappi.uk/webguide#commands, mods https://yappi.uk/webguide#mods, problems https://yappi.uk/webguide#help. When someone asks how to set it up, give the real numbered steps (one line each), not just a link. For the Windows app only, also say they can ask Ask Yappi in the app (bottom right) to set it up for them when it's a setting.";
 
 export async function answer(env, question, { forSomeone = false } = {}) {
   logQuestion(env, question).catch(() => {});

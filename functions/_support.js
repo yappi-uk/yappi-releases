@@ -1,7 +1,7 @@
 // Yappi's Discord helper: drafts replies to new #help, #bug-reports and #feature-ideas posts.
 // A mod approves each draft (Post / Edit / Skip) before Yappi replies in the thread.
 // Vars: GROQ_API_KEY (secret), SUPPORT_FORUMS = "id,id,id", DRAFT_CHANNEL_ID, GUILD_ID, DISCORD_BOT_TOKEN.
-import { CORE, SECTIONS } from "./_knowledge.js";
+import { CORE, SECTIONS, webAsked } from "./_knowledge.js";
 import { countSite } from "./_yappiai.js";
 import { staffTick, channelByName, withPing } from "./_staff.js";
 
@@ -16,17 +16,18 @@ Rules:
 - Only use the facts given to you about Yappi. If you don't know, say a mod will take a look. Never invent menus, buttons or features.
 - Bug reports: thank them, give a fix if the facts have one, otherwise ask for what's missing (their Yappi version from the bottom of the left menu, what they did, what happened, a screenshot) and say the team will look into it.
 - Feature ideas: thank them, say what Yappi already does that's close (if anything), and that the team reads every idea.
+- Questions about the web version, a browser, the dashboard or a Mac: give the real steps and link https://yappi.uk/webguide, never the Windows app guide.
 - Never promise dates or that something will be added.
 Reply with ONLY JSON: {"reply": "<your message>", "confident": true or false, "kind": "help" | "bug" | "idea"}`;
 
 const bot = env => ({ Authorization: "Bot " + env.DISCORD_BOT_TOKEN, "content-type": "application/json" });
 
 function pickSections(text) {
-  const words = new Set((text.toLowerCase().match(/[a-z0-9]{4,}/g) || []));
+  const WEB = webAsked(text); const words = new Set((text.toLowerCase().match(/[a-z0-9]{4,}/g) || []));
   return SECTIONS.map(s => {
     const hay = (s.title + " " + s.text).toLowerCase();
     let n = 0; for (const w of words) if (hay.includes(w)) n++;
-    return [n, s];
+    if (WEB && s.title === "Yappi on the web") n += 1000; return [n, s];
   }).sort((a, b) => b[0] - a[0]).slice(0, 3).filter(x => x[0] > 0).map(x => `## ${x[1].title}\n${x[1].text}`).join("\n\n");
 }
 

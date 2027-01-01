@@ -65,6 +65,7 @@ footer { border-top:1px solid var(--line); padding:30px 24px; color:var(--dim); 
 @media (max-width:900px) { .layout { grid-template-columns:1fr; } .toc { position:static; max-height:none; } nav .links { display:none; } }
 .prem{display:inline-block;font-size:11px;font-weight:600;padding:1px 8px;border-radius:99px;border:1px solid rgba(251,191,36,.45);color:#fbbf24;vertical-align:middle;margin-left:4px}
 .new{display:inline-block;font-size:11px;font-weight:600;padding:2px 8px;border-radius:99px;background:rgba(139,92,246,.18);color:#c4b5fd;vertical-align:middle;margin-left:6px}
+.sw2{display:inline-flex;gap:4px;padding:4px;border:1px solid var(--line);border-radius:99px;background:var(--card);margin:0 0 22px}.sw2 a{padding:7px 16px;border-radius:99px;color:var(--dim);font-size:14px;font-weight:600}.sw2 a:hover{text-decoration:none;color:#fff}.sw2 a[aria-current]{background:var(--hot);color:#fff}
 </style>
 </head>
 <body>
@@ -82,7 +83,7 @@ footer { border-top:1px solid var(--line); padding:30px 24px; color:var(--dim); 
     <a href="#features">4. Switch features on</a>
     <a href="#editor">5. Overlay: place things on stream</a>
     <a href="#alerts">6. Alerts</a>
-    <a href="#weboverlay">On a Mac: overlays from the web</a>
+    <a href="#weboverlay">On a Mac? Use the web version</a>
     <a href="#show">The Yap Show</a>
     <a href="#music">7. Song requests &amp; VOD-safe music</a>
     <a href="#bot">8. The chat bot</a>
@@ -96,6 +97,7 @@ footer { border-top:1px solid var(--line); padding:30px 24px; color:var(--dim); 
 
   <main>
     <div class="hero">
+      <div class="sw2"><a href="/guide" aria-current="page">Windows app</a><a href="/webguide">Web version</a></div>
       <h1>The <span class="grad">Yappi</span> guide</h1>
       <p>Everything you need to go from download to live, in plain steps. Most streamers are set up in about five minutes.</p>
       <p style="font-size:15px">Stuck? Press <b>Ask Yappi</b> at the top of the menu and just type your question or what you want changed, or ask in the Yappi <a href="/discord">Discord</a>.</p>
@@ -227,21 +229,9 @@ footer { border-top:1px solid var(--line); padding:30px 24px; color:var(--dim); 
     </section>
 
     <section id="weboverlay">
-      <h2>On a Mac? Overlays in OBS from the web <span class="new">New</span></h2>
-      <p class="sub">Yappi on the web puts alerts, goal bars, your chat, recent events and now playing in OBS on Mac, Windows and Linux. There's nothing to download.</p>
-      <ol>
-        <li>Go to <a href="https://yappi.uk/dash/">yappi.uk/dash</a>, sign in with Twitch and open <b>Overlay</b>. Press <b>Get my overlay link</b>, then <b>Copy link</b>.</li>
-        <li>In OBS, press <b>+</b> under <b>Sources</b>, pick <b>Browser</b> and paste the link into <b>URL</b>. Set the size to <b>1920 × 1080</b>.</li>
-        <li>Tick <b>Control audio via OBS</b> so viewers hear the sounds, and press <b>OK</b>.</li>
-        <li>Press <b>Test in OBS</b> next to any alert to see it on your stream.</li>
-      </ol>
-      <p>Pick a look, the words, the colour and the sound volume, and drag <b>Background</b> down to make it see-through. You can have up to 3 goal bars. Each one counts followers, subs, bits, donations, a Tiltify fundraiser or your own number.</p>
-      <p><b>Move and resize:</b> drag anything in the preview to where you want it, and pull the white dot to change its size. <b>Make it bigger</b> opens a large preview. <b>Style</b> makes every piece match in one click, with a colour and font for everything.</p>
-      <p><b>Chat</b> shows your chat over the game, with emotes from Twitch, 7TV, BTTV and FFZ. Messages you or your mods remove come off the screen too. <b>Recent</b> lists your latest follows, subs, bits, raids and donations. <b>Song</b> shows what's playing from song requests. For Tiltify, paste your fundraiser's link under <b>Donations</b>. It's the same link, so there's nothing to add in OBS.</p>
-      <p><b>Your own pictures and sounds:</b> in <b>Alerts</b>, press <b>Customise</b> next to an alert and choose your picture, GIF or sound. For bits, raids, gift subs, resubs and donations you can also <b>Add a bigger alert</b> for big moments. <b>Pictures &amp; text</b> adds your logo, your socials or a webcam frame. Each file can be up to 5 MB, and you get 20 MB in total.</p>
-      <p><b>Saved layouts</b> (in <b>Style</b>) keep a set-up for each kind of stream, so you can switch in one press.</p>
-      <p><b>Music:</b> open <b>Features</b>, then <b>Music player</b>, and press <b>Play music here</b>. It plays what chat asks for with <code>!sr</code>, then your YouTube playlist. You can search for a song and add it yourself. Keep the page open while it plays. To play it in OBS instead, copy the link at the bottom of that page. Copyrighted songs can get parts of your VODs muted.</p>
-      <p>Using the Windows app too? While it's open, the app shows your overlays and the web one hides, so nothing shows twice. Keep the link private. If it was on stream, press <b>New link</b>.</p>
+      <h2>On a Mac, or don't want to download anything?</h2>
+      <p class="sub">Yappi on the web runs in your browser. It has the chat bot, alerts, goals, chat on screen and music, on Mac, Windows and Linux.</p>
+      <p>It has its own step-by-step guide: <a href="/webguide"><b>open the web guide</b></a>.</p>
     </section>
 
     <section id="show">
