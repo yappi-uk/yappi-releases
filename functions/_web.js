@@ -3,7 +3,7 @@
 // Storage: the D1 database bound as WEB. Secrets used: TWITCH_BOT_CLIENT_ID, TWITCH_BOT_CLIENT_SECRET (already set
 // for /api/chat). Optional: WEB_DRYRUN="1" logs Twitch calls instead of making them (local testing only).
 import { getTester, owners } from "./_lib.js";
-import { overlayDefaults, cleanOverlay, pushAlert, goalAdd } from "./_overlay.js";
+import { overlayDefaults, cleanOverlay, pushAlert, goalAdd, keepDonation } from "./_overlay.js";
 
 export const HELIX = "https://api.twitch.tv/helix";
 const now = () => Date.now();
@@ -710,7 +710,7 @@ async function timersAndAds(env, ch) {
 // ------------------------------------------------------------------ other Twitch events
 // what viewers wrote with a sub, bits or a donation, safe to show on stream: no links, nothing with a slur
 const onScreen = t => { const s = String(t || "").replace(/(https?:\/\/|www\.)\S*/gi, "").replace(/\s+/g, " ").trim(); return SLURS.test(s) ? "" : s; };
-const onScreenName = n => (SLURS.test(String(n || "")) ? "Someone" : n);
+export const onScreenName = n => (SLURS.test(String(n || "")) ? "Someone" : n);
 async function toOverlay(env, ch, type, ev) {
   const anon = ev.is_anonymous ? "Someone" : ev.user_name;
   if (type === "channel.follow") return pushAlert(env, ch, "follow", ev.user_name);
@@ -857,6 +857,7 @@ export async function received(env, uid, src, ext, name, amount, currency, messa
     if (ch && src !== "test" && await stillAllowed(env, ch)) {
       await goalAdd(env, ch, "don", amount);
       if (ch.cfg.overlay.on && currency) await setState(env, uid, "g:cur", String(currency).toUpperCase().slice(0, 8));
+      if (ch.cfg.overlay.on) await keepDonation(env, uid, onScreenName(String(name || "Someone").slice(0, 60)), money(amount, currency));
       await pushAlert(env, ch, "donation", onScreenName(name || "Someone"), money(amount, currency), onScreen(message));
     }
     if (!ch || !ch.cfg.on || ch.cfg.paused || Date.now() - ch.app_seen < 150000 || !(await stillAllowed(env, ch))) return;     // the app is open: it does the alert and the thanks

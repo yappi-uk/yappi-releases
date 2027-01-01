@@ -75,3 +75,25 @@
   #goal.neon .h span{color:#fff;text-shadow:0 0 1.2vh var(--gc,var(--acc))}
   #bad{display:none;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);max-width:60vw;padding:3vh 4vh;border-radius:2vh;background:#15121F;border:.2vh solid #3A2F5C;font:600 3vh/1.4 Inter;text-align:center}
   #stage.top.room{padding-top:15vh} #stage.bottom.room{padding-bottom:15vh}
+  /* recent events */
+  #ev{--acc:#A78BFA;position:absolute;display:none;box-sizing:border-box;width:44vh;padding:1.2vh 1.4vh;flex-direction:column;gap:.6vh;background:rgba(12,11,18,.82);border-radius:1.6vh}
+  #ev.on{display:flex} #ev h4{margin:0 0 .2vh;font-size:1.9vh;text-transform:uppercase;letter-spacing:.08em;color:var(--acc)} #evl{display:contents}
+  #ev .e{display:flex;align-items:center;gap:1vh;font-size:2.2vh;min-width:0} #ev .e.new{animation:evIn .5s both} @keyframes evIn{from{opacity:0;transform:translateY(-1vh)}to{opacity:1;transform:none}}
+  #ev .e i{width:1vh;height:1vh;border-radius:50%;background:var(--acc);flex:none}
+  #ev .e b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:20vh;flex:none} #ev .e span{opacity:.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #ev.compact{background:none;padding:0;width:auto} #ev.compact h4{display:none} #ev.compact .e{background:rgba(12,11,18,.82);border-radius:99vh;padding:.5vh 1.4vh;align-self:flex-start} #ev.compact.r .e{align-self:flex-end}
+  #ev.ticker{flex-direction:row;width:auto;max-width:95vw;padding:.8vh 1.8vh;gap:2.4vh;border-radius:99vh;overflow:hidden} #ev.ticker h4{margin:0;align-self:center} #ev.ticker .e{flex:none}
+  /* chat on screen */
+  #chat{--acc:#A78BFA;--bgo:.62;position:absolute;display:none;flex-direction:column;gap:.7vh;max-height:60vh;overflow:hidden;box-sizing:border-box;font-size:calc(2.3vh * var(--sz,1))}
+  #chat.on{display:flex} #chat.b{justify-content:flex-end}
+  #chat .m{flex:none;line-height:1.35;overflow-wrap:anywhere;animation:chIn .35s cubic-bezier(.2,.9,.2,1) both;max-height:30vh;overflow:hidden;box-sizing:border-box;max-width:100%}
+  @keyframes chIn{from{opacity:0;transform:translateY(1.2vh)}to{opacity:1;transform:none}} @keyframes chOut{to{opacity:0;transform:translateX(-1.5vw)}}
+  #chat .m.gone{animation:chOut .4s ease forwards} #chat .m.shut{max-height:0!important;padding-top:0!important;padding-bottom:0!important;margin-top:-.7vh;border-width:0;box-shadow:none;transition:max-height .3s ease,margin .3s ease,padding .3s ease}
+  #chat .n{font-weight:700;margin-right:.4em;color:var(--nc)} #chat img{height:1.7em;vertical-align:middle;margin:-.25em .05em}
+  #chat .bd{display:inline-block;width:.95em;height:.95em;border-radius:.25em;margin-right:.3em;vertical-align:-.1em}
+  #chat .broadcaster{background:#e91916} #chat .moderator{background:#00ad03} #chat .vip{background:#e005b9} #chat .subscriber{background:#8B5CF6}
+  #chat.clean .m{text-shadow:0 .15vh .3vh rgba(0,0,0,.95),0 0 1vh rgba(0,0,0,.6);font-weight:500}
+  #chat.bubbles .m{background:rgba(12,11,20,var(--bgo));padding:.55em .85em;border-radius:.9em;border-left:.25em solid var(--nc);align-self:flex-start}
+  #chat.neon{padding:.8em} #chat.neon .m{padding:.45em .85em;border-radius:.8em;border:.14em solid var(--nc);background:rgba(5,5,12,calc(var(--bgo) * .7));box-shadow:0 0 .7em var(--nc),inset 0 0 .5em color-mix(in srgb,var(--nc) 30%,transparent);align-self:flex-start}
+  #chat.r.bubbles .m,#chat.r.neon .m{align-self:flex-end}
+  #chat.panel{background:rgba(14,14,18,var(--bgo));padding:.9em 1.1em;border-radius:.8em} #chat.panel:not(:has(.m:not(.gone))){background:none}
