@@ -3,9 +3,11 @@ import { json, limited, fromYappi } from "../../_lib.js";
 import {
   db, channel, channelByLogin, saveCfg, defaults, getState, setState, delState, helix, say, timeout, clearChat, shoutout,
   userByLogin, saveUserToken, botAccount, allowed, subscribeAll, STREAMER_SCOPES, eventsubSecret, hmacHex, onEvent,
-  giveaway, pickWinner, songQueue, nowSong, skipSong, ytPlaylist, received, mergeObj, mergeList, mergeWords, stillAllowed, webAllowed, deleteChannel, money
+  giveaway, pickWinner, songQueue, nowSong, skipSong, ytPlaylist, received, mergeObj, mergeList, mergeWords, stillAllowed, webAllowed, deleteChannel, money,
+  ytFind, addSong, music, musicDo
 } from "../../_web.js";
-import { cleanOverlay, overlayPoll, overlayKey, overlayLink, overlayHot, addAlert, goalsNow, tiltCheck, playing } from "../../_overlay.js";
+import { mediaList, mediaAdd, mediaRemove, mediaFile } from "../../_media.js";
+import { cleanOverlay, overlayPoll, overlayKey, overlayLink, overlayHot, addAlert, goalsNow, tiltCheck, playing, layouts, layoutSave, layoutRemove } from "../../_overlay.js";
 
 const now = () => Date.now();
 const COOKIE = "yweb";
@@ -160,6 +162,12 @@ async function donateKey(env, uid, login) {      // the same key the app uses (/
   return (await env.WEB.prepare("SELECT key FROM donate_keys WHERE uid=?").bind(uid).first()).key;
 }
 
+// saved playlists: the one in use is the "backup playlist" in the settings
+async function plists(env, ch) {
+  const l = await getState(env, ch.uid, "plists", null), s = ch.cfg.songs;
+  return l || ((s.backupIds || []).length ? [{ id: "first1", name: "My playlist", link: s.backup || "", ids: s.backupIds }] : []);
+}
+async function plistUse(env, ch, x) { ch.cfg.songs = { ...ch.cfg.songs, backup: x.link, backupIds: x.ids }; await saveCfg(env, ch.uid, ch.cfg); }
 async function action(env, ch, role, s, d, origin) {
   const uid = ch.uid, cfg = ch.cfg;
   const target = async () => { const u = d.user ? await userByLogin(env, d.user) : null; if (!u) throw new Error("Couldn't find " + (d.user || "that person")); return u; };
@@ -226,6 +234,39 @@ async function action(env, ch, role, s, d, origin) {
     case "song_skip": await skipSong(env, uid); return { ok: true };
     case "song_remove": await env.WEB.prepare("DELETE FROM songs WHERE uid=? AND id=?").bind(uid, +d.id).run(); return { ok: true };
     case "song_clear": await env.WEB.prepare("UPDATE songs SET done=1 WHERE uid=? AND done=0").bind(uid).run(); return { ok: true };
+    case "song_prev": await musicDo(env, uid, "prev"); return { ok: true };
+    case "music_set": {
+      const m = await music(env, uid);
+      if (Number.isFinite(d.vol)) m.vol = Math.max(0, Math.min(100, Math.round(d.vol)));
+      if (typeof d.shuffle === "boolean") m.shuffle = d.shuffle;
+      await setState(env, uid, "mus", m); return { ok: true };
+    }
+    case "song_find": { const q = String(d.q || "").trim(); return { ok: true, found: q ? await ytFind(env, q) : [] }; }
+    case "song_add": {
+      if (!/^[\w-]{11}$/.test(d.vid || "")) return { ok: false, error: "That isn't a YouTube video" };
+      if ((await songQueue(env, uid)).length >= 50) return { ok: false, error: "The queue is full" };
+      const i = await addSong(env, uid, d.vid, s.login, !!d.first);
+      return i ? { ok: true, title: i.title } : { ok: false, error: "Couldn't load that video" };
+    }
+    case "plist_add": {
+      const l = await plists(env, ch), ids = await ytPlaylist(env, d.link || "");
+      if (!ids.length) return { ok: false, error: "Couldn't read that playlist. Make sure it's Public or Unlisted on YouTube." };
+      if (l.length >= 10) return { ok: false, error: "You can keep 10 playlists. Remove one first." };
+      const x = { id: Math.random().toString(36).slice(2, 10), name: String(d.name || "").trim().slice(0, 40) || "Playlist " + (l.length + 1), link: String(d.link).slice(0, 300), ids };
+      l.push(x); await setState(env, uid, "plists", l); await plistUse(env, ch, x);
+      return { ok: true, n: ids.length };
+    }
+    case "plist_use": { const x = (await plists(env, ch)).find(y => y.id === d.id); if (!x) return { ok: false }; await plistUse(env, ch, x); await musicDo(env, uid, "list"); return { ok: true }; }
+    case "plist_rm": {
+      const l = await plists(env, ch), x = l.find(y => y.id === d.id), rest = l.filter(y => y.id !== d.id);
+      await setState(env, uid, "plists", rest);
+      if (x && ch.cfg.songs.backup === x.link) await plistUse(env, ch, rest[0] || { link: "", ids: [] });
+      return { ok: true };
+    }
+    case "media_rm": if (role !== "owner") return { ok: false, error: "Only the streamer can do that" }; return mediaRemove(env, uid, d.ref);
+    case "layout_save": if (role !== "owner") return { ok: false }; return layoutSave(env, uid, ch.cfg.overlay, d.name, d.id);
+    case "layout_rm": if (role !== "owner") return { ok: false }; return layoutRemove(env, uid, d.id);
+    case "layout_get": { const x = role === "owner" && (await layouts(env, uid)).find(y => y.id === d.id); return x ? { ok: true, o: cleanOverlay(x.o) } : { ok: false, error: "That layout is gone" }; }
     case "song_pause": { const p = await getState(env, uid, "song_paused", false); await setState(env, uid, "song_paused", !p); return { ok: true, paused: !p }; }
     case "playlist": {
       const ids = await ytPlaylist(env, d.link);
@@ -244,7 +285,8 @@ async function action(env, ch, role, s, d, origin) {
       if (now() - ch.app_seen < 150000) return { ok: false, error: "The Yappi app is open, so it's showing your alerts. Close it to use this one." };
       const seen = await getState(env, uid, "seen_ov", 0), quick = now() - await getState(env, uid, "hot", 0) < 600000;
       await overlayHot(env, uid);
-      await addAlert(env, uid, d.kind, ...TESTS[d.kind]);
+      const t = [...TESTS[d.kind]]; if (Number(d.amount) > 0) t[1] = (d.kind === "donation" ? "£" : "") + Math.min(1e7, Number(d.amount));       // testing a bigger alert
+      await addAlert(env, uid, d.kind, ...t);
       return { ok: true, inObs: now() - seen < 150000, quick };
     }
     case "overlay_newkey":
@@ -346,6 +388,7 @@ export async function onRequest(context) {
     const top = ((await env.WEB.prepare("SELECT login, msgs FROM users WHERE uid=? AND login<>? ORDER BY msgs DESC LIMIT 10").bind(ch.uid, ch.login).all()).results || []);
     return json({ ok: true, login: ch.login, live: !!(await getState(env, ch.uid, "live", null)), commands: cmds, songs: c.songs.on ? await songQueue(env, ch.uid) : [], top });
   }
+  if (path.startsWith("file/")) return mediaFile(env, path.slice(5), context);
   if (path === "player") {
     const ch = await channelByLogin(env, url.searchParams.get("c"));
     if (!ch || url.searchParams.get("k") !== ch.cfg.playerKey) return json({ ok: false }, 403);
@@ -354,7 +397,11 @@ export async function onRequest(context) {
       if (d.ended) await env.WEB.prepare("UPDATE songs SET done=1 WHERE uid=? AND id=?").bind(ch.uid, +d.ended).run();
     }
     const cur = await nowSong(env, ch.uid);
-    if (url.searchParams.has("v")) await playing(env, ch.uid, cur, url.searchParams.get("v"), url.searchParams.get("t") || "", url.searchParams.get("s") === "1").catch(() => {});       // for "Now playing" on the overlay
+    if (url.searchParams.has("v") && url.searchParams.get("quiet") !== "1") await playing(env, ch.uid, cur, url.searchParams.get("v"), url.searchParams.get("t") || "", url.searchParams.get("s") === "1").catch(() => {});       // for "Now playing" on the overlay
+    const pid = url.searchParams.get("pid"), m = await music(env, ch.uid), songs = ch.cfg.songs, lv = (songs.backup || "") + "|" + (songs.backupIds || []).length;
+    if (pid && url.searchParams.get("start") === "1" && m.pid !== pid) { m.pid = pid.slice(0, 20); await setState(env, ch.uid, "mus", m); }         // the newest player is the one that plays
+    if (pid) return json({ ok: true, other: m.pid !== pid, now: cur, vol: m.vol, shuffle: m.shuffle, ctl: m.ctl, paused: await getState(env, ch.uid, "song_paused", false), app: now() - ch.app_seen < 150000,
+      lv, ...(url.searchParams.get("lv") === lv ? {} : { ids: songs.backupIds || [] }) });
     let backup = null;
     if (!cur && (ch.cfg.songs.backupIds || []).length) {
       const ids = ch.cfg.songs.backupIds;
@@ -448,10 +495,19 @@ export async function onRequest(context) {
     return json({ ok: true, on: true, link: overlayLink(url.origin, uid, await overlayKey(env, uid)), inObs: now() - await getState(env, uid, "seen_ov", 0) < 150000,
       app: now() - ch.app_seen < 150000, goals: await goalsNow(env, uid, ch.cfg.overlay, st),
       tiltify: f ? { name: f.name || "", error: f.error || "", raised: f.name ? money(f.raised, f.cur) : "", goal: f.goal ? money(f.goal, f.cur) : "" } : null,
+      layouts: (await layouts(env, uid)).map(x => ({ id: x.id, name: x.name })),
       kofi: `${url.origin}/api/donate/kofi/${dk}`, fourthwall: `${url.origin}/api/donate/fourthwall/${dk}` });
   }
-  if (path === "songs") return json({ ok: true, queue: await songQueue(env, uid), paused: await getState(env, uid, "song_paused", false),
-    player: role === "owner" ? `${url.origin}/c/${ch.login}/player?k=${ch.cfg.playerKey}` : "" });
+  if (path === "media") {
+    if (role !== "owner") return json({ ok: false, error: "Only the streamer can do that" }, 403);
+    if (request.method !== "POST") return json(await mediaList(env, uid));
+    if (await limited(env, request, "media", 120)) return json({ ok: false, error: "That's a lot of files. Try again in an hour." }, 429);
+    return json(await mediaAdd(env, uid, url.searchParams.get("name"), request));
+  }
+  if (path === "songs") { const m = await music(env, uid), pl = await getState(env, uid, "pl", null), l = await plists(env, ch);
+    return json({ ok: true, vol: m.vol, shuffle: m.shuffle, playing: pl && pl.on && pl.title && now() - pl.at < 130000 ? { title: pl.title, vid: pl.vid, by: pl.by } : null, app: now() - ch.app_seen < 150000,
+    lists: l.map(x => ({ id: x.id, name: x.name, n: x.ids.length, on: ch.cfg.songs.backup === x.link })), queue: await songQueue(env, uid), paused: await getState(env, uid, "song_paused", false),
+    player: role === "owner" ? `${url.origin}/c/${ch.login}/player?k=${ch.cfg.playerKey}` : "", key: role === "owner" ? ch.cfg.playerKey : "", login: ch.login }); }
   if (path === "dry" && env.WEB_DRYRUN === "1") return json({ calls: await getState(env, "_dry", "calls", []) });
   return json({ ok: false, error: "not found" }, 404);
 }

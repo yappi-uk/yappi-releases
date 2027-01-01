@@ -32,7 +32,7 @@ const icon = k => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${IC[k]
 const PAGES = [      // [key, name, colour, in the menu, in the phone's bottom menu]
   ['home', 'Home', '#A78BFA', 1, 1], ['features', 'Features', '#A78BFA', 1, 1], ['overlay', 'Overlay', '#22D3EE', 1, 1], ['mod', 'Mod tools', '#FF5CAA', 1, 1], ['logs', 'Chat logs', '#22D3EE', 1],
   ['viewers', 'Viewers', '#22D3EE', 1, 1], ['settings', 'Settings', '#B8B2CC', 1, 1],
-  ['commands', 'Commands', '#A78BFA'], ['fun', 'Fun', '#FBBF24'], ['auto', 'Auto messages', '#34D399'], ['songs', 'Song requests', '#F472B6'], ['page', 'Your page', '#B8B2CC'],
+  ['commands', 'Commands', '#A78BFA'], ['fun', 'Fun', '#FBBF24'], ['auto', 'Auto messages', '#34D399'], ['songs', 'Music', '#F472B6'], ['page', 'Your page', '#B8B2CC'],
 ];
 const UNDER = { commands: 'features', fun: 'features', auto: 'features', songs: 'features', page: 'features' };       // opened from Features: Features stays lit in the menu
 
@@ -130,12 +130,13 @@ async function loadLogs() { const d = await api('logs?q=' + encodeURIComponent(S
 async function loadOv(post) {      // the Overlay page: the link, is OBS showing it, the goal now
   if (!owner()) return;
   const d = await api('overlayinfo', post).catch(() => null); if (!d || !d.ok) return;
+  if (d.on && !S.media) await loadMedia();
   const was = S.ov && S.ov.on; S.ov = d;
   if (d.on) { S.cfg.overlay.on = true; S.base.overlay.on = true; }
   if (S.page !== 'overlay') return;
   if (was !== d.on || !$('#ovTop')) draw(); else { ovTop(); ovSend(); const n = $('#ovTiltN'); if (n) n.innerHTML = tiltNote(S.ov); }
 }
-async function loadSongs() { S.songs = await api('songs'); draw(); }
+async function loadSongs() { const was = JSON.stringify(S.songs); S.songs = await api('songs'); if (S.page === 'songs' && (JSON.stringify(S.songs) !== was || musLast !== loadSongs.k)) { loadSongs.k = musLast; draw(); } }
 async function loadViewers() { const d = await api('viewers?s=' + (S.vSort || '') + '&q=' + encodeURIComponent(S.vQ || '')).catch(() => null); S.viewers = d && d.ok ? d : { viewers: [], total: 0, week: 0 }; if (S.page === 'viewers') draw(); }
 async function loadMods() { const d = await api('mods').catch(() => null); S.mods = d && d.ok ? d.mods : []; if (S.page === 'settings') draw(); }
 async function loadBotLog() { const d = await api('logs?f=flagged&n=8').catch(() => null); S.botlog = (d && d.logs) || []; if (S.page === 'home') draw(); }
@@ -184,7 +185,7 @@ const FEATS = [      // [section, name, what it does, page, switch, icon, colour
   ['On stream', 'Chat on screen', 'Your chat over the game, with emotes', 'overlay', '', 'logs', '#22D3EE'],
   ['On stream', 'Now playing', 'The song that\'s on, from song requests', 'overlay', '', 'songs', '#22D3EE'],
   ['On stream', 'Recent events', 'Your latest follows, subs and bits', 'overlay', '', 'overlay', '#22D3EE'],
-  ['Music', 'Song requests', '!sr with a backup playlist', 'songs', 'songs.on', 'songs', '#F472B6'],
+  ['Music', 'Music player', 'Song requests with !sr, and your playlists', 'songs', 'songs.on', 'songs', '#F472B6'],
   ['Music', 'Your page', 'yappi.uk/c/you for viewers', 'page', 'page.on', 'page', '#B8B2CC'],
 ];
 const PACKS = {
@@ -442,31 +443,82 @@ function auto() {
   </div></div>`;
 }
 
+// The music player lives outside the page, so it keeps playing while you look at other pages
+let MU = null;
+const mm = n => Math.floor(n / 60) + ':' + String(Math.floor(n % 60)).padStart(2, '0');
+const MI = { prev: '<path d="M7 5v14M19 6l-9 6 9 6z"/>', next: '<path d="M17 5v14M5 6l9 6-9 6z"/>', play: '<path d="M7 5l12 7-12 7z"/>', pause: '<path d="M8 5v14M16 5v14"/>', shuffle: '<path d="M4 7h3l10 10h3M4 17h3l3-3M14 10l3-3h3M18 5l2 2-2 2M18 15l2 2-2 2"/>', vol: '<path d="M4 10v4h3l5 4V6L7 10zM16 9a4 4 0 0 1 0 6"/>' };
+const mi = k => `<svg class="i" viewBox="0 0 24 24">${MI[k]}</svg>`;
+function musStart() {
+  if (MU) { MU.here(); return; }
+  const Q = S.songs; if (!Q || !Q.key) return;
+  const b = $('#mus'); b.hidden = false; document.body.classList.add('hasmus');
+  b.innerHTML = `<div class="mv"><div id="ytm"></div></div><div class="mt"><b id="muT">Starting…</b><span id="muB"></span></div>
+    <div class="mc"><button data-mus="shuffle" id="muS" aria-label="Shuffle" title="Shuffle">${mi('shuffle')}</button><button data-mus="prev" aria-label="Previous">${mi('prev')}</button><button class="pp" data-mus="toggle" id="muP" aria-label="Play or pause">${mi('pause')}</button><button data-mus="next" aria-label="Skip">${mi('next')}</button></div>
+    <div class="mp"><span id="muA">0:00</span><input type="range" id="muR" min="0" max="1" value="0" step="1" aria-label="Where in the song"><span id="muD">0:00</span></div>
+    <label class="ml">${mi('vol')}<input type="range" id="muV" min="0" max="100" value="${Q.vol}" aria-label="Volume"></label><button class="mx" data-mus="stop" aria-label="Close the player" title="Close the player">✕</button>`;
+  MU = YMusic({ login: Q.login, key: Q.key, el: 'ytm', size: [160, 90], on: musDraw });
+}
+let musDrag = false, musLast = '';
+function musDraw(i) {
+  if (!MU || !$('#muT')) return;
+  $('#muT').textContent = i.app ? 'The Yappi app is playing songs right now' : i.other ? 'Playing in another player' : i.broken ? 'YouTube isn\'t letting these songs play' : i.vid ? i.title : 'Nothing to play yet';
+  $('#muB').innerHTML = i.other ? '<button class="btn link" data-mus="here">Play it here instead</button>' : i.broken ? '<button class="btn link" data-mus="here">Try again</button>' : i.vid ? esc(i.by ? 'asked by ' + i.by : 'From your playlist') : i.app ? 'It carries on here when the app closes' : 'Add a song or a playlist, or let chat type !sr';
+  const pi = mi(i.paused ? 'play' : 'pause'), P = $('#muP'); if (P._k !== pi) { P._k = pi; P.innerHTML = pi; }
+  $('#muS').setAttribute('aria-pressed', !!i.shuffle);
+  if (!musDrag) { $('#muR').max = Math.max(1, Math.floor(i.dur)); $('#muR').value = i.pos; $('#muA').textContent = mm(i.pos); }
+  $('#muD').textContent = mm(i.dur);
+  if (document.activeElement !== $('#muV')) $('#muV').value = i.vol;
+  const k = [i.vid, i.title, i.paused, i.other, i.app].join('|'); if (k !== musLast) { musLast = k; if (S.page === 'songs') loadSongs(); }
+}
+function musStop() { if (MU) MU.end(); MU = null; $('#mus').hidden = true; $('#mus').innerHTML = ''; document.body.classList.remove('hasmus'); if (S.page === 'songs') draw(); }
+async function musDo(k) {
+  if (k === 'here') return musStart();
+  if (k === 'stop') return musStop();
+  const Q = S.songs || {}, local = MU && !MU.info().other && !MU.info().app;
+  if (k === 'toggle') { const r = await act({ do: 'song_pause' }); if (r.ok && MU) MU.pause(r.paused); }
+  if (k === 'next') { await act({ do: 'song_skip' }); if (MU) await MU.tick(); }
+  if (k === 'prev') { if (local) MU.prev(); else await act({ do: 'song_prev' }); }
+  if (k === 'shuffle') { const v = !(MU ? MU.info().shuffle : Q.shuffle); if (MU) MU.shuffle(v); await act({ do: 'music_set', shuffle: v }); }
+  if (S.page === 'songs') loadSongs();
+}
+let volT = 0;
+document.addEventListener('input', e => {
+  const t = e.target;
+  if (t.id === 'muV' || t.dataset.musvol !== undefined) { if (MU) MU.vol(+t.value); if (S.songs) S.songs.vol = +t.value; clearTimeout(volT); volT = setTimeout(() => act({ do: 'music_set', vol: +t.value }), 400); }
+  if (t.id === 'muR') { musDrag = true; $('#muA').textContent = mm(+t.value); }
+  if (t.dataset.keep) S[t.dataset.keep] = t.value;
+});
+document.addEventListener('change', e => { if (e.target.id === 'muR' && MU) { MU.seek(+e.target.value); musDrag = false; } });
 function songs() {
   const c = S.cfg, s = c.songs, Q = S.songs;
-  if (!Q) return head('Song requests') + '<p class="muted">Loading…</p>';
-  const cur = Q.queue[0];
-  return head('Song requests', 'Viewers type <code>!sr</code> with a song name or YouTube link.') + `<div class="row">
+  if (!Q) return head('Music') + '<p class="muted">Loading…</p>';
+  const cur = Q.queue[0], i = MU ? MU.info() : null, here = i && !i.other && !i.app, np = here ? (i.vid ? { title: i.title, by: i.by } : null) : Q.playing, up = np && !np.by ? Q.queue : Q.queue.slice(1);
+  const song = (x, btns) => `<div class="item sg"><img src="https://i.ytimg.com/vi/${esc(x.vid)}/default.jpg" alt="" width="56" height="42" loading="lazy"><div class="t"><b>${esc(x.title)}</b><span>${[x.by, x.secs ? mm(x.secs) : ''].filter(Boolean).map(esc).join(' · ')}</span></div>${btns}</div>`;
+  return head('Music', 'Plays what chat asks for with <code>!sr</code>, then your playlist.') + `<div class="row">
   <div style="flex:3 1 440px;min-width:0;display:flex;flex-direction:column;gap:16px">
-    <section class="card hi"><div class="head"><div style="flex:1;min-width:180px"><span class="tiny" style="color:#c4b5fd;text-transform:uppercase;letter-spacing:.06em">Playing now</span>
-      <div style="font-size:17px;font-weight:700;margin-top:4px">${cur ? esc(cur.title) : 'Nothing playing'}</div><div class="muted" style="font-size:13px">${cur ? 'asked by ' + esc(cur.by) : 'Chat can type !sr'}</div></div>
-      <button class="btn soft" data-song="pause">${Q.paused ? 'Play' : 'Pause'}</button><button class="btn" data-song="skip">Skip</button></div>
-      ${owner() ? `<div class="field"><span class="lb">Where the music plays</span><span class="tiny">Open this link in a browser tab you keep open, or add it to OBS as a browser source. When the Yappi app is open, the app plays songs instead (and keeps them out of your VODs).</span>
-        <div class="row" style="gap:8px"><input class="in" readonly value="${esc(Q.player)}" style="flex:1" aria-label="Player link"><button class="btn soft" data-copy="${esc(Q.player)}">Copy</button><a class="btn ghost" style="display:inline-flex;align-items:center;text-decoration:none" href="${esc(Q.player)}" target="_blank" rel="noopener">Open</a></div></div>` : ''}</section>
-    <section class="card"><div class="head"><h2>Up next</h2><span class="tiny">${Math.max(0, Q.queue.length - 1)} songs</span><button class="btn bad r" data-song="clear">Clear all</button></div>
-      ${Q.queue.slice(1).map((x, i) => `<div class="item"><span class="tiny" style="width:18px">${i + 1}</span><div class="t"><b>${esc(x.title)}</b><span>${esc(x.by)}${x.secs ? ' · ' + Math.floor(x.secs / 60) + ':' + String(x.secs % 60).padStart(2, '0') : ''}</span></div>
-        <button class="btn link" data-songrm="${x.id}" aria-label="Remove ${esc(x.title)}">Remove</button></div>`).join('') || '<p class="muted">Nothing queued.</p>'}</section>
+    <section class="card hi"><div class="head"><div style="flex:1;min-width:180px"><span class="tiny" style="color:#c4b5fd;text-transform:uppercase;letter-spacing:.06em">${np ? (Q.paused ? 'Paused' : 'Playing now') : cur ? 'Up next' : 'Music'}</span>
+      <div style="font-size:17px;font-weight:700;margin-top:4px">${np ? esc(np.title) : cur ? esc(cur.title) : 'Nothing playing'}</div><div class="muted" style="font-size:13px">${np ? (np.by ? 'asked by ' + esc(np.by) : 'From your playlist') : cur ? 'asked by ' + esc(cur.by) : 'Add a song, or let chat type !sr'}</div></div>
+      ${np || MU ? `<div class="mc"><button data-mus="shuffle" aria-pressed="${!!(i ? i.shuffle : Q.shuffle)}" aria-label="Shuffle" title="Shuffle">${mi('shuffle')}</button><button data-mus="prev" aria-label="Previous">${mi('prev')}</button><button class="pp" data-mus="toggle" aria-label="Play or pause">${mi(Q.paused ? 'play' : 'pause')}</button><button data-mus="next" aria-label="Skip">${mi('next')}</button></div>` : ''}</div>
+      ${Q.app ? '<p class="muted" style="margin:0;font-size:13px">The Yappi app is open on your PC, so it plays the music.</p>' : owner() && !here ? `<button class="btn big" data-mus="here" style="align-self:flex-start">${np ? 'Play it here instead' : 'Play music here'}</button>` : ''}
+      ${here ? '' : `<div class="field"><span class="lb">Volume</span><div class="rng"><input type="range" min="0" max="100" value="${Q.vol}" data-musvol aria-label="Volume"></div></div>`}
+      <span class="tiny">Keep this page open while it plays. Viewers only hear it if OBS picks up your computer's sound. Copyrighted songs can get parts of your VODs muted.</span></section>
+    <section class="card"><h2>Add a song</h2><form data-find class="row" style="gap:8px"><label class="sr" for="sq">Song name or YouTube link</label><input class="in" id="sq" data-keep="sq" value="${esc(S.sq || '')}" placeholder="Song name or YouTube link" style="flex:1 1 220px;width:auto"><button class="btn">Search</button></form>
+      ${S.found ? S.found.map(x => song(x, `<button class="btn soft sm" data-songadd="${esc(x.vid)}">Add</button><button class="btn ghost sm" data-songadd="${esc(x.vid)}" data-first="1">Play now</button>`)).join('') || '<p class="muted" style="margin:0">Nothing found. Try other words.</p>' : ''}</section>
+    <section class="card"><div class="head"><h2>Up next</h2><span class="tiny">${up.length} song${up.length === 1 ? '' : 's'}</span><button class="btn bad r" data-song="clear">Clear all</button></div>
+      ${up.map(x => song(x, `<button class="btn link" data-songrm="${x.id}" aria-label="Remove ${esc(x.title)}">Remove</button>`)).join('') || '<p class="muted" style="margin:0">Nothing queued. Your playlist plays instead.</p>'}</section>
   </div>
   <div style="flex:2 1 320px;min-width:0;display:flex;flex-direction:column;gap:16px">
+    <section class="card"><h2>Playlists</h2><p class="muted" style="margin:0;font-size:13px">The one you pick plays when nobody has asked for a song.</p>
+      ${(Q.lists || []).map(l => `<div class="item"><div class="t"><b>${esc(l.name)}</b><span>${l.n} songs</span></div>${l.on ? '<span class="tiny" style="color:#86efac">In use</span>' : `<button class="btn soft sm" data-plist="use" data-id="${l.id}">Use</button>`}<button class="btn link" data-plist="rm" data-id="${l.id}" aria-label="Remove ${esc(l.name)}">✕</button></div>`).join('')}
+      <form data-playlist class="field"><label class="lb" for="pln">Name</label><input class="in" id="pln" data-keep="pln" maxlength="40" value="${esc(S.pln || '')}" placeholder="Chill"><label class="lb" for="pl">YouTube playlist link</label><input class="in" id="pl" data-keep="pl" value="${esc(S.pl || '')}" placeholder="https://youtube.com/playlist?list=..."><button class="btn soft">Add playlist</button><span class="tiny">It has to be Public or Unlisted on YouTube.</span></form></section>
     <section class="card"><h2>Rules</h2>
       <div class="field"><span class="lb">Longest song</span>${seg('songs.maxLen', s.maxLen, [[4, '4 min'], [6, '6 min'], [10, '10 min']], 'Longest song')}</div>
       <div class="field"><span class="lb">Songs per person in the queue</span>${seg('songs.perUser', s.perUser, [[1, '1'], [2, '2'], [3, '3']], 'Songs per person')}</div>
       <div class="field"><span class="lb">Queue size</span>${seg('songs.max', s.max, [[10, '10'], [20, '20'], [50, '50']], 'Queue size')}</div>
       <label class="chk"><input type="checkbox" data-chk="songs.badwords" ${s.badwords ? 'checked' : ''}>Skip songs with bad words in the title</label>
       <label class="chk"><input type="checkbox" data-chk="songs.voteskip" ${s.voteskip ? 'checked' : ''}>Chat can vote to skip (!voteskip, 3 votes)</label></section>
-    <section class="card"><h2>Backup playlist</h2><p class="muted" style="margin:0;font-size:13px">Plays when nobody has asked for a song.</p>
-      <form data-playlist class="field"><label class="lb" for="pl">YouTube playlist link</label><input class="in" id="pl" value="${esc(s.backup || '')}" placeholder="https://youtube.com/playlist?list=..."><button class="btn soft">Load playlist</button></form>
-      ${(s.backupIds || []).length ? `<span class="tiny" style="color:#86efac">${s.backupIds.length} songs found</span>` : ''}</section>
+    ${owner() ? `<section class="card"><h2>Play it in OBS instead</h2><p class="muted" style="margin:0;font-size:13px;line-height:1.5">Add this link to OBS as a Browser source and tick <b>Control audio via OBS</b>. The buttons here still control it. Only one player plays at a time.</p>
+      <div class="row" style="gap:8px"><input class="in" type="password" readonly value="${esc(Q.player)}" style="flex:1 1 160px;width:auto" aria-label="Player link"><button class="btn soft" data-copy="${esc(Q.player)}">Copy link</button></div></section>` : ''}
   </div></div>`;
 }
 
@@ -483,7 +535,7 @@ function overlay() {
   if (!o.on) return head('Overlay', 'Alerts, a goal bar and chat on your stream. Works in OBS on Mac, Windows and Linux.') + `<section class="card hi" style="max-width:720px"><h2>Put Yappi on your stream</h2>
     <p class="muted" style="margin:0;line-height:1.55">Follows, subs, bits, raids and donations pop up on screen with a sound, a goal bar fills up as you grow, and your chat can show over the game. There's nothing to download: you get one link and paste it into OBS.</p>
     <button class="btn big" data-ovstart style="align-self:flex-start">Get my overlay link</button></section>`;
-  return head('Overlay', 'Alerts, goal bars, chat, recent events and now playing in OBS. Changes show on your stream within a few seconds.') + `<div id="ovTop"></div>
+  return head('Overlay', 'Everything Yappi shows in OBS. Changes show on your stream within a few seconds.') + `<div id="ovTop"></div>
   <div class="ovgrid"><div id="ovSide" class="ovside"></div>
     <div class="ovprev"><div class="ovscreen"><iframe id="ovFrame" src="/overlay/?preview=1" title="Preview of your overlay" tabindex="-1"></iframe></div>
       <div class="row" style="gap:10px;align-items:center;flex-wrap:nowrap"><span class="tiny" style="flex:1"><b>Drag</b> anything to move it. Pull the white dot to make it bigger or smaller.</span><button class="btn soft sm" data-ovbig>Make it bigger</button></div></div></div>`;
@@ -509,7 +561,11 @@ function ovSide() {
     <div class="field"><span class="lb">Background (0% is see-through)</span>${rng('overlay.alerts.solid', a.solid, 0, 100, 5, '%', 'Alert background')}</div>
     <label class="chk"><input type="checkbox" data-chk="overlay.alerts.texts" ${a.texts ? 'checked' : ''}>Show what viewers wrote with resubs, bits and donations</label>
     <div class="ovk">${OVK.map(([k, n]) => `<div class="k"><b>${n}</b>${sw(a.kinds[k].on, `overlay.alerts.kinds.${k}.on`, n + ' alert on or off')}<input class="in" data-ovm="${k}" maxlength="120" value="${esc(a.kinds[k].msg)}" aria-label="${n} alert words">
-      <button class="btn soft sm" data-ovshow="${k}">Show</button><button class="btn ghost sm" data-ovtest="${k}">Test in OBS</button></div>`).join('')}</div>
+      <button class="btn soft sm" data-ovshow="${k}">Show</button><button class="btn ghost sm" data-ovtest="${k}">Test in OBS</button><button class="btn ghost sm${S.ovK === k ? ' onn' : ''}" data-ovkind="${k}" aria-expanded="${S.ovK === k}">Customise</button></div>${S.ovK === k ? ovKind(k) : ''}`).join('')}</div>
+    ${hasPic(a) ? `<div class="field"><span class="lb">Your picture goes</span>${seg('overlay.alerts.art', a.art, [['side', 'Next to the words'], ['top', 'Above the words'], ['bare', 'Above, no box']], 'Picture')}</div><div class="field"><span class="lb">Picture size</span>${rng('overlay.alerts.artSize', a.artSize, 50, 250, 10, '%', 'Picture size')}</div>` : ''}
+    <div class="field"><span class="lb">How it comes in</span>${seg('overlay.alerts.in', a.in, [['', 'Normal'], ['fade', 'Fade'], ['slide', 'Slide'], ['drop', 'Drop'], ['zoom', 'Zoom'], ['bounce', 'Bounce'], ['spin', 'Spin']], 'How it comes in')}</div>
+    <div class="field"><span class="lb">How it goes out</span>${seg('overlay.alerts.out', a.out, [['', 'Normal'], ['fade', 'Fade'], ['shrink', 'Shrink'], ['slide', 'Slide'], ['drop', 'Drop']], 'How it goes out')}</div>
+    ${more('alerts', a)}
     <span class="tiny">You can use <code>{name}</code>, <code>{amount}</code>, <code>{viewers}</code> and <code>{months}</code>.</span></div></section>`,
   goal: () => `<section class="card"><div class="gpick" role="tablist" aria-label="Which goal bar">${['goal', 'goal2', 'goal3'].map((k, n) => `<button role="tab" data-ovgoal="${n}" aria-selected="${k === gk}">Bar ${n + 1}${c[k].on ? '<i class="ovon"></i>' : ''}</button>`).join('')}</div><div class="head"><h2>Goal bar${gk === 'goal' ? '' : ' ' + gk.slice(4)}</h2><span class="r">${sw(g.on, G + '.on', 'Goal bar on or off')}</span></div>
     <div class="${g.on ? '' : 'offed'}"><div class="field"><span class="lb">What it counts</span>${seg(G + '.type', g.type, [['followers', 'Followers'], ['subs', 'Subs'], ['bits', 'Bits'], ['donations', 'Donations'], ['fundraiser', 'Tiltify'], ['custom', 'My own']], 'What it counts')}</div>
@@ -519,18 +575,92 @@ function ovSide() {
     <div class="field"><span class="lb">Look</span>${seg(G + '.look', g.look, [['classic', 'Classic'], ['slim', 'Slim'], ['chunky', 'Chunky'], ['neon', 'Neon']], 'Look')}</div>
     <div class="field"><span class="lb">Where</span><div class="posg" role="radiogroup" aria-label="Where">${[['tl', 'Top left'], ['tc', 'Top middle'], ['tr', 'Top right'], ['bl', 'Bottom left'], ['bc', 'Bottom middle'], ['br', 'Bottom right']].map(([v, t]) => `<button type="button" role="radio" data-seg="${G}.pos" data-v="${v}" aria-checked="${!g.at && g.pos === v}">${t}</button>`).join('')}</div>${moved(gk, g)}</div>
     <div class="field"><span class="lb">Colour</span>${swatches(G + '.color', g.color)}</div>
-    <div class="field"><span class="lb">Background (0% is see-through)</span>${rng(G + '.solid', g.solid, 0, 100, 5, '%', 'Goal background')}</div></div></section>`,
+    <div class="field"><span class="lb">Background (0% is see-through)</span>${rng(G + '.solid', g.solid, 0, 100, 5, '%', 'Goal background')}</div>${more(gk, g)}</div></section>`,
   song: () => ovSong(c.song),
-  style: () => ovStyle(c),
+  style: () => ovStyle(c) + ovLayouts(),
+  extras: () => ovExtras(c.extras),
   chat: () => ovChat(c.chat),
   events: () => ovEvents(c.events),
   don: () => `<section class="card"><h2>Donations</h2><p class="muted" style="margin:0;font-size:13px;line-height:1.5">Paste your link into the site you use. New donations then show as an alert, fill the goal bar and get a thank-you in chat.</p>
     ${[['Ko-fi', o => o.kofi, 'Ko-fi: Settings › More › API › Webhooks'], ['Fourthwall', o => o.fourthwall, 'Fourthwall: Settings › For developers › Webhooks, tick Donation']].map(([n, f, w]) => `<div class="field"><span class="lb">${w}</span><div class="row" style="gap:8px"><input class="in" type="password" readonly value="${esc(f(S.ov))}" style="flex:1 1 200px;width:auto" aria-label="${n} link"><button class="btn soft" data-copy="${esc(f(S.ov))}">Copy ${n} link</button></div></div>`).join('')}
     <div class="field"><label class="lb" for="ovTilt">Tiltify: your fundraiser's link</label><input class="in" id="ovTilt" maxlength="200" data-ovtilt value="${esc(c.tiltify)}" placeholder="https://tiltify.com/@name/fundraiser"><span class="tiny" id="ovTiltN">${tiltNote(S.ov)}</span></div>
     <span class="tiny">Using the Yappi app too? Ko-fi and Fourthwall use the same links, so you don't need to change anything.</span></section>` };
-  const on = { alerts: a.on, goal: c.goal.on || c.goal2.on || c.goal3.on, chat: c.chat.on, events: c.events.on, song: c.song.on };
+  const on = { alerts: a.on, goal: c.goal.on || c.goal2.on || c.goal3.on, chat: c.chat.on, events: c.events.on, song: c.song.on, extras: c.extras.some(x => x.on) };
   if (!T[S.ovTab]) S.ovTab = 'alerts';
-  el.innerHTML = `<div class="tabs ovtabs" role="tablist">${[['style', 'Style'], ['alerts', 'Alerts'], ['goal', 'Goals'], ['chat', 'Chat'], ['events', 'Recent'], ['song', 'Song'], ['don', 'Donations']].map(([k, n]) => `<button role="tab" data-ovtab="${k}" aria-selected="${S.ovTab === k}">${n}${on[k] ? '<i class="ovon" title="On"></i>' : ''}</button>`).join('')}</div>` + T[S.ovTab]();
+  el.innerHTML = `<div class="tabs ovtabs" role="tablist">${[['style', 'Style'], ['alerts', 'Alerts'], ['goal', 'Goals'], ['chat', 'Chat'], ['events', 'Recent'], ['song', 'Song'], ['extras', 'Pictures & text'], ['don', 'Donations']].map(([k, n]) => `<button role="tab" data-ovtab="${k}" aria-selected="${S.ovTab === k}">${n}${on[k] ? '<i class="ovon" title="On"></i>' : ''}</button>`).join('')}</div>` + T[S.ovTab]();
+}
+// ---- their own files: pictures, GIFs and sounds
+async function loadMedia() { const d = await api('media').catch(() => null); if (d && d.ok) S.media = d; return S.media; }
+const mb = n => (n / 1048576).toFixed(1) + ' MB', isSnd = f => /\.(mp3|ogg|wav)$/.test(f), fileUrl = f => '/api/web/file/' + f;
+const fileName = f => { const x = S.media && S.media.files.find(y => y.ref === f); return x ? x.name : isSnd(f) ? 'Your sound' : 'Your picture'; };
+const fileRow = (label, path, f, kind) => `<div class="frow"><span class="lb">${label}</span>${f ? (kind === 'pic' ? `<img src="${fileUrl(f)}" alt="">` : `<button class="btn ghost sm" data-hear="${f}" aria-label="Play this sound">▶</button>`) + `<span class="fn">${esc(fileName(f))}</span>` : `<span class="fn muted">${kind === 'pic' ? 'The normal icon' : 'The normal chime'}</span>`}<button class="btn soft sm" data-pick="${path}" data-want="${kind}">${f ? 'Change' : 'Choose'}</button>${f ? `<button class="btn link" data-unpick="${path}" aria-label="Remove ${label}">✕</button>` : ''}</div>`;
+let pickTo = '', pickWant = 'pic', heard = null;
+function hear(f) { if (heard) { heard.pause(); const same = heard._f === f; heard = null; if (same) return; } heard = new Audio(fileUrl(f)); heard._f = f; heard.volume = S.cfg.overlay.alerts.vol / 100 || .5; heard.play().catch(() => toast('Couldn\'t play that one')); }
+async function pickFile(path, want) {
+  pickTo = path; pickWant = want;
+  let D = $('#fp'); if (!D) { D = document.createElement('dialog'); D.id = 'fp'; document.body.appendChild(D); D.addEventListener('click', e => { if (e.target === D) D.close(); }); D.addEventListener('close', () => { if (heard) { heard.pause(); heard = null; } }); }
+  D.innerHTML = '<p class="muted">Loading…</p>'; D.showModal(); await loadMedia(); pickDraw();
+}
+function pickDraw(note) {
+  const D = $('#fp'), M = S.media || { files: [], used: 0, max: 1 }, l = M.files.filter(f => isSnd(f.ref) === (pickWant === 'snd')), snd = pickWant === 'snd';
+  D.innerHTML = `<div class="head"><h2>${snd ? 'Your sounds' : 'Your pictures and GIFs'}</h2><button class="btn link" data-fpclose aria-label="Close">✕</button></div>
+    <div class="row" style="gap:12px;align-items:center"><label class="btn up">${snd ? 'Upload a sound' : 'Upload a picture or GIF'}<input type="file" id="fpUp" accept="${snd ? '.mp3,.ogg,.wav,audio/mpeg,audio/ogg,audio/wav' : '.png,.jpg,.jpeg,.gif,.webp,image/png,image/jpeg,image/gif,image/webp'}"></label><span class="tiny">${snd ? 'MP3, OGG or WAV' : 'PNG, JPG, GIF or WebP'}, up to 5 MB. Used ${mb(M.used)} of ${mb(M.max)}.</span></div>
+    ${note ? `<p style="margin:0;color:#fca5a5;font-size:13px">${esc(note)}</p>` : ''}
+    <div class="${snd ? 'fl' : 'fg'}">${l.map(f => `<div class="ff"><button class="fb" data-fpuse="${f.ref}" aria-label="Use ${esc(f.name)}">${snd ? '' : `<img src="${fileUrl(f.ref)}" alt="" loading="lazy">`}<span>${esc(f.name)}</span></button>${snd ? `<button class="btn ghost sm" data-hear="${f.ref}" aria-label="Play ${esc(f.name)}">▶</button>` : ''}<button class="btn link fx" data-fprm="${f.ref}" aria-label="Delete ${esc(f.name)}">✕</button></div>`).join('') || `<p class="muted" style="margin:0">Nothing here yet. Upload your first ${snd ? 'sound' : 'picture'}.</p>`}</div>
+    <span class="tiny">Only upload things you're allowed to use on stream.</span>`;
+}
+async function upload(file) {
+  if (file.size > 5 * 1048576) return pickDraw('That file is too big. The most is 5 MB.');
+  const b = $('#fp .up'); if (b) { b.firstChild.textContent = 'Uploading…'; b.style.opacity = .6; }
+  const d = await fetch('/api/web/media?name=' + encodeURIComponent(file.name.replace(/\.[^.]+$/, '').slice(0, 60)) + (S.uid ? '&c=' + S.uid : ''), { method: 'POST', headers: { 'content-type': 'application/octet-stream' }, body: file }).then(x => x.json()).catch(() => ({ error: 'That didn\'t upload. Try again.' }));
+  if (!d.ok) return pickDraw(d.error || 'That didn\'t upload. Try again.');
+  S.media = d; if (isSnd(d.ref) !== (pickWant === 'snd')) return pickDraw(pickWant === 'snd' ? 'That one is a picture. Pick a sound here.' : 'That one is a sound. Pick a picture here.');
+  usePick(d.ref);
+}
+function usePick(ref) { set(pickTo, ref); $('#fp').close(); ovChanged(true); }
+// ---- the extra controls every piece has
+const more = (key, x, chat) => `<details class="more" data-more="${key}" ${(S.more || {})[key] ? 'open' : ''}><summary>More options</summary><div>
+    <div class="field"><span class="lb">Text colour</span>${swatches(`overlay.${key}.tx`, x.tx)}</div>
+    ${chat ? '' : `<div class="field"><span class="lb">Text size</span>${rng(`overlay.${key}.ts`, x.ts, 60, 200, 10, '%', 'Text size')}</div>`}
+    <div class="field"><span class="lb">Corners</span>${seg(`overlay.${key}.rd`, x.rd, [[-1, 'Normal'], [0, 'Square'], [12, 'Soft'], [35, 'Round']], 'Corners')}</div></div></details>`;
+// ---- alerts: a picture and sound for each kind, and bigger ones for big moments
+const hasPic = a => Object.values(a.kinds).some(k => k.pic) || a.bigs.some(b => b.pic);
+const BIGU = { resub: 'months or more', gift: 'gift subs or more', bits: 'bits or more', raid: 'viewers or more', donation: 'or more' };
+const OVS = { follow: 0, sub: 0, resub: 12, gift: 10, bits: 1000, raid: 50, donation: 20 };
+const ovKind = k => {
+  const a = S.cfg.overlay.alerts, x = a.kinds[k], P = `overlay.alerts.kinds.${k}.`;
+  return `<div class="kx">${fileRow('Picture', P + 'pic', x.pic, 'pic')}${fileRow('Sound', P + 'snd', x.snd, 'snd')}
+    ${BIGU[k] ? a.bigs.map((b, i) => (b.kind !== k ? '' : `<div class="bigx"><div class="row" style="gap:8px;align-items:center;flex-wrap:wrap"><b style="font-size:13px">Bigger alert for</b><input class="in" type="number" min="1" value="${b.min}" data-ovp="overlay.alerts.bigs.${i}.min" style="width:96px;min-height:36px" aria-label="How many"><span class="tiny">${BIGU[k]}</span>${sw(b.on, `overlay.alerts.bigs.${i}.on`, 'Bigger alert on or off')}<button class="btn soft sm" data-ovshowbig="${i}">Show</button><button class="btn ghost sm" data-ovtestbig="${i}">Test in OBS</button></div>
+      <input class="in" maxlength="120" value="${esc(b.msg)}" placeholder="${esc(x.msg)}" data-ovp="overlay.alerts.bigs.${i}.msg" aria-label="Words for the bigger alert">${fileRow('Picture', `overlay.alerts.bigs.${i}.pic`, b.pic, 'pic')}${fileRow('Sound', `overlay.alerts.bigs.${i}.snd`, b.snd, 'snd')}<label class="chk"><input type="checkbox" data-chk="overlay.alerts.bigs.${i}.conf" ${b.conf ? 'checked' : ''}>Confetti</label><button class="btn bad sm" data-ovbigrm="${i}" style="align-self:flex-start">Remove this bigger alert</button></div>`)).join('') + `<button class="btn soft sm" data-ovbigadd="${k}" style="align-self:flex-start">Add a bigger alert</button>` : ''}</div>`;
+};
+// ---- their own pictures, text and webcam frames
+const XN = { img: 'Picture', text: 'Text', frame: 'Webcam frame' };
+const ovExtras = l => `<section class="card"><h2>Pictures, text and webcam frames</h2><p class="muted" style="margin:0;font-size:13px;line-height:1.5">Add your logo, your socials or a frame for your webcam. Then drag it into place on the preview.</p>
+    <div class="row" style="gap:8px">${Object.entries(XN).map(([k, n]) => `<button class="btn soft sm" data-xadd="${k}">Add ${n.toLowerCase()}</button>`).join('')}</div>
+    ${l.map((x, i) => { const P = `overlay.extras.${i}.`, open = S.ovX === x.id; return `<div class="xi${open ? ' open' : ''}"><div class="xh"><button class="xt" data-xopen="${x.id}" aria-expanded="${open}"><b>${esc(x.type === 'text' ? x.text.split('\n')[0] || 'Text' : x.type === 'img' && x.file ? fileName(x.file) : XN[x.type])}</b><span class="tiny">${XN[x.type]}</span></button>${sw(x.on, P + 'on', 'Show or hide')}<button class="btn link" data-xrm="${i}" aria-label="Remove">✕</button></div>${!open ? '' : `<div class="xb">
+      ${x.type === 'img' ? fileRow('Picture', P + 'file', x.file, 'pic').replace('The normal icon', 'Nothing picked yet') : ''}
+      ${x.type === 'text' ? `<div class="field"><label class="lb" for="xT${i}">Words</label><textarea class="in" id="xT${i}" rows="2" maxlength="200" data-ovp="${P}text">${esc(x.text)}</textarea></div><div class="field"><label class="lb" for="xF${i}">Font</label><select class="in" id="xF${i}" data-ovp="${P}font">${OVF.map(f => `<option value="${f}" ${x.font === f ? 'selected' : ''}>${f || 'Same as the rest'}</option>`).join('')}</select></div><div class="field"><span class="lb">Background (0% is see-through)</span>${rng(P + 'solid', x.solid, 0, 100, 5, '%', 'Background')}</div>` : ''}
+      ${x.type === 'frame' ? `<div class="field"><span class="lb">Shape</span>${seg(P + 'shape', x.shape, [['16:9', 'Wide'], ['4:3', '4:3'], ['1:1', 'Square'], ['circle', 'Circle']], 'Shape')}</div><div class="field"><span class="lb">Look</span>${seg(P + 'look', x.look, [['line', 'Line'], ['glow', 'Glow'], ['double', 'Double']], 'Look')}</div>` : ''}
+      ${x.type !== 'img' ? `<div class="field"><span class="lb">Colour</span>${swatches(P + 'color', x.color)}</div>` : ''}
+      ${x.type === 'frame' && x.shape === 'circle' ? '' : `<div class="field"><span class="lb">Round corners</span>${rng(P + 'rd', x.rd, 0, 50, 1, '', 'Round corners')}</div>`}
+      <div class="field"><span class="lb">Movement</span>${seg(P + 'anim', x.anim, [['', 'Still'], ['float', 'Float'], ['pulse', 'Pulse'], ['spin', 'Spin']], 'Movement')}</div>
+      <label class="chk"><input type="checkbox" data-chk="${P}front" ${x.front ? 'checked' : ''}>Keep it in front of everything else</label></div>`}</div>`; }).join('')}</section>`;
+// ---- saved layouts
+const ovLayouts = () => `<section class="card"><h2>Saved layouts</h2><p class="muted" style="margin:0;font-size:13px;line-height:1.5">Keep a set-up for each kind of stream, like Gaming or Just Chatting, and switch in one press.</p>
+    ${(S.ov.layouts || []).map(l => `<div class="item"><div class="t"><b>${esc(l.name)}</b></div><button class="btn soft sm" data-lay="use" data-id="${l.id}">Use</button><button class="btn ghost sm" data-lay="over" data-id="${l.id}" title="Save how it looks now into this layout">Update</button><button class="btn link" data-lay="rm" data-id="${l.id}" aria-label="Remove ${esc(l.name)}">✕</button></div>`).join('')}
+    <div class="row" style="gap:8px"><input class="in" id="layN" maxlength="30" data-keep="layN" value="${esc(S.layN || '')}" placeholder="Name, like Gaming" aria-label="Layout name" style="flex:1 1 160px;width:auto"><button class="btn soft" data-lay="save">Save how it looks now</button></div></section>`;
+async function layDo(k, id) {
+  const c = S.cfg;
+  if (k === 'rm' && !confirm('Remove this layout?')) return;
+  await save();
+  if (k === 'use') {
+    const d = await act({ do: 'layout_get', id }); if (!d.ok) return;
+    const was = c.overlay, have = Object.fromEntries(['goal', 'goal2', 'goal3'].map(g => [g, was[g].have]));
+    c.overlay = { ...d.o, on: true, tiltify: was.tiltify }; for (const g in have) c.overlay[g].have = have[g];
+    ovChanged(true); await save(); return loadOv();
+  }
+  const r = k === 'rm' ? await act({ do: 'layout_rm', id }, 'Removed') : await act({ do: 'layout_save', id: id || '', name: S.layN || '' }, 'Layout saved');
+  if (r.ok) { S.layN = ''; await loadOv(); ovSide(); }
 }
 const GKEY = () => ['goal', 'goal2', 'goal3'][S.ovGoal || 0];
 const moved = (k, x) => (x.at ? `<span class="tiny mvd">You moved this by hand${x.at.s !== 100 ? ' (' + Math.round(x.at.s) + '% size)' : ''}. <button type="button" class="btn link" data-ovreset="${k}">Put it back</button></span>` : '');
@@ -543,7 +673,7 @@ const OVF = ['', 'Inter', 'Outfit', 'Fredoka', 'Quicksand', 'Nunito', 'Baloo 2',
 const ovAll = c => [c.alerts, c.goal, c.goal2, c.goal3, c.chat, c.events, c.song];
 const sty = k => { const [name, font, al, go, ch, ev, so, col, solid] = STYLES[k]; return { name, font, col, solid, looks: [al, go, go, go, ch, ev, so] }; };
 const styleNow = c => Object.keys(STYLES).find(k => { const y = sty(k); return y.font === c.font && ovAll(c).every((p, i) => p.look === y.looks[i]); });
-function useStyle(k) { const c = S.cfg.overlay, y = sty(k); c.font = y.font; ovAll(c).forEach((p, i) => { p.look = y.looks[i]; p.color = y.col; p.solid = p === c.chat ? 62 : y.solid; }); }
+function useStyle(k) { const c = S.cfg.overlay, y = sty(k); c.font = y.font; ovAll(c).forEach((p, i) => { p.look = y.looks[i]; p.color = y.col; p.tx = ''; p.solid = p === c.chat ? 62 : y.solid; }); }
 const allCol = c => { const l = ovAll(c).map(p => p.color || ''); return l.every(x => x === l[0]) ? l[0] : 'mixed'; };
 const ovStyle = c => `<section class="card"><h2>Style</h2><p class="muted" style="margin:0;font-size:13px;line-height:1.5">Pick one and everything on your overlay matches. You can still change each piece after.</p>
     <div class="styg" role="radiogroup" aria-label="Style">${Object.keys(STYLES).map(k => { const y = sty(k); return `<button type="button" role="radio" data-ovstyle="${k}" aria-checked="${styleNow(c) === k}" class="sy-${k}" style="--s:${y.col || '#8B5CF6'};font-family:${y.font ? `'${y.font}'` : 'inherit'}"><span>${y.name}</span></button>`; }).join('')}</div>
@@ -556,7 +686,7 @@ const ovSong = h => `<section class="card"><div class="head"><h2>Now playing</h2
     <div class="field"><span class="lb">Colour</span>${swatches('overlay.song.color', h.color)}</div>
     <div class="field"><span class="lb">Background (0% is see-through)</span>${rng('overlay.song.solid', h.solid, 0, 100, 5, '%', 'Now playing background')}</div>
     <label class="chk"><input type="checkbox" data-chk="overlay.song.cover" ${h.cover ? 'checked' : ''}>Show the picture</label>
-    <label class="chk"><input type="checkbox" data-chk="overlay.song.by" ${h.by ? 'checked' : ''}>Show who asked for it</label></div></section>`;
+    <label class="chk"><input type="checkbox" data-chk="overlay.song.by" ${h.by ? 'checked' : ''}>Show who asked for it</label>${more('song', h)}</div></section>`;
 const tiltNote = o => { const t = o.tiltify, l = S.cfg.overlay.tiltify; return !l ? 'It looks like tiltify.com/@name/fundraiser. Donations show while your overlay is open in OBS.' : t && t.error ? `<span style="color:#fca5a5">${esc(t.error)}</span>` : t && t.name ? `<span style="color:#86efac">Found: ${esc(t.name)}, ${esc(t.raised)}${t.goal ? ' of ' + esc(t.goal) : ''}</span>` : 'Looking…'; };
 const corners = (key, v) => seg(key, v, [['tl', 'Top left'], ['tr', 'Top right'], ['bl', 'Bottom left'], ['br', 'Bottom right']], 'Where');
 const ovChat = h => `<section class="card"><div class="head"><h2>Chat on screen</h2><span class="r">${sw(h.on, 'overlay.chat.on', 'Chat on screen on or off')}</span></div>
@@ -570,13 +700,13 @@ const ovChat = h => `<section class="card"><div class="head"><h2>Chat on screen<
     <label class="chk"><input type="checkbox" data-chk="overlay.chat.cmds" ${h.cmds ? 'checked' : ''}>Hide commands like !song</label>
     <label class="chk"><input type="checkbox" data-chk="overlay.chat.bot" ${h.bot ? 'checked' : ''}>Show Yappibot's messages</label>
     <div class="field"><label class="lb" for="ovHide">Hide these names</label><input class="in" id="ovHide" maxlength="300" data-ovhide value="${esc(h.hide)}" placeholder="name1, name2"></div>
-    <span class="tiny">Messages you, your mods or the filters remove come off the screen too. Emotes from Twitch, 7TV, BTTV and FFZ show as pictures.</span></div></section>`;
+    <span class="tiny">Messages you, your mods or the filters remove come off the screen too. Emotes from Twitch, 7TV, BTTV and FFZ show as pictures.</span>${more('chat', h, true)}</div></section>`;
 const ovEvents = e => `<section class="card"><div class="head"><h2>Recent events</h2><span class="r">${sw(e.on, 'overlay.events.on', 'Recent events on or off')}</span></div>
     <div class="${e.on ? '' : 'offed'}"><p class="muted" style="margin:0;font-size:13px;line-height:1.5">A small list of your latest follows, subs, bits, raids and donations.</p>
     <div class="field"><span class="lb">Look</span>${seg('overlay.events.look', e.look, [['list', 'List'], ['compact', 'Pills'], ['ticker', 'One line']], 'Look')}</div>
     <div class="field"><span class="lb">Where</span>${corners('overlay.events.pos', e.at ? '' : e.pos)}${moved('events', e)}</div>
     <div class="field"><span class="lb">Colour</span>${swatches('overlay.events.color', e.color)}</div>
-    <div class="two"><div class="field"><span class="lb">How many</span>${rng('overlay.events.max', e.max, 2, 8, 1, '', 'How many to show')}</div><div class="field"><span class="lb">Background (0% is see-through)</span>${rng('overlay.events.solid', e.solid, 0, 100, 5, '%', 'Recent events background')}</div></div></div></section>`;
+    <div class="two"><div class="field"><span class="lb">How many</span>${rng('overlay.events.max', e.max, 2, 8, 1, '', 'How many to show')}</div><div class="field"><span class="lb">Background (0% is see-through)</span>${rng('overlay.events.solid', e.solid, 0, 100, 5, '%', 'Recent events background')}</div></div>${more('events', e)}</div></section>`;
 
 const GN = { followers: 'Followers', subs: 'Subs', bits: 'Bits', donations: 'Donations', fundraiser: 'Fundraiser', custom: 'Goal' };
 function ovGoal(k) {      // what a goal bar shows in the preview, before the server has had its say
@@ -594,9 +724,18 @@ addEventListener('message', e => {
   const m = e.data, f = $('#ovFrame'); if (e.origin !== location.origin || !m || !f || e.source !== f.contentWindow) return;
   if (m.ready) return ovSend();
   if (!S.cfg || !S.ov) return;
+  const xid = /^x:/.test(m.pick || m.moved || '') ? (m.pick || m.moved).slice(2) : '';
+  if (xid) { const x = S.cfg.overlay.extras.find(y => y.id === xid); if (!x) return; if (m.pick) { S.ovTab = 'extras'; S.ovX = xid; return ovSide(); } x.at = m.at; return ovChanged(); }
   if (m.pick && TAB_OF[m.pick]) { S.ovTab = TAB_OF[m.pick]; if (S.ovTab === 'goal') S.ovGoal = ['goal', 'goal2', 'goal3'].indexOf(m.pick); ovSide(); }      // pressed a piece: its settings open
   if (m.moved && TAB_OF[m.moved]) { S.cfg.overlay[m.moved].at = m.at; ovChanged(true); }
 });
+const rid = () => Math.random().toString(36).slice(2, 10).padEnd(6, '0');
+function forget(f) {       // a deleted file: whatever used it goes back to normal
+  const o = S.cfg.overlay; for (const x of [...Object.values(o.alerts.kinds), ...o.alerts.bigs]) { if (x.pic === f) x.pic = ''; if (x.snd === f) x.snd = ''; }
+  for (const x of o.extras) if (x.file === f) x.file = ''; ovChanged(true);
+}
+document.addEventListener('toggle', e => { const k = e.target.dataset && e.target.dataset.more; if (k) (S.more = S.more || {})[k] = e.target.open; }, true);
+document.addEventListener('change', e => { if (e.target.id === 'fpUp' && e.target.files[0]) upload(e.target.files[0]); });
 function ovSet(key, v) {      // "Colour for everything" goes to every piece, and picking a corner puts a dragged piece back
   if (key === 'overlay.all') return ovAll(S.cfg.overlay).forEach(p => { p.color = v; });
   set(key, v); const m = /^overlay\.(\w+)\.pos$/.exec(key); if (m) S.cfg.overlay[m[1]].at = null;
@@ -633,10 +772,10 @@ const FIND = [      // [what, page, part to light up, more words]
   ['Quick mod actions', 'mod', 'Quick mod actions', 'ban time out clear'], ['Chat logs', 'logs', '', 'history search deleted messages'],
   ['Giveaway', 'fun', 'Giveaway', '!join prize winner raffle'], ['Counters', 'fun', 'Counters', 'deaths wins !death'], ['Viewer queue', 'fun', 'Play with viewers', 'queue play !queue'],
   ['Polls & predictions', 'fun', 'Polls', 'poll prediction vote'], ['Quotes', 'fun', 'Quotes', '!quote'],
-  ['Alerts in OBS', 'overlay', 'Alerts', 'overlay obs mac browser source follow sub raid donation sound look'], ['Goal bar', 'overlay', 'Goal bar', 'overlay obs followers subs bits donations target'], ['Chat on screen', 'overlay', 'Chat on screen', 'overlay obs chat box messages emotes 7tv bttv'], ['Recent events', 'overlay', 'Recent events', 'overlay obs latest follower sub list ticker'], ['Now playing', 'overlay', 'Now playing', 'overlay obs song music title'], ['Overlay style and font', 'overlay', 'Style', 'overlay look theme fonts colour neon arcade drag move resize'], ['Ko-fi, Fourthwall and Tiltify', 'overlay', 'Donations', 'kofi donate link webhook charity fundraiser'],
+  ['Alerts in OBS', 'overlay', 'Alerts', 'overlay obs mac browser source follow sub raid donation sound look'], ['Goal bar', 'overlay', 'Goal bar', 'overlay obs followers subs bits donations target'], ['Chat on screen', 'overlay', 'Chat on screen', 'overlay obs chat box messages emotes 7tv bttv'], ['Recent events', 'overlay', 'Recent events', 'overlay obs latest follower sub list ticker'], ['Now playing', 'overlay', 'Now playing', 'overlay obs song music title'], ['Your own pictures and sounds', 'overlay', 'Alerts', 'overlay upload gif image mp3 custom alert big'], ['Logo, text and webcam frame', 'overlay', 'Pictures', 'overlay image socials camera border'], ['Saved layouts', 'overlay', 'Saved layouts', 'overlay scenes preset switch'], ['Overlay style and font', 'overlay', 'Style', 'overlay look theme fonts colour neon arcade drag move resize'], ['Ko-fi, Fourthwall and Tiltify', 'overlay', 'Donations', 'kofi donate link webhook charity fundraiser'],
   ['Timers', 'auto', 'Timers', 'follow reminder discord link every'], ['Thank-yous in chat', 'auto', 'Thank-yous', 'follow sub gift raid bits donation thanks'],
   ['Ads', 'auto', 'Ads', 'commercial ad break warn'], ['Go-live post', 'auto', 'Going live', 'discord webhook announce live'],
-  ['Song requests', 'songs', '', '!sr music youtube queue skip'], ['Backup playlist', 'songs', 'Backup playlist', 'youtube playlist'], ['Song rules', 'songs', 'Rules', 'length per person'],
+  ['Song requests', 'songs', '', '!sr music youtube queue skip'], ['Music player', 'songs', '', 'play music volume shuffle skip add song search'], ['Playlists', 'songs', 'Playlists', 'youtube backup playlist'], ['Song rules', 'songs', 'Rules', 'length per person'],
   ['Your page', 'page', '', 'viewer page link commands'],
   ['Stream title and game', 'home', 'Stream info', 'title game category change'], ['Viewers', 'viewers', '', 'chatters top regulars leaderboard'],
   ['Welcome first-timers', 'auto', 'Welcome first-timers', 'welcome new first hello'], ['Raid shoutout', 'auto', 'Thank-yous', 'raid shoutout raiders'],
@@ -659,7 +798,7 @@ function findGo(n) {
   const f = hits[n]; if (!f) return;
   $('#q').value = ''; $('#results').classList.remove('on'); $('#q').blur();
   if (f[1] === 'commands') S.cmdTab = /built/i.test(f[0]) ? 'built' : 'yours';
-  if (f[1] === 'overlay') S.ovTab = { Alerts: 'alerts', 'Goal bar': 'goal', 'Chat on screen': 'chat', 'Recent events': 'events', 'Now playing': 'song', Style: 'style', Donations: 'don' }[f[2]] || 'alerts';
+  if (f[1] === 'overlay') S.ovTab = { Alerts: 'alerts', 'Goal bar': 'goal', 'Chat on screen': 'chat', 'Recent events': 'events', 'Now playing': 'song', Style: 'style', 'Saved layouts': 'style', Pictures: 'extras', Donations: 'don' }[f[2]] || 'alerts';
   S.flash = f[2];
   if (location.hash.slice(1) === f[1]) draw(); else location.hash = f[1];
 }
@@ -725,7 +864,22 @@ document.addEventListener('click', async e => {
   }
   if (d.toggle) { c[d.toggle] = !c[d.toggle]; return changed(); }
   if (d.ovgo) { S.ovTab = d.ovgo; return; }
-  if (d.ovtab) { S.ovTab = d.ovtab; ovSide(); ovSend(null, { alerts: 'alerts', goal: GKEY(), chat: 'chat', events: 'events', song: 'song' }[d.ovtab] || ''); return; }
+  if (d.ovtab) { S.ovTab = d.ovtab; ovSide(); ovSend(null, { alerts: 'alerts', goal: GKEY(), chat: 'chat', events: 'events', song: 'song', extras: S.ovX ? 'x:' + S.ovX : '' }[d.ovtab] || ''); return; }
+  if (d.pick) return pickFile(d.pick, d.want);
+  if (d.unpick) { set(d.unpick, ''); return ovChanged(true); }
+  if (d.hear) return hear(d.hear);
+  if (d.fpclose !== undefined) return $('#fp').close();
+  if (d.fpuse) return usePick(d.fpuse);
+  if (d.fprm) { if (!confirm('Delete this file? Anything using it goes back to normal.')) return; const r = await act({ do: 'media_rm', ref: d.fprm }); if (r.ok) { S.media = r; forget(d.fprm); pickDraw(); } return; }
+  if (d.ovkind) { S.ovK = S.ovK === d.ovkind ? '' : d.ovkind; return ovSide(); }
+  if (d.ovbigadd) { const l = c.overlay.alerts.bigs; if (l.length >= 12) return toast('12 bigger alerts is the most'); const top = Math.max(0, ...l.filter(x => x.kind === d.ovbigadd).map(x => +x.min)); l.push({ id: rid(), kind: d.ovbigadd, min: top ? top * 2 : OVS[d.ovbigadd], msg: '', pic: '', snd: '', on: true, conf: true }); return ovChanged(true); }
+  if (d.ovbigrm) { c.overlay.alerts.bigs.splice(+d.ovbigrm, 1); return ovChanged(true); }
+  if (d.ovshowbig) { const b = c.overlay.alerts.bigs[+d.ovshowbig], k = OVK.find(x => x[0] === b.kind); return ovSend({ kind: k[0], name: k[2], amount: (b.kind === 'donation' ? '£' : '') + b.min, msg: '' }); }
+  if (d.ovtestbig) { const b = c.overlay.alerts.bigs[+d.ovtestbig]; await save(); const r = await act({ do: 'overlay_test', kind: b.kind, amount: +b.min }); if (r.ok) toast(r.inObs ? 'Sent: it shows in OBS in a few seconds' : 'Sent, but OBS isn\'t showing your overlay yet'); return; }
+  if (d.xadd) { const l = c.overlay.extras; if (l.length >= 12) return toast('12 is the most'); const x = { id: rid(), type: d.xadd, on: true, name: '', file: '', text: d.xadd === 'text' ? 'Your text' : '', color: '', font: '', solid: 0, rd: 12, look: 'line', shape: '16:9', anim: '', front: false, at: { x: 50, y: 50, s: 100, a: 'mc' } }; l.push(x); S.ovX = x.id; ovChanged(true); ovSend(null, 'x:' + x.id); if (d.xadd === 'img') pickFile(`overlay.extras.${l.length - 1}.file`, 'pic'); return; }
+  if (d.xopen) { S.ovX = S.ovX === d.xopen ? '' : d.xopen; ovSide(); return ovSend(null, S.ovX ? 'x:' + S.ovX : ''); }
+  if (d.xrm) { if (!confirm('Remove this from your overlay?')) return; c.overlay.extras.splice(+d.xrm, 1); return ovChanged(true); }
+  if (d.lay) return layDo(d.lay, d.id);
   if (d.ovgoal) { S.ovGoal = +d.ovgoal; ovSide(); ovSend(null, GKEY()); return; }
   if (d.ovstyle) { useStyle(d.ovstyle); return ovChanged(true); }
   if (d.ovreset) { c.overlay[d.ovreset].at = null; return ovChanged(true); }
@@ -756,6 +910,9 @@ document.addEventListener('click', async e => {
   if (d.q) { await act({ do: 'q_' + d.q }); return loadFun(); }
   if (d.qrm) { await act({ do: 'q_remove', user: d.qrm }); return loadFun(); }
   if (d.qp) { const [q, ...a] = d.qp.split('|'); $('#pT').value = q; $('#pC').value = a.join('\n'); return; }
+  if (d.mus) return musDo(d.mus);
+  if (d.songadd) { t.disabled = true; const r = await act({ do: 'song_add', vid: d.songadd, first: !!d.first }); if (r.ok) { toast(d.first ? 'Playing it next' : 'Added'); S.found = null; S.sq = ''; if (MU) MU.tick(); await loadSongs(); draw(); } else t.disabled = false; return; }
+  if (d.plist) { if (d.plist === 'rm' && !confirm('Remove this playlist from Yappi?')) return; await act({ do: 'plist_' + d.plist, id: d.id }); if (MU) MU.tick(); return loadSongs(); }
   if (d.song) { await act({ do: 'song_' + d.song }); return loadSongs(); }
   if (d.songrm) { await act({ do: 'song_remove', id: +d.songrm }); return loadSongs(); }
   if (d.copy) { try { await navigator.clipboard.writeText(d.copy); toast('Copied'); } catch (x) { toast('Copy it from the box'); } return; }
@@ -770,6 +927,7 @@ document.addEventListener('input', e => {
   if (d.rng) { set(d.rng, +t.value); t.nextElementSibling.textContent = t.value + d.unit; return ovChanged(); }
   if (d.col) { ovSet(d.col, t.value); t.parentElement.classList.add('on'); t.closest('.sws').querySelectorAll('[role=radio]').forEach(b => b.setAttribute('aria-checked', 'false')); return ovChanged(); }
   if (d.ovm) { c.overlay.alerts.kinds[d.ovm].msg = t.value; return ovChanged(); }
+  if (d.ovp) { set(d.ovp, t.type === 'number' ? Math.max(1, +t.value || 1) : t.value); return ovChanged(); }
   if (d.ovtilt !== undefined) { c.overlay.tiltify = t.value.trim(); clearTimeout(S.tl); S.tl = setTimeout(async () => { await save(); loadOv(); }, 1200); return ovChanged(); }
   if (d.ovhide !== undefined) { c.overlay.chat.hide = t.value; return ovChanged(); }
   if (d.ovg) { const n = d.ovg === 'title' ? t.value : Math.max(d.ovg === 'target' ? 1 : 0, +t.value || 0); c.overlay[GKEY()][d.ovg] = n; return ovChanged(); }
@@ -792,7 +950,8 @@ document.addEventListener('submit', async e => {
   const f = e.target, c = S.cfg;
   if (f.dataset.addto) { const inp = f.querySelector('input'); const v = inp.value.trim(); if (!v) return; c[f.dataset.addto].push(v); inp.value = ''; return changed(); }
   if (f.dataset.title !== undefined) { const r = await act({ do: 'title', title: $('#sTitle').value.trim(), game: $('#sGame').value.trim() }, 'Stream info updated'); if (r.ok) refreshInfo(); return; }
-  if (f.dataset.playlist !== undefined) { const r = await act({ do: 'playlist', link: $('#pl').value.trim() }); if (r.ok) { toast(r.n + ' songs found'); load(); } return; }
+  if (f.dataset.find !== undefined) { const q = $('#sq').value.trim(); if (!q) return; const r = await act({ do: 'song_find', q }); if (r.ok) { S.found = r.found; draw(); } return; }
+  if (f.dataset.playlist !== undefined) { const r = await act({ do: 'plist_add', link: $('#pl').value.trim(), name: $('#pln').value.trim() }); if (r.ok) { toast(r.n + ' songs found'); S.pl = S.pln = ''; if (MU) MU.tick(); await loadSongs(); draw(); } return; }
   if (f.dataset.poll !== undefined) {
     const choices = $('#pC').value.split('\n').map(x => x.trim()).filter(Boolean);
     if (!$('#pT').value.trim() || choices.length < 2) return toast('Add a question and at least 2 answers');

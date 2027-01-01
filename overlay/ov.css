@@ -20,9 +20,9 @@
   .tx{position:relative;text-align:left;min-width:0}
   .chip{display:inline-flex;align-items:center;gap:.8vh;font:600 2.1vh var(--font,Inter),Inter;letter-spacing:.09em;text-transform:uppercase;color:#fff;
         background:color-mix(in srgb,var(--c) 30%,transparent);border:.15vh solid color-mix(in srgb,var(--c) 70%,transparent);padding:.55vh 1.4vh;border-radius:99vh;margin-bottom:1vh}
-  .hl{font:700 4.6vh/1.12 var(--font,Outfit),Inter;letter-spacing:-.02em;text-shadow:0 .4vh 2vh rgba(0,0,0,.4)}
+  .hl{color:var(--tx,#fff);font:700 calc(4.6vh*var(--ts,1))/1.12 var(--font,Outfit),Inter;letter-spacing:-.02em;text-shadow:0 .4vh 2vh rgba(0,0,0,.4)}
   .hl .nm{background:linear-gradient(90deg,var(--c),var(--c2));-webkit-background-clip:text;background-clip:text;color:transparent;filter:brightness(1.25)}
-  .msg{font:500 2.8vh/1.35 var(--font,Inter),Inter;color:rgba(255,255,255,.88);margin-top:1vh;max-width:52vw;overflow-wrap:anywhere;white-space:pre-line}
+  .msg{font:500 calc(2.8vh*var(--ts,1))/1.35 var(--font,Inter),Inter;color:var(--tx,rgba(255,255,255,.88));margin-top:1vh;max-width:52vw;overflow-wrap:anywhere;white-space:pre-line}
   .bar{position:absolute;left:0;bottom:0;height:.55vh;width:100%;background:linear-gradient(90deg,var(--c),var(--c2));transform-origin:left;opacity:.9}
   .on .bar{animation:bar var(--dur) linear forwards} @keyframes bar{from{transform:scaleX(1)}to{transform:scaleX(0)}}
   /* pop */
@@ -39,7 +39,7 @@
   @keyframes slideOut{to{opacity:0;transform:translateX(-8vw)}}
   /* minimal: text only */
   .al.minimal .card{background:none;box-shadow:none;padding:0} .al.minimal .card:before,.al.minimal .card:after,.al.minimal .bar,.al.minimal .av{display:none}
-  .al.minimal .tx{text-align:center} .al.minimal .hl{font-size:5.6vh;text-shadow:0 0 3vh color-mix(in srgb,var(--c) 70%,transparent),0 .4vh 1.4vh rgba(0,0,0,.7)}
+  .al.minimal .tx{text-align:center} .al.minimal .hl{font-size:calc(5.6vh*var(--ts,1));text-shadow:0 0 3vh color-mix(in srgb,var(--c) 70%,transparent),0 .4vh 1.4vh rgba(0,0,0,.7)}
   .al.minimal .msg{text-shadow:0 .3vh 1vh rgba(0,0,0,.8)}
   .al.minimal.on{animation:fadeUp .6s ease-out forwards} .al.minimal.out{animation:popOut .45s ease-in forwards}
   @keyframes fadeUp{from{opacity:0;transform:translateY(2vh)}to{opacity:1;transform:none}}
@@ -59,11 +59,11 @@
   :is(#goal,#goal2,#goal3).on{display:block}
   :is(#goal,#goal2,#goal3).p-tl,:is(#goal,#goal2,#goal3).p-tr,:is(#goal,#goal2,#goal3).p-bl,:is(#goal,#goal2,#goal3).p-br{width:32vw}
   :is(#goal,#goal2,#goal3) .h b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0} :is(#goal,#goal2,#goal3) .h span{white-space:nowrap}
-  :is(#goal,#goal2,#goal3) .h{display:flex;justify-content:space-between;font-size:2.6vh;font-weight:700}
+  :is(#goal,#goal2,#goal3) .h{display:flex;justify-content:space-between;font-size:calc(2.6vh*var(--ts,1));font-weight:700}
   :is(#goal,#goal2,#goal3) .h span{color:var(--acc)}
   :is(#goal,#goal2,#goal3) .bar{position:relative;opacity:1;animation:none;height:2.2vh;border-radius:2vh;background:rgba(255,255,255,.12);margin-top:.8vh;overflow:hidden}
   :is(#goal,#goal2,#goal3) .bar i{display:block;height:100%;width:0;background:var(--gc,var(--acc));border-radius:2vh;transition:width 1s;background-size:auto 100%;background-repeat:repeat-x}
-  :is(#goal,#goal2,#goal3) .h{align-items:center;gap:1.2vh;color:var(--gt,#fff)} :is(#goal,#goal2,#goal3) .h b{flex:1} :is(#goal,#goal2,#goal3) .h span{color:var(--gc,var(--acc))}
+  :is(#goal,#goal2,#goal3) .h{align-items:center;gap:1.2vh;color:var(--tx,#fff)} :is(#goal,#goal2,#goal3) .h b{flex:1} :is(#goal,#goal2,#goal3) .h span{color:var(--gc,var(--acc))}
   :is(#goal,#goal2,#goal3).hit{animation:gHit 1.4s ease-in-out infinite} @keyframes gHit{0%,100%{box-shadow:0 0 0 0 transparent}50%{box-shadow:0 0 3vh .6vh var(--gc,var(--acc))}}
   :is(#goal,#goal2,#goal3).slim{background:none;padding:0 0 .4vh} :is(#goal,#goal2,#goal3).slim .h{text-shadow:0 .3vh 1.2vh rgba(0,0,0,.85)} :is(#goal,#goal2,#goal3).slim .bar{height:.9vh;box-shadow:0 .2vh .8vh rgba(0,0,0,.5)}
   :is(#goal,#goal2,#goal3).chunky{padding:0;background:none} :is(#goal,#goal2,#goal3).chunky .bar{height:6vh;margin:0;border-radius:3vh;background:rgba(12,11,18,.85);box-shadow:0 .6vh 2vh rgba(0,0,0,.4)}
@@ -76,7 +76,7 @@
   /* recent events */
   #ev{--acc:#A78BFA;position:absolute;display:none;box-sizing:border-box;width:44vh;padding:1.2vh 1.4vh;flex-direction:column;gap:.6vh;background:rgba(12,11,18,.82);border-radius:1.6vh}
   #ev.on{display:flex} #ev h4{margin:0 0 .2vh;font-size:1.9vh;text-transform:uppercase;letter-spacing:.08em;color:var(--acc)} #evl{display:contents}
-  #ev .e{display:flex;align-items:center;gap:1vh;font-size:2.2vh;min-width:0} #ev .e.new{animation:evIn .5s both} @keyframes evIn{from{opacity:0;transform:translateY(-1vh)}to{opacity:1;transform:none}}
+  #ev .e{display:flex;align-items:center;gap:1vh;font-size:calc(2.2vh*var(--ts,1));min-width:0;color:var(--tx,#fff)} #ev .e.new{animation:evIn .5s both} @keyframes evIn{from{opacity:0;transform:translateY(-1vh)}to{opacity:1;transform:none}}
   #ev .e i{width:1vh;height:1vh;border-radius:50%;background:var(--acc);flex:none}
   #ev .e b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:20vh;flex:none} #ev .e span{opacity:.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   #ev.compact{background:none;padding:0;width:auto} #ev.compact h4{display:none} #ev.compact .e{background:rgba(12,11,18,.82);border-radius:99vh;padding:.5vh 1.4vh;align-self:flex-start} #ev.compact.r .e{align-self:flex-end}
@@ -84,7 +84,7 @@
   /* chat on screen */
   #chat{--acc:#A78BFA;--bgo:.62;position:absolute;display:none;flex-direction:column;gap:.7vh;max-height:60vh;overflow:hidden;box-sizing:border-box;font-size:calc(2.3vh * var(--sz,1))}
   #chat.on{display:flex} #chat.b{justify-content:flex-end}
-  #chat .m{flex:none;line-height:1.35;overflow-wrap:anywhere;animation:chIn .35s cubic-bezier(.2,.9,.2,1) both;max-height:30vh;overflow:hidden;box-sizing:border-box;max-width:100%}
+  #chat .m{color:var(--tx,#fff);flex:none;line-height:1.35;overflow-wrap:anywhere;animation:chIn .35s cubic-bezier(.2,.9,.2,1) both;max-height:30vh;overflow:hidden;box-sizing:border-box;max-width:100%}
   @keyframes chIn{from{opacity:0;transform:translateY(1.2vh)}to{opacity:1;transform:none}} @keyframes chOut{to{opacity:0;transform:translateX(-1.5vw)}}
   #chat .m.gone{animation:chOut .4s ease forwards} #chat .m.shut{max-height:0!important;padding-top:0!important;padding-bottom:0!important;margin-top:-.7vh;border-width:0;box-shadow:none;transition:max-height .3s ease,margin .3s ease,padding .3s ease}
   #chat .n{font-weight:700;margin-right:.4em;color:var(--nc)} #chat img{height:1.7em;vertical-align:middle;margin:-.25em .05em}
@@ -102,13 +102,33 @@
   #song{--acc:#A78BFA;position:absolute;display:none;box-sizing:border-box;align-items:center;gap:1.6vh;max-width:60vh;padding:1.1vh 2vh 1.1vh 1.1vh;background:rgba(12,11,18,.82);border-radius:1.8vh}
   #song.on{display:flex} #song.on.new{animation:soIn .6s both} @keyframes soIn{from{opacity:0}} #song img{width:9vh;height:9vh;object-fit:cover;border-radius:1.2vh;flex:none;background:linear-gradient(135deg,var(--acc),#FF5CAA)} #song.nocover img{display:none} #song.nocover{padding-left:2vh}
   #song .w{min-width:0;display:flex;flex-direction:column;gap:.3vh} #song em{font-style:normal;font-size:1.6vh;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--acc)}
-  #song b{font-size:2.5vh;line-height:1.2;font-weight:700;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere} #song small{font-size:1.9vh;opacity:.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  #song.so-pill{border-radius:99vh;padding:.7vh 2.4vh .7vh .7vh} #song.so-pill.nocover{padding-left:2.4vh} #song.so-pill img{width:4.6vh;height:4.6vh;border-radius:50%} #song.so-pill em{display:none} #song.so-pill .w{flex-direction:row;align-items:baseline;gap:1.2vh} #song.so-pill b{display:block;white-space:nowrap;text-overflow:ellipsis;font-size:2.3vh}#song.so-pill small{flex:none}
+  #song b{color:var(--tx,#fff);font-size:calc(2.5vh*var(--ts,1));line-height:1.2;font-weight:700;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere} #song small{color:var(--tx,#fff);font-size:calc(1.9vh*var(--ts,1));opacity:.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #song.so-pill{border-radius:99vh;padding:.7vh 2.4vh .7vh .7vh} #song.so-pill.nocover{padding-left:2.4vh} #song.so-pill img{width:4.6vh;height:4.6vh;border-radius:50%} #song.so-pill em{display:none} #song.so-pill .w{flex-direction:row;align-items:baseline;gap:1.2vh} #song.so-pill b{display:block;white-space:nowrap;text-overflow:ellipsis;font-size:calc(2.3vh*var(--ts,1))}#song.so-pill small{flex:none}
   #song.so-neon{background:rgba(8,8,16,.6);box-shadow:0 0 0 .25vh var(--acc),0 0 2.6vh var(--acc)} #song.so-neon b{text-shadow:0 0 1.4vh var(--acc)}
   /* the preview on the dashboard: drag and resize */
-  .edit :is(#goal,#goal2,#goal3,#ev,#chat,#song),.edit #stage .al{cursor:grab;touch-action:none;pointer-events:auto;user-select:none}
+  .edit :is(#goal,#goal2,#goal3,#ev,#chat,#song,.x),.edit #stage .al{cursor:grab;touch-action:none;pointer-events:auto;user-select:none}
   .edit.moving *{cursor:grabbing!important}
   .still{opacity:1!important} .still,.still *,.still :before,.still :after{animation:none!important} .still .bar{display:none}
   #sel{position:absolute;display:none;border:2px solid #A78BFA;border-radius:6px;pointer-events:none;z-index:9;box-shadow:0 0 0 1px rgba(0,0,0,.5)} #sel.on{display:block}
   #sel i{position:absolute;width:16px;height:16px;border-radius:50%;background:#fff;border:3px solid #8B5CF6;box-sizing:border-box;pointer-events:auto;touch-action:none} #sel i:before{content:"";position:absolute;inset:-12px}
   .gl{position:absolute;display:none;background:#FF5CAA;z-index:8;pointer-events:none} .gl.on{display:block} .gl.x{top:0;bottom:0;width:1px} .gl.y{left:0;right:0;height:1px}
+  /* corners they picked */
+  :is(#goal,#goal2,#goal3).rd,:is(#goal,#goal2,#goal3).rd .bar,:is(#goal,#goal2,#goal3).rd .bar i,#ev.rd,#ev.compact.rd .e,#song.rd,#song.rd img,#chat.rd.panel,#chat.rd .m{border-radius:var(--rd)}
+  /* their own alert picture */
+  .pic{position:relative;flex:none;height:calc(15vh*var(--art,1));max-width:60vw} .pic img{height:100%;max-width:100%;object-fit:contain;display:block;border-radius:1.2vh}
+  .al.art-top .card,.al.art-bare .card{flex-direction:column;gap:1.4vh;padding:2.4vh 3.4vh} .al.art-top .tx,.al.art-bare .tx{text-align:center} .al.art-top .pic,.al.art-bare .pic{height:calc(24vh*var(--art,1))}
+  .al.art-bare .card{background:none!important;box-shadow:none!important;padding:0} .al.art-bare .card:before,.al.art-bare .card:after,.al.art-bare .bar,.al.art-bare .chip{display:none} .al.art-bare .hl,.al.art-bare .msg{text-shadow:0 .3vh 1.2vh rgba(0,0,0,.9),0 0 .4vh rgba(0,0,0,.8)}
+  .al.big .card{scale:1.14} .al.big.on .card{animation:bigP 1.1s .7s ease-in-out 3} @keyframes bigP{50%{scale:1.2}}
+  #conf{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:6} #conf i{position:absolute;top:-4vh;width:1.3vh;height:2.2vh;border-radius:.3vh;animation:fall 3s linear both} @keyframes fall{to{transform:translate(var(--x),112vh) rotate(var(--r))}}
+  /* how alerts come in and go out */
+  .al.i-pop.on{animation:popIn .7s cubic-bezier(.2,1.4,.4,1) forwards} .al.i-fade.on{animation:aFade .6s ease forwards} .al.i-slide.on{animation:slideIn .6s cubic-bezier(.2,.9,.2,1) forwards}
+  .al.i-drop.on{animation:aDrop .9s cubic-bezier(.3,1.5,.5,1) forwards} .al.i-zoom.on{animation:aZoom .5s cubic-bezier(.2,.9,.2,1) forwards} .al.i-bounce.on{animation:aBounce 1s ease forwards} .al.i-spin.on{animation:aSpin .8s cubic-bezier(.2,1.2,.4,1) forwards}
+  @keyframes aFade{from{opacity:0}to{opacity:1}} @keyframes aDrop{from{opacity:0;transform:translateY(-60vh)}to{opacity:1;transform:none}} @keyframes aZoom{from{opacity:0;transform:scale(2.4)}to{opacity:1;transform:none}}
+  @keyframes aBounce{0%{opacity:0;transform:scale(.3)}45%{opacity:1;transform:scale(1.15)}65%{transform:scale(.92)}82%{transform:scale(1.05)}100%{opacity:1;transform:none}} @keyframes aSpin{from{opacity:0;transform:rotate(-200deg) scale(.2)}to{opacity:1;transform:none}}
+  .al.o-fade.out{animation:aFadeO .45s ease forwards} .al.o-shrink.out{animation:popOut .45s ease-in forwards} .al.o-slide.out{animation:slideOut .45s ease-in forwards} .al.o-drop.out{animation:aDropO .47s ease-in forwards}
+  @keyframes aFadeO{from{opacity:1}to{opacity:0}} @keyframes aDropO{from{opacity:1}to{opacity:0;transform:translateY(50vh)}}
+  /* their own pictures, text and webcam frames */
+  .x{position:absolute;width:max-content} .x.front{z-index:5} .x-img img{display:block;width:25vw;height:auto} .noimg{width:25vw;height:14vw;display:grid;place-items:center;border:.3vh dashed #A78BFA;border-radius:1.2vh;color:#C4B5FD;font-size:2.4vh;background:rgba(12,11,18,.5)}
+  .xt{font:700 4vh/1.25 var(--font,Outfit),Inter;white-space:pre-line;padding:.9vh 1.8vh;max-width:90vw;overflow-wrap:anywhere}
+  .fr{width:25vw;box-sizing:border-box;border:.55vh solid var(--fc)} .fr.glow{box-shadow:0 0 2.4vh var(--fc),inset 0 0 1.6vh color-mix(in srgb,var(--fc) 60%,transparent)} .fr.double{border-width:1.5vh;border-style:double}
+  .an-float{animation:xF 4s ease-in-out infinite} .an-pulse{animation:xP 2.4s ease-in-out infinite} .an-spin{animation:xS 12s linear infinite} @keyframes xF{50%{transform:translateY(-1.6vh)}} @keyframes xP{50%{transform:scale(1.06)}} @keyframes xS{to{transform:rotate(360deg)}}

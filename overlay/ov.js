@@ -29,7 +29,7 @@ window.YPFade=(function(){
 })();
 
 (() => {
-const V = 3;                                   // the server says when there's a newer page, and the overlay reloads itself (OBS keeps old ones)
+const V = 4;                                   // the server says when there's a newer page, and the overlay reloads itself (OBS keeps old ones)
 const Q = new URLSearchParams(location.search), C = Q.get('c') || '', K = Q.get('k') || '', PREVIEW = Q.has('preview');
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -58,6 +58,40 @@ function words(tpl, a) {       // the streamer's words, with the name in colour
   const m = { name: `<span class="nm">${esc(a.name)}</span>`, amount: esc(a.amount), viewers: esc(a.amount), months: esc(a.amount) };
   return esc(tpl).replace(/\{(name|amount|viewers|months)\}/g, (x, k) => m[k]);
 }
+const FILE = f => '/api/web/file/' + f;
+const extraPieces = () => (cfg && cfg.extras || []).filter(x => x.on);
+function ex(e, c) {       // text colour, text size and corners they picked for a piece
+  const S = e.style; c.tx ? S.setProperty('--tx', c.tx) : S.removeProperty('--tx'); S.setProperty('--ts', (c.ts || 100) / 100);
+  e.classList.toggle('rd', c.rd >= 0); if (c.rd >= 0) S.setProperty('--rd', c.rd / 10 + 'vh');
+}
+function look(a) {        // this alert's words, picture and sound: a bigger alert wins over the normal one when it's big enough
+  const A = cfg.alerts, k = A.kinds[a.kind] || {}, n = parseFloat(String(a.amount == null ? '' : a.amount).replace(/[^\d.]/g, '')) || 0;
+  const b = (A.bigs || []).filter(x => x.on && x.kind === a.kind && n >= x.min).sort((x, y) => y.min - x.min)[0];
+  return { msg: (b && b.msg) || k.msg || '{name}', pic: (b && b.pic) || k.pic || '', snd: (b && b.snd) || k.snd || '', big: !!b, conf: !!(b && b.conf) };
+}
+function alertHtml(a, L) {
+  const A = cfg.alerts;
+  const pic = L.pic ? `<div class="pic"><img src="${esc(FILE(L.pic))}" alt=""></div>` : `<div class="av"><div class="ic">${ICON[a.kind] || '💜'}</div></div>`;
+  return `<div class="card"${A.rd >= 0 ? ` style="border-radius:${A.rd / 10}vh"` : ''}>${pic}<div class="tx"><span class="chip">${LABEL[a.kind] || ''}</span>
+    <div class="hl">${words(L.msg, a)}</div>${a.msg ? `<div class="msg">${esc(a.msg)}</div>` : ''}</div><div class="bar"></div></div>`;
+}
+const alertCls = L => { const A = cfg.alerts; return `al ${esc(A.look)}${A.in ? ' i-' + A.in : ''}${A.out ? ' o-' + A.out : ''} art-${L.pic ? A.art : 'side'}${L.big ? ' big' : ''}`; };
+function alertVars(el) { const A = cfg.alerts; ex(el, { ...A, rd: -1 }); el.style.setProperty('--art', A.artSize / 100); }
+let playingSnd = null;
+function sound(a, L, vol) {
+  if (playingSnd) { playingSnd.pause(); playingSnd = null; }
+  if (!L.snd) return chime(a.kind, vol);
+  const s = playingSnd = new Audio(FILE(L.snd)); s.volume = Math.max(0, Math.min(1, vol / 100)); s.play().catch(() => {});
+}
+function confetti() {
+  const C = [...Array(70)].map((_, i) => `<i style="left:${Math.random() * 100}%;background:hsl(${i * 47 % 360},90%,62%);animation-delay:${(Math.random() * .9).toFixed(2)}s;animation-duration:${(2.2 + Math.random() * 1.8).toFixed(2)}s;--r:${Math.round(Math.random() * 900 - 450)}deg;--x:${Math.round(Math.random() * 16 - 8)}vw"></i>`).join('');
+  const d = document.createElement('div'); d.id = 'conf'; d.innerHTML = C; document.body.appendChild(d); setTimeout(() => d.remove(), 5200);
+}
+const warm = new Set();       // fetched ahead, so a picture or sound is there the moment an alert needs it
+function preload() {
+  const A = cfg.alerts;
+  for (const x of [...Object.values(A.kinds), ...(A.bigs || [])]) for (const f of [x.pic, x.snd]) if (f && !warm.has(f)) { warm.add(f); fetch(FILE(f)).catch(() => warm.delete(f)); }
+}
 async function next() {
   if (busy || !q.length || hidden) return;
   busy = true;
@@ -66,12 +100,14 @@ async function next() {
   document.documentElement.style.setProperty('--c', c1); document.documentElement.style.setProperty('--c2', c2);
   const secs = Math.max(3, Math.min(15, +A.secs || 6)); document.documentElement.style.setProperty('--dur', secs + 's');
   stageAt();
-  st.innerHTML = `<div class="al ${esc(A.look)}"><div class="card"><div class="av"><div class="ic">${ICON[a.kind] || '💜'}</div></div><div class="tx"><span class="chip">${LABEL[a.kind] || ''}</span>
-    <div class="hl">${words((A.kinds[a.kind] || {}).msg || '{name}', a)}</div>${a.msg ? `<div class="msg">${esc(a.msg)}</div>` : ''}</div><div class="bar"></div></div></div>`;
-  const el = st.firstElementChild;
+  const L = look(a);
+  st.innerHTML = `<div class="${alertCls(L)}">${alertHtml(a, L)}</div>`;
+  const el = st.firstElementChild; alertVars(el);
+  if (L.pic) await Promise.race([el.querySelector('.pic img').decode().catch(() => {}), sleep(1500)]);       // not half a picture
   fade(); mark();
   void el.offsetWidth; el.classList.add('on');
-  if (!a.quiet && +A.vol > 0) chime(a.kind, +A.vol);
+  if (!a.quiet && +A.vol > 0) sound(a, L, +A.vol);
+  if (L.conf) confetti();
   await sleep(secs * 1000);
   el.classList.remove('on'); el.style.opacity = 1; void el.offsetWidth; el.style.opacity = ''; el.classList.add('out');
   await sleep(480);
@@ -90,7 +126,9 @@ function rest() {          // the dashboard's preview: an alert that stands stil
   const A = cfg.alerts, st = $('#stage'), [c1, c2] = A.color ? [A.color, A.color] : COLORS.follow;
   if (!A.on) { st.innerHTML = ''; return mark(); }
   document.documentElement.style.setProperty('--c', c1); document.documentElement.style.setProperty('--c2', c2);
-  st.innerHTML = `<div class="al ${esc(A.look)} still"><div class="card"><div class="av"><div class="ic">💜</div></div><div class="tx"><span class="chip">New follower</span><div class="hl">${words(A.kinds.follow.msg || '{name}', { name: 'PixelPanda' })}</div></div></div></div>`;
+  const a = { kind: 'follow', name: 'PixelPanda' }, L = look(a), h = `<div class="${alertCls(L)} still">${alertHtml(a, L)}</div>`;
+  if (st._h !== h || !st.firstElementChild) { st._h = h; st.innerHTML = h; const i = st.querySelector('.pic img'); if (i) i.onload = mark; }
+  alertVars(st.firstElementChild);
   stageAt(); fade(); mark();
 }
 function fade() {
@@ -103,6 +141,7 @@ function goal(k, g) {
   const pct = Math.max(0, Math.min(100, g.have / Math.max(1, g.target) * 100));
   G.className = `on ${c.look} p-${c.pos}${pct >= 100 ? ' hit' : ''}`;
   if (c.color) G.style.setProperty('--gc', c.color); else G.style.removeProperty('--gc');
+  ex(G, c);
   G.querySelector('.gt').textContent = c.title || g.name; G.querySelector('.gn').textContent = `${g.haveText} / ${g.targetText}`;
   G.querySelector('.gb').style.width = pct + '%';
 }
@@ -117,6 +156,7 @@ function song(s) {
   const k = s.vid + s.title, fresh = k !== songKey && !PREVIEW;
   E.className = `on so-${c.look}${c.cover ? '' : ' nocover'}${fresh ? ' new' : E.classList.contains('new') ? ' new' : ''}`;
   if (c.color) E.style.setProperty('--acc', c.color); else E.style.removeProperty('--acc');
+  ex(E, c);
   $('#st').textContent = s.title; $('#sb').textContent = c.by && s.by ? 'asked by ' + s.by : ''; $('#sb').hidden = !(c.by && s.by);
   if (k !== songKey) { songKey = k; if (/^[\w-]{11}$/.test(s.vid)) $('#sc').src = `https://i.ytimg.com/vi/${s.vid}/mqdefault.jpg`; else $('#sc').src = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=='; }
 }
@@ -130,6 +170,7 @@ function events(list) {
   if (!c.on || hidden || !list || !list.length) { E.className = ''; return; }
   E.className = `on ${c.look}${side(c)[1] === 'r' ? ' r' : ''}`;
   if (c.color) E.style.setProperty('--acc', c.color); else E.style.removeProperty('--acc');
+  ex(E, c);
   const k = JSON.stringify(list);
   if (k !== evKey) { evKey = k; $('#evl').innerHTML = list.map(e => `<div class="e${e.at > evTop ? ' new' : ''}"><i></i><b>${esc(e.name)}</b><span>${esc(e.text)}</span></div>`).join(''); evTop = list[0].at; }
 }
@@ -219,20 +260,35 @@ function chat(login) {
   if (want !== chan) { chan = want; clearTimeout(again); const w = ws; ws = null; if (w) w.close(); waiting.clear(); emoteAt = 0; if (chan) connect(); }
   if (!on) { B.className = ''; B.innerHTML = ''; chatKey = ''; return; }
   B.className = `on ${c.look}${side(c)[0] === 'b' ? ' b' : ''}${side(c)[1] === 'r' ? ' r' : ''}`;
-  B.style.width = c.width + 'vw'; B.style.setProperty('--sz', c.size / 100); B.style.setProperty('--bgo', c.solid / 100);
+  B.style.width = c.width + 'vw'; B.style.setProperty('--sz', c.size / 100); B.style.setProperty('--bgo', c.solid / 100); ex(B, c);
   const k = JSON.stringify({ ...c, at: 0 });
   if (PREVIEW && k !== chatKey) { B.innerHTML = ''; [['pixelmia', 'hey everyone!', '#FF7AB8', ['subscriber']], ['NiceTryCal', 'that was so close', '#5AD1FF', []], ['kaizo_kev', 'one more game?', '#8BE28B', ['moderator']], ['moonbyte', 'yes please!', '#FFC857', ['vip']]]
     .forEach(([name, text, color, badges], i) => line({ id: 'p' + i, login: name, name, text, color, badges, emotes: '' })); }
   chatKey = k;
 }
+// ---- their own pictures, text and webcam frames
+let exKey = '';
+function extras() {
+  const X = $('#extras'), l = hidden ? [] : extraPieces(), k = JSON.stringify(l.map(x => ({ ...x, at: 0 })));
+  if (k === exKey) return; exKey = k;
+  X.innerHTML = l.map(x => {
+    const c = x.color || '#FFFFFF', rd = `border-radius:${x.type === 'frame' && x.shape === 'circle' ? '50%' : x.rd / 10 + 'vh'};`;
+    const inner = x.type === 'img' ? (x.file ? `<img src="${esc(FILE(x.file))}" alt="" draggable="false" style="${rd}">` : PREVIEW ? '<div class="noimg">Pick a picture</div>' : '')
+      : x.type === 'frame' ? `<div class="fr ${esc(x.look)}" style="${rd}--fc:${esc(x.color || '#A78BFA')};aspect-ratio:${x.shape === 'circle' ? '1' : x.shape.replace(':', '/')}"></div>`
+      : `<div class="xt" style="${rd}color:${esc(c)};${x.font ? `font-family:'${esc(x.font)}';` : ''}background:rgba(12,11,18,${x.solid / 100})${x.solid ? '' : ';padding:0;text-shadow:0 .2vh .8vh rgba(0,0,0,.85)'}">${esc(x.text || (PREVIEW ? 'Your text' : ''))}</div>`;
+    return `<div class="x x-${esc(x.type)}${x.front ? ' front' : ''}" data-x="${esc(x.id)}"><div class="${x.anim ? 'an-' + esc(x.anim) : ''}">${inner}</div></div>`; }).join('');
+  X.querySelectorAll('img').forEach(i => { i.onload = mark; });
+}
 const side = c => (c.at ? c.at.a : c.pos);
-const PIECES = [...GK, 'song', 'events', 'chat'], EL = { events: '#ev', alerts: '#stage .al' }, elOf = k => $(EL[k] || '#' + k);
+const PIECES = [...GK, 'song', 'events', 'chat'], EL = { events: '#ev', alerts: '#stage .al' }, elOf = k => (k.startsWith('x:') ? document.querySelector(`[data-x="${k.slice(2)}"]`) : $(EL[k] || '#' + k));
+const cfgOf = k => (k.startsWith('x:') ? cfg.extras.find(x => x.id === k.slice(2)) : cfg[k]);
 function free(e, at) {       // a piece they dragged: one point of it stays where they put it, and it grows away from there
   const tx = { l: 0, c: -50, r: -100 }[at.a[1]], ty = { t: 0, m: -50, b: -100 }[at.a[0]];
   Object.assign(e.style, { left: at.x + '%', top: at.y + '%', right: 'auto', bottom: 'auto', transformOrigin: `${-tx}% ${-ty}%`, transform: `translate(${tx}%,${ty}%) scale(${at.s / 100})` });
 }
 function place() {      // pieces in the same corner stack up instead of covering each other
   const used = {};
+  for (const x of extraPieces()) { const e = elOf('x:' + x.id); if (e) free(e, x.at); }
   for (const k of PIECES) {
     const e = elOf(k), c = cfg[k]; if (!e.classList.contains('on')) continue;
     e.classList.toggle('free', !!c.at);
@@ -244,15 +300,15 @@ function place() {      // pieces in the same corner stack up instead of coverin
   }
 }
 function font() { const R = document.documentElement.style; if (cfg.font) R.setProperty('--font', `'${cfg.font}'`); else R.removeProperty('--font'); }
-function pieces(d) { font(); goals(d); song(d.song); events(d.events); chat(d.login); place(); fade(); mark(); }
+function pieces(d) { font(); extras(); preload(); goals(d); song(d.song); events(d.events); chat(d.login); place(); fade(); mark(); }
 
 // ---- the preview on the dashboard: drag a piece to move it, pull its dot to resize it
 let sel = '', drag = null;
 function mark() {      // the frame around the chosen piece
   const S = $('#sel'); if (!S) return;
-  const e = sel && elOf(sel), on = e && (sel === 'alerts' || e.classList.contains('on'));
+  const e = sel && elOf(sel), on = e && cfgOf(sel) && (sel === 'alerts' || sel.startsWith('x:') || e.classList.contains('on'));
   S.className = on ? 'on' : ''; if (!on) return;
-  const r = e.getBoundingClientRect(), a = (cfg[sel].at || { a: 'tl' }).a, d = S.firstElementChild;
+  const r = e.getBoundingClientRect(), a = (cfgOf(sel).at || { a: 'tl' }).a, d = S.firstElementChild;
   Object.assign(S.style, { left: r.left - 4 + 'px', top: r.top - 4 + 'px', width: r.width + 4 + 'px', height: r.height + 4 + 'px' });
   Object.assign(d.style, { left: a[1] === 'r' ? '-9px' : 'auto', right: a[1] === 'r' ? 'auto' : '-9px', top: a[0] === 'b' ? '-9px' : 'auto', bottom: a[0] === 'b' ? 'auto' : '-9px' });
 }
@@ -262,7 +318,7 @@ function atFrom(k, l, t, w, h, s, W = innerWidth, H = innerHeight) {      // the
   const r2 = n => Math.round(n * 100) / 100, in100 = n => r2(Math.max(0, Math.min(100, n)));
   return { x: in100((x === 'l' ? l : x === 'r' ? l + w : cx) / W * 100), y: in100((y === 't' ? t : y === 'b' ? t + h : cy) / H * 100), s: Math.round(s), a: y + x };
 }
-function show(k) { if (k === 'alerts') stageAt(); else { events(); chat(); place(); } mark(); }
+function show(k) { if (k === 'alerts') stageAt(); else if (k.startsWith('x:')) place(); else { events(); chat(); place(); } mark(); }
 const tell = m => parent.postMessage({ ov: 1, ...m }, location.origin);
 function editor() {
   document.documentElement.classList.add('edit');
@@ -270,11 +326,11 @@ function editor() {
   const gx = $('.gl.x'), gy = $('.gl.y');
   addEventListener('pointerdown', e => {
     if (!cfg || e.button) return;
-    const dot = e.target.closest('#sel i'), k = dot ? sel : ['alerts', ...PIECES].find(n => { const el = elOf(n); return el && el.contains(e.target); });
+    const dot = e.target.closest('#sel i'), own = e.target.closest('[data-x]'), top = sel && elOf(sel), over = top && document.elementsFromPoint(e.clientX, e.clientY).some(n => top.contains(n)), k = dot || over ? sel : own ? 'x:' + own.dataset.x : ['alerts', ...PIECES].find(n => { const el = elOf(n); return el && el.contains(e.target); });
     if (!k) { sel = ''; return mark(); }
     e.preventDefault(); if (sel !== k) { sel = k; tell({ pick: k }); } mark();
-    const r = elOf(k).getBoundingClientRect(), s = cfg[k].at ? cfg[k].at.s : 100;
-    drag = { k, r, s, x: e.clientX, y: e.clientY, size: !!dot, moved: false, at: cfg[k].at || atFrom(k, r.left, r.top, r.width, r.height, 100) };
+    const r = elOf(k).getBoundingClientRect(), C = cfgOf(k), s = C.at ? C.at.s : 100;
+    drag = { k, r, s, x: e.clientX, y: e.clientY, size: !!dot, moved: false, at: C.at || atFrom(k, r.left, r.top, r.width, r.height, 100) };
     try { document.documentElement.setPointerCapture(e.pointerId); } catch (x) {}
   });
   addEventListener('pointermove', e => {
@@ -284,7 +340,7 @@ function editor() {
     drag.moved = true; document.documentElement.classList.add('moving');
     if (drag.size) {
       const a = drag.at, ax = a.x / 100 * W, ay = a.y / 100 * H, D = (x, y) => Math.hypot(x - ax, y - ay);
-      cfg[k].at = { ...a, s: Math.round(Math.max(40, Math.min(300, s * D(e.clientX, e.clientY) / Math.max(8, D(drag.x, drag.y))))) };
+      cfgOf(k).at = { ...a, s: Math.round(Math.max(k.startsWith('x:') ? 10 : 40, Math.min(k.startsWith('x:') ? 400 : 300, s * D(e.clientX, e.clientY) / Math.max(8, D(drag.x, drag.y))))) };
     } else {
       let l = r.left + dx, t = r.top + dy, sx = -1, sy = -1; const mx = W * .02, my = H * .025, near = Math.max(5, W * .012);
       const X = [[mx, mx], [(W - r.width) / 2, W / 2], [W - mx - r.width, W - mx]], Y = [[my, my], [(H - r.height) / 2, H / 2], [H - my - r.height, H - my]];
@@ -292,14 +348,14 @@ function editor() {
       for (const [p, g] of Y) if (Math.abs(t - p) < near) { t = p; sy = g; break; }
       l = Math.max(Math.min(0, W - r.width), Math.min(Math.max(0, W - r.width), l)); t = Math.max(Math.min(0, H - r.height), Math.min(Math.max(0, H - r.height), t));
       gx.classList.toggle('on', sx >= 0); gx.style.left = sx + 'px'; gy.classList.toggle('on', sy >= 0); gy.style.top = sy + 'px';
-      cfg[k].at = atFrom(k, l, t, r.width, r.height, s);
+      cfgOf(k).at = atFrom(k, l, t, r.width, r.height, s);
     }
     show(k);
   });
   const end = () => {
     if (!drag) return; const d = drag; drag = null;
     document.documentElement.classList.remove('moving'); gx.classList.remove('on'); gy.classList.remove('on');
-    if (d.moved) tell({ moved: d.k, at: cfg[d.k].at });
+    if (d.moved) tell({ moved: d.k, at: cfgOf(d.k).at });
   };
   addEventListener('pointerup', end); addEventListener('pointercancel', end); addEventListener('resize', () => { if (cfg) { place(); mark(); } });
 }

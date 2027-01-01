@@ -3,6 +3,7 @@
 // Storage: the D1 database bound as WEB. Secrets used: TWITCH_BOT_CLIENT_ID, TWITCH_BOT_CLIENT_SECRET (already set
 // for /api/chat). Optional: WEB_DRYRUN="1" logs Twitch calls instead of making them (local testing only).
 import { getTester, owners } from "./_lib.js";
+import { mediaWipe } from "./_media.js";
 import { overlayDefaults, cleanOverlay, pushAlert, goalAdd, keepDonation } from "./_overlay.js";
 
 export const HELIX = "https://api.twitch.tv/helix";
@@ -28,6 +29,7 @@ export async function db(env) {
       env.WEB.prepare("CREATE TABLE IF NOT EXISTS seen (id TEXT PRIMARY KEY, at INTEGER)"),
       env.WEB.prepare("CREATE TABLE IF NOT EXISTS actions (id INTEGER PRIMARY KEY AUTOINCREMENT, uid TEXT, what TEXT, at INTEGER)"),
       env.WEB.prepare("CREATE TABLE IF NOT EXISTS donations (id INTEGER PRIMARY KEY AUTOINCREMENT, uid TEXT, src TEXT, ext TEXT, name TEXT, amount REAL, currency TEXT, message TEXT, at INTEGER, seen INTEGER DEFAULT 0, UNIQUE (src, ext))"),
+      env.WEB.prepare("CREATE TABLE IF NOT EXISTS media (ref TEXT PRIMARY KEY, uid TEXT, name TEXT, size INTEGER, at INTEGER)"),      // their own pictures and sounds for the overlay
       env.WEB.prepare("CREATE TABLE IF NOT EXISTS alerts (id INTEGER PRIMARY KEY AUTOINCREMENT, uid TEXT, kind TEXT, name TEXT, amount TEXT, msg TEXT, at INTEGER)"),      // for the overlay in OBS
       env.WEB.prepare("CREATE INDEX IF NOT EXISTS alerts_uid ON alerts (uid, id)"),
       env.WEB.prepare("CREATE INDEX IF NOT EXISTS donations_uid ON donations (uid, seen, id)"),
@@ -397,6 +399,31 @@ export async function ytPlaylist(env, link) {
     return [...new Set([...h.matchAll(/"videoId":"([A-Za-z0-9_-]{11})"/g)].map(x => x[1]))].slice(0, 200);
   } catch (e) { return []; }
 }
+export async function ytFind(env, q) {       // the first few results, to pick from on the dashboard
+  const m = String(q).match(YT);
+  if (m) { const i = await ytInfo(env, m[1]); return i ? [i] : []; }
+  if (env.WEB_DRYRUN === "1") return ["dQw4w9WgXcQ", "aaaaaaaaaaa"].map((vid, i) => ({ vid, title: q + " " + (i + 1), secs: 200 + i, by: "Test channel" }));
+  try {
+    const h = await fetch("https://www.youtube.com/results?sp=EgIQAQ%253D%253D&search_query=" + encodeURIComponent(String(q).slice(0, 120)), { headers: { "accept-language": "en", "user-agent": "Mozilla/5.0" } }).then(r => r.text());
+    const str = (b, re) => { const x = b.match(re); try { return x ? JSON.parse('"' + x[1] + '"') : ""; } catch (e) { return ""; } }, out = [];
+    for (const b of h.split('"videoRenderer":{').slice(1)) {
+      const vid = (b.match(/^"videoId":"([A-Za-z0-9_-]{11})"/) || [])[1], title = str(b, /"title":\{"runs":\[\{"text":"((?:[^"\\]|\\.)*)"/), len = str(b, /"lengthText":\{.{0,200}?"simpleText":"([\d:]+)"/);
+      if (vid && title && len && !out.some(o => o.vid === vid)) out.push({ vid, title, secs: len.split(":").reduce((n, x) => n * 60 + +x, 0), by: str(b, /"ownerText":\{"runs":\[\{"text":"((?:[^"\\]|\\.)*)"/) });
+      if (out.length >= 6) break;
+    }
+    return out;
+  } catch (e) { return []; }
+}
+export async function addSong(env, uid, vid, by, first) {        // from the dashboard: no limits, and "Play now" goes to the front
+  const info = await ytInfo(env, vid); if (!info) return null;
+  let id = null;
+  if (first) id = Math.min(0, (await one(env, "SELECT MIN(id) m FROM songs")).m || 0) - 1;          // before everything else (numbers are shared by all channels)
+  await run(env, "INSERT INTO songs (id,uid,vid,title,secs,by,at) VALUES (?,?,?,?,?,?,?)", id, uid, vid, info.title.slice(0, 120), info.secs || 0, by, now());
+  return info;
+}
+// the music player's settings: volume, shuffle, which player is the one playing, and the last button pressed somewhere else
+export const music = async (env, uid) => ({ vol: 60, shuffle: true, pid: "", ctl: { n: 0, do: "" }, ...(await getState(env, uid, "mus", {})) });
+export async function musicDo(env, uid, what) { const m = await music(env, uid); await setState(env, uid, "mus", { ...m, ctl: { n: m.ctl.n + 1, do: what } }); }
 export async function nowSong(env, uid) {
   return one(env, "SELECT * FROM songs WHERE uid=? AND done=0 ORDER BY id LIMIT 1", uid);
 }
@@ -423,8 +450,9 @@ async function requestSong(env, ch, ev, q, role) {
   return say(env, ch.uid, `@${name} added "${info.title.slice(0, 80)}" (#${pos} in the queue)`);
 }
 export async function skipSong(env, uid) {
-  const cur = await nowSong(env, uid);
+  let cur = await nowSong(env, uid);
   if (cur) await run(env, "UPDATE songs SET done=1 WHERE id=?", cur.id);
+  else { await musicDo(env, uid, "next"); const p = await getState(env, uid, "pl", null); if (p && p.on && p.title && now() - p.at < 130000) cur = { title: p.title }; }       // a song from the playlist
   await run(env, "DELETE FROM entries WHERE uid=? AND kind='voteskip'", uid);
   return cur;
 }
@@ -806,6 +834,7 @@ export async function deleteChannel(env, uid) {
     }
   } catch (e) {}
   try { if (b) await helix(env, uid, "DELETE", `/moderation/moderators?broadcaster_id=${uid}&user_id=${b.user_id}`); } catch (e) {}      // Yappibot stops being a mod
+  try { await mediaWipe(env, uid); } catch (e) {}
   await env.WEB.batch(["channels", "tokens", "state", "logs", "users", "entries", "quotes", "songs", "actions", "donations", "alerts"]
     .map(t => env.WEB.prepare(`DELETE FROM ${t} WHERE uid=?`).bind(uid)).concat([env.WEB.prepare("DELETE FROM sessions WHERE user_id=?").bind(uid)]));
   return { ok: true };

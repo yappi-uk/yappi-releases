@@ -67,36 +67,14 @@ function player(login) {
   <div id="by" style="font-size:13px;color:#8E87A6"></div>
   <p id="note" style="font-size:12.5px;color:#8E87A6;line-height:1.5">Keep this tab open while you stream (or add this page to OBS as a browser source). Press anywhere once so the browser lets it play sound.</p>
 </div>
-<script src="https://www.youtube.com/iframe_api"></script>
+<script src="/dash/music.js?v=1"></script>
 <script>
-const K = new URLSearchParams(location.search).get('k'), C = '${esc(login)}';
-let p = null, ready = false, cur = null, curVid = '';
-function onYouTubeIframeAPIReady() {
-  p = new YT.Player('yt', { width: 2, height: 2, playerVars: { autoplay: 1, controls: 0, playsinline: 1 },
-    events: { onReady: () => { ready = true; tick(); }, onStateChange: e => { if (e.data === YT.PlayerState.ENDED) ended(); }, onError: () => ended() } });
-}
-function doing() {       // what's playing, for "Now playing" on the overlay
-  let t = '', s = 0; try { t = (p.getVideoData() || {}).title || ''; s = p.getPlayerState(); } catch (x) {}
-  return '&v=' + encodeURIComponent(curVid) + '&t=' + encodeURIComponent(t.slice(0, 120)) + '&s=' + (curVid && (s === 1 || s === 3) ? 1 : 0);
-}
-async function call(body) {
-  const r = await fetch('/api/web/player?c=' + C + '&k=' + encodeURIComponent(K) + doing(), body ? { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) } : {});
-  return r.ok ? r.json() : null;
-}
-async function ended() { const id = cur && cur.id; cur = null; curVid = ''; await tick(id ? { ended: id } : null); }
-async function tick(body) {
-  if (!ready) return;
-  const d = await call(body);
-  if (!d) { document.getElementById('ti').textContent = 'This player link is wrong. Copy it again from your dashboard.'; return; }
-  if (d.app) { if (curVid) { p.stopVideo(); curVid = ''; } document.getElementById('ti').textContent = 'The Yappi app is playing songs right now'; document.getElementById('by').textContent = ''; return; }
-  if (!d.now && cur) { cur = null; curVid = ''; p.stopVideo(); }      // the last song was skipped or removed
-  const vid = d.now ? d.now.vid : d.backup && !curVid ? d.backup : '';
-  if (d.now) cur = d.now;
-  if (vid && vid !== curVid) { curVid = vid; p.loadVideoById(vid); }
-  if (d.paused) p.pauseVideo(); else if (curVid && p.getPlayerState() === 2) p.playVideo();
-  document.getElementById('ti').textContent = d.now ? d.now.title : curVid ? 'Backup playlist' : 'Nothing playing. Chat can type !sr';
-  document.getElementById('by').textContent = d.now ? 'asked by ' + d.now.by : '';
-}
-setInterval(() => tick(), 4000);
+const $ = i => document.getElementById(i);
+const M = YMusic({ login: '${esc(login)}', key: new URLSearchParams(location.search).get('k') || '', el: 'yt', size: [2, 2], on: i => {
+  $('ti').textContent = i.wrong ? 'This player link is wrong. Copy it again from your dashboard.' : i.app ? 'The Yappi app is playing songs right now' : i.other ? 'Playing somewhere else. Press here to play it here.'
+    : i.broken ? 'YouTube isn\\'t letting these songs play here' : i.vid ? i.title : 'Nothing playing. Chat can type !sr';
+  $('by').textContent = i.vid && !i.other ? (i.by ? 'asked by ' + i.by : 'From your playlist') : '';
+} });
+document.addEventListener('click', () => { const i = M.info(); if (i.other || i.broken) M.here(); });
 </script></body></html>`;
 }

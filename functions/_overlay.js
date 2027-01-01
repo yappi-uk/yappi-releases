@@ -2,8 +2,9 @@
 // this is what it asks for. One link per streamer, with a secret key they can change.
 import { getState, setState, helix, money, onScreen, onScreenName, received } from "./_web.js";
 import { tiltify } from "./_tiltify.js";
+import { REF, isSound } from "./_media.js";
 
-export const OV_VERSION = 3;          // raise together with V in overlay/ov.js: open overlays in OBS then reload themselves
+export const OV_VERSION = 4;          // raise together with V in overlay/ov.js: open overlays in OBS then reload themselves
 const now = () => Date.now();
 export const KINDS = ["follow", "sub", "resub", "gift", "bits", "raid", "donation"];
 const MSG = { follow: "{name} just followed!", sub: "{name} just subscribed!", resub: "{name} resubscribed for {months} months!", gift: "{name} gifted {amount} subs!",
@@ -11,15 +12,17 @@ const MSG = { follow: "{name} just followed!", sub: "{name} just subscribed!", r
 const NAMES = { followers: "Followers", subs: "Subs", bits: "Bits", donations: "Donations", fundraiser: "Fundraiser", custom: "Goal" };
 export const GOALS = ["goal", "goal2", "goal3"];
 const FONTS = ["Inter", "Outfit", "Fredoka", "Quicksand", "Nunito", "Baloo 2", "Rajdhani", "Bebas Neue", "Orbitron", "Space Grotesk", "Share Tech Mono"];
-const goalDefaults = () => ({ on: false, type: "followers", target: 100, have: 0, title: "", look: "classic", pos: "tc", color: "", solid: 100, at: null });
+const MORE = { tx: "", ts: 100, rd: -1 };        // text colour, text size in %, and how round the corners are (-1 = as the look has it)
+const goalDefaults = () => ({ on: false, type: "followers", target: 100, have: 0, title: "", look: "classic", pos: "tc", color: "", solid: 100, at: null, ...MORE });
 
 export const overlayDefaults = () => ({
   on: false, font: "", tiltify: "",
-  alerts: { at: null, on: true, look: "pop", pos: "top", color: "", secs: 6, vol: 70, solid: 100, texts: true, kinds: Object.fromEntries(KINDS.map(k => [k, { on: true, msg: MSG[k] }])) },
+  extras: [],
+  alerts: { ...MORE, in: "", out: "", art: "side", artSize: 100, bigs: [], at: null, on: true, look: "pop", pos: "top", color: "", secs: 6, vol: 70, solid: 100, texts: true, kinds: Object.fromEntries(KINDS.map(k => [k, { on: true, msg: MSG[k], pic: "", snd: "" }])) },
   goal: goalDefaults(), goal2: goalDefaults(), goal3: goalDefaults(),
-  chat: { on: false, look: "clean", pos: "bl", names: "twitch", size: 100, width: 26, max: 8, fade: 30, solid: 62, badges: true, cmds: true, bot: true, hide: "", color: "", at: null },
-  events: { on: false, look: "list", pos: "tl", color: "", solid: 100, max: 4, at: null },
-  song: { on: false, look: "card", pos: "br", color: "", solid: 100, cover: true, by: true, at: null },
+  chat: { on: false, look: "clean", pos: "bl", names: "twitch", size: 100, width: 26, max: 8, fade: 30, solid: 62, badges: true, cmds: true, bot: true, hide: "", color: "", at: null, ...MORE },
+  events: { on: false, look: "list", pos: "tl", color: "", solid: 100, max: 4, at: null, ...MORE },
+  song: { on: false, look: "card", pos: "br", color: "", solid: 100, cover: true, by: true, at: null, ...MORE },
 });
 const obj = v => (v && typeof v === "object" && !Array.isArray(v) ? v : {});
 const pick = (v, list, d) => (list.includes(v) ? v : d);
@@ -27,29 +30,49 @@ const num = (v, a, b, d) => { const n = Number(v); return v === "" || v == null 
 const color = v => (/^#[0-9a-f]{6}$/i.test(String(v || "")) ? String(v) : "");
 const at = v => {      // where they dragged a piece: x and y in % of the screen, its size in %, and which side of it stays put (top/middle/bottom, left/centre/right)
   const o = obj(v), a = String(o.a || "");
-  return /^[tmb][lcr]$/.test(a) && Number.isFinite(o.x) && Number.isFinite(o.y) ? { x: num(o.x, 0, 100, 50), y: num(o.y, 0, 100, 50), s: num(o.s, 40, 300, 100), a } : null;
+  return /^[tmb][lcr]$/.test(a) && Number.isFinite(o.x) && Number.isFinite(o.y) ? { x: num(o.x, 0, 100, 50), y: num(o.y, 0, 100, 50), s: num(o.s, 10, 400, 100), a } : null;
 };
+const more = o => ({ tx: color(o.tx), ts: num(o.ts, 60, 200, 100), rd: num(o.rd, -1, 50, -1) });
+const pic = v => (REF.test(v || "") && !isSound(v) ? v : ""), snd = v => (REF.test(v || "") && isSound(v) ? v : "");
+const list = (v, n) => (Array.isArray(v) ? v : []).slice(0, n).map(obj);
+const idOf = v => (/^[a-z0-9]{4,12}$/.test(v || "") ? v : Math.random().toString(36).slice(2, 10).padEnd(6, "0"));
+const cleanBig = b => ({ id: idOf(b.id), kind: pick(b.kind, KINDS, "bits"), min: num(b.min, 1, 1e7, 100), msg: String(b.msg || "").slice(0, 120), pic: pic(b.pic), snd: snd(b.snd), on: b.on !== false, conf: b.conf !== false });
+const cleanExtra = x => ({ id: idOf(x.id), type: pick(x.type, ["img", "text", "frame"], "text"), on: x.on !== false, name: String(x.name || "").slice(0, 30), file: pic(x.file), text: String(x.text || "").slice(0, 200), color: color(x.color),
+  font: pick(x.font, FONTS, ""), solid: num(x.solid, 0, 100, 0), rd: num(x.rd, 0, 50, 12), look: pick(x.look, ["line", "glow", "double"], "line"), shape: pick(x.shape, ["16:9", "4:3", "1:1", "circle"], "16:9"),
+  anim: pick(x.anim, ["", "float", "pulse", "spin"], ""), front: !!x.front, at: at(x.at) || { x: 50, y: 50, s: 100, a: "mc" } });
 function cleanGoal(v) {
   const g = obj(v), G = goalDefaults();
   return { on: !!g.on, type: pick(g.type, Object.keys(NAMES), G.type), target: num(g.target, 1, 1e8, G.target), have: num(g.have, 0, 1e8, G.have), title: String(g.title || "").slice(0, 40),
-    look: pick(g.look, ["classic", "slim", "chunky", "neon"], G.look), pos: pick(g.pos, ["tl", "tc", "tr", "bl", "bc", "br"], G.pos), color: color(g.color), solid: num(g.solid, 0, 100, G.solid), at: at(g.at) };
+    look: pick(g.look, ["classic", "slim", "chunky", "neon"], G.look), pos: pick(g.pos, ["tl", "tc", "tr", "bl", "bc", "br"], G.pos), color: color(g.color), solid: num(g.solid, 0, 100, G.solid), at: at(g.at), ...more(g) };
 }
 export function cleanOverlay(v) {      // whatever is saved, the overlay always gets something it can draw
   const d = overlayDefaults(), a = obj(obj(v).alerts), D = d.alerts, s = obj(obj(v).song), S = d.song, c = obj(obj(v).chat), C = d.chat, e = obj(obj(v).events), E = d.events;
   const kinds = {};
-  for (const k of KINDS) { const x = obj(obj(a.kinds)[k]); kinds[k] = { on: x.on !== false, msg: String(x.msg == null ? MSG[k] : x.msg).slice(0, 120) }; }
+  for (const k of KINDS) { const x = obj(obj(a.kinds)[k]); kinds[k] = { on: x.on !== false, msg: String(x.msg == null ? MSG[k] : x.msg).slice(0, 120), pic: pic(x.pic), snd: snd(x.snd) }; }
   return {
-    on: !!obj(v).on, font: pick(obj(v).font, FONTS, ""), tiltify: String(obj(v).tiltify || "").trim().slice(0, 200),
+    on: !!obj(v).on, font: pick(obj(v).font, FONTS, ""), tiltify: String(obj(v).tiltify || "").trim().slice(0, 200), extras: list(obj(v).extras, 12).map(cleanExtra),
     alerts: { on: a.on !== false, look: pick(a.look, ["pop", "slide", "minimal", "neon", "arcade"], D.look), pos: pick(a.pos, ["top", "middle", "bottom"], D.pos), color: color(a.color),
-      secs: num(a.secs, 3, 15, D.secs), vol: num(a.vol, 0, 100, D.vol), solid: num(a.solid, 0, 100, D.solid), texts: a.texts !== false, kinds, at: at(a.at) },
+      secs: num(a.secs, 3, 15, D.secs), vol: num(a.vol, 0, 100, D.vol), solid: num(a.solid, 0, 100, D.solid), texts: a.texts !== false, kinds, at: at(a.at), ...more(a),
+      in: pick(a.in, ["", "pop", "fade", "slide", "drop", "zoom", "bounce", "spin"], ""), out: pick(a.out, ["", "fade", "shrink", "slide", "drop"], ""), art: pick(a.art, ["side", "top", "bare"], "side"), artSize: num(a.artSize, 50, 250, 100), bigs: list(a.bigs, 12).map(cleanBig) },
     goal: cleanGoal(obj(v).goal), goal2: cleanGoal(obj(v).goal2), goal3: cleanGoal(obj(v).goal3),
     chat: { on: !!c.on, look: pick(c.look, ["clean", "bubbles", "panel", "neon"], C.look), pos: pick(c.pos, ["tl", "tr", "bl", "br"], C.pos), names: pick(c.names, ["twitch", "one"], C.names),
       size: num(c.size, 60, 200, C.size), width: num(c.width, 15, 45, C.width), max: num(c.max, 3, 20, C.max), fade: num(c.fade, 0, 120, C.fade), solid: num(c.solid, 0, 100, C.solid),
-      badges: c.badges !== false, cmds: c.cmds !== false, bot: c.bot !== false, hide: String(c.hide || "").slice(0, 300), color: color(c.color), at: at(c.at) },
-    events: { on: !!e.on, look: pick(e.look, ["list", "compact", "ticker"], E.look), pos: pick(e.pos, ["tl", "tr", "bl", "br"], E.pos), color: color(e.color), solid: num(e.solid, 0, 100, E.solid), max: num(e.max, 2, 8, E.max), at: at(e.at) },
-    song: { on: !!s.on, look: pick(s.look, ["card", "pill", "neon"], S.look), pos: pick(s.pos, ["tl", "tr", "bl", "br"], S.pos), color: color(s.color), solid: num(s.solid, 0, 100, S.solid), cover: s.cover !== false, by: s.by !== false, at: at(s.at) },
+      badges: c.badges !== false, cmds: c.cmds !== false, bot: c.bot !== false, hide: String(c.hide || "").slice(0, 300), color: color(c.color), at: at(c.at), ...more(c) },
+    events: { on: !!e.on, look: pick(e.look, ["list", "compact", "ticker"], E.look), pos: pick(e.pos, ["tl", "tr", "bl", "br"], E.pos), color: color(e.color), solid: num(e.solid, 0, 100, E.solid), max: num(e.max, 2, 8, E.max), at: at(e.at), ...more(e) },
+    song: { on: !!s.on, look: pick(s.look, ["card", "pill", "neon"], S.look), pos: pick(s.pos, ["tl", "tr", "bl", "br"], S.pos), color: color(s.color), solid: num(s.solid, 0, 100, S.solid), cover: s.cover !== false, by: s.by !== false, at: at(s.at), ...more(s) },
   };
 }
+
+// ---- saved layouts: the whole overlay under a name, without the link, the fundraiser or what a goal has counted
+export async function layouts(env, uid) { return getState(env, uid, "layouts", []); }
+export async function layoutSave(env, uid, overlay, name, id) {
+  const l = await layouts(env, uid), o = cleanOverlay(overlay); delete o.on; delete o.tiltify;
+  name = String(name || "").trim().slice(0, 30) || "My layout";
+  const had = l.find(x => x.id === id);
+  if (had) had.o = o; else if (l.length >= 8) return { ok: false, error: "You can keep 8 layouts. Remove one first." }; else l.push({ id: idOf(""), name, o });
+  await setState(env, uid, "layouts", l); return { ok: true, id: (had || l[l.length - 1]).id };
+}
+export async function layoutRemove(env, uid, id) { await setState(env, uid, "layouts", (await layouts(env, uid)).filter(x => x.id !== id)); return { ok: true }; }
 
 // ---- the secret link
 export async function overlayKey(env, uid, fresh = false) {
