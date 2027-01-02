@@ -12,8 +12,16 @@ export const cleanLogin = s => String(s || "").trim().toLowerCase().replace(/^@/
 export const validLogin = s => /^[a-z0-9_]{3,25}$/.test(s);
 
 export async function getTester(env, login) {
-  const v = await env.TESTERS.get("t:" + login);
-  return v ? JSON.parse(v) : null;
+  const [v, d] = await Promise.all([env.TESTERS.get("t:" + login), env.TESTERS.get("ok:" + login)]);
+  return v ? { ...JSON.parse(v), ...(d ? JSON.parse(d) : {}) } : null;
+}
+
+// A mod's decision (approved, denied, Premium) is also kept on its own. Saves take up to a minute to reach every country, so the
+// app checking in or a second application could save an old "pending" copy over a fresh approval. Nothing but a mod writes this one.
+export async function decide(env, rec) {
+  const d = { status: rec.status, premium: rec.premium === true };
+  await env.TESTERS.put("ok:" + rec.login, JSON.stringify(d), { metadata: d });
+  return putTester(env, rec);
 }
 
 export async function putTester(env, rec) {

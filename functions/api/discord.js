@@ -1,5 +1,5 @@
 // POST /api/discord  - Discord sends button clicks here (the app's Interactions Endpoint URL).
-import { getTester, putTester, cleanLogin, validLogin } from "../_lib.js";
+import { getTester, putTester, decide, cleanLogin, validLogin } from "../_lib.js";
 import { postReply } from "../_support.js";
 import { verify, isMod, applicationEmbed, buttons, setTesterRole, markThread, selfRoles, setRole, linkDiscord } from "../_discord.js";
 import { handleCommand, handleButton, confirmButton } from "../_staff.js";
@@ -104,7 +104,7 @@ export async function onRequestPost({ request, env, waitUntil }) {
     const rec = (await getTester(env, login)) || { login, applied: new Date().toISOString() };
     rec.status = action === "approve" ? "approved" : "denied";
     rec.decided_by = who.username || "";
-    await putTester(env, rec);
+    await decide(env, rec);
     await linkDiscord(env, rec, action === "approve");
     await markThread(env, i.channel_id, rec);
     const line = `${action === "approve" ? "Approved" : "Denied"} by <@${who.id}>`;

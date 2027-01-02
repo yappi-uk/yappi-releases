@@ -103,12 +103,15 @@ async function api(method, body) {
   if (r.status === 401) throw new Error('key');
   return r.json();
 }
-async function load() {
+let loadedAt = 0;          // back on this page: show what changed meanwhile (someone approved in Discord)
+addEventListener('focus', () => { if (key && $('#main').style.display !== 'none' && Date.now() - loadedAt > 20000) load(true); });
+async function load(quiet) {
+  loadedAt = Date.now();
   try { all = (await api('GET')).testers || []; }
-  catch (e) { $('#main').style.display = 'none'; $('#login').style.display = ''; $('#msg').textContent = e.message === 'key' ? 'Wrong key.' : 'Could not load.'; return; }
+  catch (e) { if (quiet && e.message !== 'key') return; $('#main').style.display = 'none'; $('#login').style.display = ''; $('#msg').textContent = e.message === 'key' ? 'Wrong key.' : 'Could not load.'; return; }
   localStorage.setItem('yk', key);
   $('#login').style.display = 'none'; $('#main').style.display = '';
-  draw(); loadLims();
+  draw(); if (!quiet) loadLims();
 }
 function draw() {
   const rows = all.filter(t => filter === 'premium' ? t.status === 'approved' && t.premium : t.status === filter);

@@ -1,7 +1,7 @@
 // /api/admin  (header X-Admin-Key)
 //   GET  -> every application
 //   POST {login, action: approve|deny|remove|add}
-import { json, cleanLogin, validLogin, getTester, putTester, sameKey, jiraRelease } from "../_lib.js";
+import { json, cleanLogin, validLogin, getTester, decide, sameKey, jiraRelease } from "../_lib.js";
 import { limits, LIMITS } from "../_yappiai.js";
 import { tick as supportTick } from "../_support.js";
 import { registerCommands, devList, fixedDrafts, learnedFaq, removeFaq, forumReview, closePosts } from "../_staff.js";
@@ -13,12 +13,17 @@ function allowed(request, env) {
 
 export async function onRequestGet({ request, env }) {
   if (!allowed(request, env)) return json({ ok: false }, 401);
-  const out = [];
+  const out = [], ok = {};
   let cursor;
+  do {                                  // the mods' decisions, which win over the rest
+    const page = await env.TESTERS.list({ prefix: "ok:", cursor });
+    for (const k of page.keys) ok[k.name.slice(3)] = k.metadata || {};
+    cursor = page.list_complete ? null : page.cursor;
+  } while (cursor);
   do {
     const page = await env.TESTERS.list({ prefix: "t:", cursor });
     for (const k of page.keys) {
-      const m = k.metadata || {};
+      const m = { ...(k.metadata || {}), ...(ok[k.name.slice(2)] || {}) };
       if (m.premium === undefined && m.status === "approved") m.premium = ((await getTester(env, k.name.slice(2))) || {}).premium === true;    // saved before v0.3.11
       out.push({ login: k.name.slice(2), ...m });
     }
@@ -124,18 +129,19 @@ export async function onRequestPost({ request, env }) {
   if (!validLogin(login)) return json({ ok: false, text: "bad username" }, 400);
   // the web bot checks access every 10 minutes; forget its last answer so a change counts straight away
   const recheck = () => env.WEB ? env.WEB.prepare("DELETE FROM state WHERE k='access' AND uid IN (SELECT uid FROM channels WHERE login=?)").bind(login).run().catch(() => {}) : null;
-  if (b.action === "remove") { await env.TESTERS.delete("t:" + login); await recheck(); return json({ ok: true }); }
+  if (b.action === "remove") { await env.TESTERS.delete("t:" + login); await env.TESTERS.delete("ok:" + login); await recheck(); return json({ ok: true }); }
   if (b.action === "premium") {          // v0.3.2: switch Premium on or off for a channel (the app picks it up within a few hours, or on restart)
     const rec = await getTester(env, login);
     if (!rec) return json({ ok: false, text: "not on the list" }, 404);
-    rec.premium = !!b.on; await putTester(env, rec);
+    if (rec.status !== "denied") rec.status = "approved";          // only approved channels have this button; the copy read here can be a minute old
+    rec.premium = !!b.on; await decide(env, rec);
     return json({ ok: true, tester: rec });
   }
   const status = { approve: "approved", add: "approved", deny: "denied" }[b.action];
   if (!status) return json({ ok: false, text: "bad action" }, 400);
   const rec = (await getTester(env, login)) || { login, applied: new Date().toISOString() };
   rec.status = status;
-  await putTester(env, rec);
+  await decide(env, rec);
   await linkDiscord(env, rec, status === "approved");
   await recheck();
   return json({ ok: true, tester: rec });

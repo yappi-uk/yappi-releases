@@ -23,7 +23,8 @@ export async function onRequestPost({ request, env }) {
   if (!rec) return json({ ok: false, status: "none", login });
   // remember when they last opened the app (at most once a day, to keep KV writes low)
   const today = new Date().toISOString().slice(0, 10);
-  if (rec.seen !== today) { rec.seen = today; await putTester(env, rec); }
+  if (rec.status === "approved" && rec.seen !== today) {      // not while they wait: this copy can be a minute old and would undo a fresh approval
+    rec.seen = today; await putTester(env, rec); }
   const ok = rec.status === "approved", premium = ok && rec.premium === true;
   // Free: how many AI replies they get a day and how many are used (v0.3.11)
   let ai;
